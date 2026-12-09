@@ -4,12 +4,26 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from 'react';
+import { Button } from '@constructive-io/ui/button';
+import {
+  CircleCheck,
+  KeyRound,
+  Link2,
+  Link2Off,
+  MailCheck,
+} from 'lucide-react';
 import type { PaneProps, WorkspaceStore } from '@constructive-workspace/core';
 
 import { authLinkInbox, clearAuthLink, type AuthLink } from './auth-links.ts';
 import { constructiveOf } from './commands.ts';
 import { ApiError } from './client.ts';
-import { button, danger, field, muted, stack } from './ui.ts';
+import {
+  AuthCard,
+  ErrorMessage,
+  InputField,
+  Pending,
+  primaryAction,
+} from './ui.tsx';
 
 export default function AuthLinkPane({ store }: PaneProps) {
   const inbox = authLinkInbox(store);
@@ -22,33 +36,39 @@ export default function AuthLinkPane({ store }: PaneProps) {
     () => undefined
   );
   const [notice, setNotice] = useState('');
+  if (link)
+    return (
+      <LinkForm
+        key={link.sequence}
+        link={link.data}
+        store={store}
+        finish={(next) => {
+          setNotice(next);
+          clearAuthLink(store, link.data);
+        }}
+      />
+    );
   return (
-    <section style={{ ...stack, margin: '24px auto', padding: '0 16px' }}>
-      {link ? (
-        <LinkForm
-          key={link.sequence}
-          link={link.data}
-          store={store}
-          finish={(next) => {
-            setNotice(next);
-            clearAuthLink(store, link.data);
-          }}
-        />
-      ) : (
-        <>
-          <h2 style={{ margin: 0 }}>{notice || 'No account link is open'}</h2>
-          <button
-            type="button"
-            style={button}
-            onClick={() =>
-              store.run('workspace.open', { kind: 'constructive.account' })
-            }
-          >
-            Open Account
-          </button>
-        </>
-      )}
-    </section>
+    <AuthCard
+      icon={notice ? CircleCheck : Link2}
+      title={notice || 'No account link is open'}
+      description={
+        notice
+          ? 'Continue from the Account pane.'
+          : 'Open the link from your email here, or return to Account to start again.'
+      }
+    >
+      <Button
+        type="button"
+        variant={notice ? 'default' : 'outline'}
+        className={notice ? primaryAction : undefined}
+        onClick={() =>
+          store.run('workspace.open', { kind: 'constructive.account' })
+        }
+      >
+        Open Account
+      </Button>
+    </AuthCard>
   );
 }
 
@@ -74,21 +94,19 @@ function LinkForm({
     (link.kind === 'callback' && 'error' in link)
   ) {
     return (
-      <>
-        <h2 style={{ margin: 0 }}>
-          {link.kind === 'invalid'
+      <AuthCard
+        icon={Link2Off}
+        title={
+          link.kind === 'invalid'
             ? 'This account link is invalid'
-            : 'That sign-in didn’t go through'}
-        </h2>
-        <p style={muted}>Open the original link or start again from Account.</p>
-        <button
-          type="button"
-          style={button}
-          onClick={() => finish('No account link is open')}
-        >
+            : 'That sign-in didn’t go through'
+        }
+        description="Open the original link or start again from Account."
+      >
+        <Button type="button" variant="outline" onClick={() => finish('')}>
           Close link
-        </button>
-      </>
+        </Button>
+      </AuthCard>
     );
   }
 
@@ -149,56 +167,54 @@ function LinkForm({
     }
   };
   return (
-    <>
-      <h2 style={{ margin: 0 }}>{title}</h2>
-      <p style={{ ...muted, margin: 0 }}>
-        {reset
+    <AuthCard
+      icon={reset ? KeyRound : verify ? MailCheck : Link2}
+      title={title}
+      description={
+        reset
           ? 'Choose a new password for your account.'
           : verify
             ? 'Confirm this email address for your account.'
-            : 'Use this link to continue the sign-in you started.'}
-      </p>
+            : 'Use this link to continue the sign-in you started.'
+      }
+    >
       <form
         onSubmit={(event) => void submit(event)}
-        style={stack}
+        className="grid gap-4"
         aria-label={title}
+        aria-busy={busy}
       >
         {needsPassword && (
-          <label style={stack}>
-            {reset ? 'New password' : 'Password'}
-            <input
-              required
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              style={field}
-            />
-          </label>
+          <InputField
+            label={reset ? 'New password' : 'Password'}
+            required
+            type="password"
+            autoComplete={reset ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
         )}
-        <button type="submit" style={button} disabled={busy}>
-          {busy
-            ? 'Please wait…'
-            : reset
-              ? 'Reset password'
-              : verify
-                ? 'Verify email'
-                : 'Finish signing in'}
-        </button>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <Button type="submit" disabled={busy} className={primaryAction}>
+          {busy ? (
+            <Pending>Please wait…</Pending>
+          ) : reset ? (
+            'Reset password'
+          ) : verify ? (
+            'Verify email'
+          ) : (
+            'Finish signing in'
+          )}
+        </Button>
       </form>
-      {error && (
-        <p role="alert" style={danger}>
-          {error}
-        </p>
-      )}
-      <button
+      <Button
         type="button"
-        style={button}
+        variant="ghost"
         disabled={busy}
-        onClick={() => finish('No account link is open')}
+        onClick={() => finish('')}
       >
         Close link
-      </button>
-    </>
+      </Button>
+    </AuthCard>
   );
 }

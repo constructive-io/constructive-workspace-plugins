@@ -32,6 +32,8 @@ and other plugins call them through.
    In a Vite-discovered workspace, installing the package alone registers
    the panes and commands; the setup call also enables incoming links.
 
+   Load the [Blocks UI styles](#styles) once in the host application.
+
 3. Serve the workspace app at `/reset-password`, `/verify-email`, and
    `/auth/callback` on its origin. Allowlist the exact `urls.callback`
    value in the realm's `native_redirect_uris` (for example,
@@ -55,6 +57,31 @@ and other plugins call them through.
 The names are the app's own. `api` and `auth` are what `connect` adds by
 default, but an app built on Constructive can call its APIs `shop`,
 `orders` or anything else.
+
+## Styles
+
+The pane visuals use Blocks UI and its Constructive Tailwind v4 theme.
+Import the plugin stylesheet once from the host's main CSS file, and
+load that file from the host entry point. It includes the Blocks theme
+and source paths for both Blocks and the plugin, so the host does not
+have to scan installed packages itself. Importing the extension's
+JavaScript does not load global styles or mutate the document.
+
+```css
+@layer theme, base, workspace-chrome, components, utilities;
+@import '@constructive-workspace/plugin-constructive/styles.css';
+/* If you use the starter's chrome, move its entry-point import here: */
+@import '@constructive-workspace/chrome/styles.css' layer(workspace-chrome);
+```
+
+The chrome layer keeps the chrome's generic control styles from
+overriding Blocks utilities inside these panes. Process this file with
+Tailwind v4 (for Vite, install `@tailwindcss/vite` as a dev dependency and
+add `tailwindcss()` to the Vite plugins). Blocks applies its base theme
+to the host page; if the host already imports
+`@constructive-io/ui/globals.css`, replace that import with the plugin
+stylesheet to avoid importing the theme twice. The panes follow the
+Blocks convention of a `.dark` class on a host ancestor for dark mode.
 
 ## What it registers
 
