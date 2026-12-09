@@ -136,13 +136,27 @@ export function createConstructive(
     const api = findApi(apis, session.api);
     return api !== undefined && isAuthApi(api);
   });
+  held = held.filter(
+    (session) =>
+      !session.expiresAt || Date.parse(session.expiresAt) > Date.now()
+  );
   let snapshot: ConstructiveSnapshot;
+
+  const live = (session: Held): boolean =>
+    !session.expiresAt || Date.parse(session.expiresAt) > Date.now();
 
   const publish = () => {
     snapshot = {
       apis,
       sessions: held.map(({ token: _token, ...session }) => session),
     };
+  };
+
+  // Forgets the sessions that ran out, so nothing shows them as signed in.
+  const expire = () => {
+    if (held.every(live)) return;
+    held = held.filter(live);
+    changed();
   };
   publish();
 
@@ -171,12 +185,9 @@ export function createConstructive(
   };
 
   const heldFor = (api: NamedApi): Held | undefined => {
+    expire();
     const auth = authApiFor(apis, api);
-    const session = auth && held.find((entry) => entry.api === auth.name);
-    if (!session) return undefined;
-    return session.expiresAt && Date.parse(session.expiresAt) <= Date.now()
-      ? undefined
-      : session;
+    return auth && held.find((entry) => entry.api === auth.name);
   };
 
   const headersFor = (api: NamedApi, token = heldFor(api)?.token) => ({
