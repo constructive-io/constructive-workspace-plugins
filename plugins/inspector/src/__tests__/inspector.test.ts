@@ -9,6 +9,7 @@ import {
   definePane,
   pane,
   row,
+  tabs,
 } from '@constructive-workspace/core';
 
 import inspector, { outline } from '../index.ts';
@@ -27,6 +28,10 @@ const host = defineExtension({
     pair: {
       title: 'Pair',
       build: () => row(pane('inspector.tree'), pane('host.bar')),
+    },
+    tabbed: {
+      title: 'Tabbed',
+      build: () => tabs(pane('inspector.tree'), pane('host.bar')),
     },
   },
 });
@@ -48,6 +53,21 @@ describe('the inspector plugin', () => {
       [2, 'row'],
       [3, 'inspector.tree'],
       [3, 'host.bar'],
+    ]);
+  });
+
+  it('outlines a group of tabs', () => {
+    const store = createWorkspaceStore({
+      extensions: [host, inspector],
+      layout: 'host.tabbed',
+    });
+    expect(
+      outline(store.getState()).map((line) => [line.depth, line.label])
+    ).toEqual([
+      [0, 'content'],
+      [1, 'tabs'],
+      [2, 'inspector.tree'],
+      [2, 'host.bar'],
     ]);
   });
 });
