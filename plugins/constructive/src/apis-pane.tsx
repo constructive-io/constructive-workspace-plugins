@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import type { PaneProps } from '@constructive-workspace/core';
 import { useCommandRun } from '@constructive-workspace/core/react';
@@ -14,6 +14,14 @@ export default function Apis({ store }: PaneProps) {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [auth, setAuth] = useState(false);
+
+  // An added API is in the table; the form is ready for the next one.
+  useEffect(() => {
+    if (add.pending || add.error || add.output === undefined) return;
+    setName('');
+    setUrl('');
+    setAuth(false);
+  }, [add.pending, add.error, add.output]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
