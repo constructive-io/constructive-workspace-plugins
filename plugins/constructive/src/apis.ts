@@ -42,6 +42,10 @@ export function checkApi(api: NamedApi): NamedApi {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error(`An API address starts with http or https: ${api.url}`);
+  if (api.kind === AUTH_KIND && url.protocol === 'http:' && !isLocal(url))
+    throw new Error(
+      `An auth API away from this machine is https, so passwords are not sent in the clear: ${api.url}`
+    );
   if (url.username || url.password)
     throw new Error('An API address does not carry a user name or password.');
   return {
@@ -76,6 +80,18 @@ export const withoutApi = (
 const isIp = (hostname: string): boolean =>
   hostname.startsWith('[') || /^\d+(\.\d+){3}$/.test(hostname);
 
+const isLocal = (url: URL): boolean =>
+  url.hostname === 'localhost' ||
+  url.hostname.endsWith('.localhost') ||
+  url.hostname === '[::1]' ||
+  /^127(\.\d+){3}$/.test(url.hostname);
+
+// Whether a session may be sent there: not in the clear to another machine.
+export const isSafeForSession = (api: NamedApi): boolean => {
+  const url = new URL(api.url);
+  return url.protocol === 'https:' || isLocal(url);
+};
+
 export const isAuthApi = (api: NamedApi): boolean => api.kind === AUTH_KIND;
 
 // Where an API is served, without its first host label: `api.example.com`
@@ -99,6 +115,7 @@ export function authApiFor(
   api: NamedApi
 ): NamedApi | undefined {
   if (isAuthApi(api)) return api;
+  if (!isSafeForSession(api)) return undefined;
   const named = api.metadata?.auth;
   if (typeof named === 'string') {
     const found = findApi(apis, named);
