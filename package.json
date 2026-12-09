@@ -1,0 +1,29 @@
+{
+  "name": "constructive-workspace-plugins",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Panes and plugins for the Constructive workspace.",
+  "author": "Constructive <engineering@constructive.io>",
+  "license": "MIT",
+  "packageManager": "pnpm@10.18.3",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.3",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "prettier": "^3.7.4",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

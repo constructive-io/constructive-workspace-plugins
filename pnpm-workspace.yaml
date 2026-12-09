@@ -1,0 +1,9 @@
+packages:
+  - 'plugins/*'
+
+# A third-party release must be 2 days old before it can be installed.
+minimumReleaseAge: 2880
+minimumReleaseAgeExclude:
+  - '@constructive-workspace/*'
+ignoredBuiltDependencies:
+  - esbuild

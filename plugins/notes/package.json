@@ -1,0 +1,30 @@
+{
+  "name": "@constructive-workspace/plugin-notes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A notes pane: free text kept in the pane's context.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@constructive-workspace/core": "*",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#512b084&path:/packages/workspace",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  }
+}
