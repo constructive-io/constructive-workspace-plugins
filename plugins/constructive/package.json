@@ -5,9 +5,12 @@
   "description": "Constructive for a workspace: named GraphQL APIs, and sign-in against the ones that are auth APIs.",
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
   },
   "constructive": {
     "workspace": {
@@ -26,5 +29,10 @@
     "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#fa08ac8&path:/packages/workspace",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
+  },
+  "dependencies": {
+    "@constructive-io/ui": "^0.17.2",
+    "@remixicon/react": "4.8.0",
+    "lucide-react": "^0.525.0"
   }
 }

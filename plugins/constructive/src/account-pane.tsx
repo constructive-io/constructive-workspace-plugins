@@ -1,10 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Badge } from '@constructive-io/ui/badge';
+import { Button } from '@constructive-io/ui/button';
+import { FieldSeparator } from '@constructive-io/ui/field';
+import { RiGoogleFill } from '@remixicon/react';
+import { KeyRound, Mail, ShieldCheck, UserRound } from 'lucide-react';
 import type { PaneProps } from '@constructive-workspace/core';
 
 import { isAuthApi, type NamedApi } from './apis.ts';
 import { authLinkUrls } from './auth-links.ts';
 import type { Constructive, Session } from './client.ts';
-import { button, danger, field, muted, stack } from './ui.ts';
+import {
+  AuthCard,
+  ErrorMessage,
+  InputField,
+  Pending,
+  primaryAction,
+} from './ui.tsx';
 import { useConstructive } from './use-constructive.ts';
 
 export type AccountContext = { api?: string };
@@ -36,7 +47,7 @@ const screens = {
     'Continue in your browser',
     'Finish signing in there, then return to the workspace.',
   ],
-};
+} satisfies Record<string, readonly [string, string]>;
 type Screen = keyof typeof screens;
 
 export default function Account({ pane, store }: PaneProps<AccountContext>) {
@@ -46,10 +57,21 @@ export default function Account({ pane, store }: PaneProps<AccountContext>) {
   const api = auth.find((entry) => entry.name === chosen) ?? auth[0];
   if (!api)
     return (
-      <p style={muted}>
-        There is no auth API to sign in to. Add one in the APIs pane and tick
-        "Signs users in", or run <code>connect localhost:3000</code>.
-      </p>
+      <AuthCard
+        icon={KeyRound}
+        title="No auth API configured"
+        description="Add an API that supports signing in to use your account in this workspace."
+      >
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() =>
+            store.run('workspace.open', { kind: 'constructive.apis' })
+          }
+        >
+          Open APIs
+        </Button>
+      </AuthCard>
     );
   return (
     <AccountForm
@@ -63,7 +85,7 @@ export default function Account({ pane, store }: PaneProps<AccountContext>) {
             aria-label="Auth API"
             value={api.name}
             onChange={(event) => setChosen(event.target.value)}
-            style={field}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             {auth.map((entry) => (
               <option key={entry.name}>{entry.name}</option>
@@ -141,115 +163,153 @@ function AccountForm({
 
   if (session)
     return (
-      <div style={stack}>
+      <AuthCard
+        icon={UserRound}
+        title="Your account"
+        description="Manage your sign-in for this workspace."
+      >
         {picker}
-        <p>
-          Signed in to {api.name} as <strong>{session.email}</strong>.
-        </p>
-        <button
+        <div className="grid gap-3 rounded-xl border bg-muted/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Signed in as
+            </span>
+            <Badge variant="success">
+              <ShieldCheck aria-hidden="true" /> Signed in
+            </Badge>
+          </div>
+          <p className="text-sm font-semibold wrap-anywhere">{session.email}</p>
+          <p className="text-xs text-muted-foreground">
+            Auth API <code className="ml-1 font-mono">{api.name}</code>
+          </p>
+        </div>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <Button
           type="button"
-          style={button}
+          variant="outline"
           disabled={busy}
           onClick={() =>
             void perform((signal) => client.signOut(api.name, { signal }))
           }
         >
-          Sign out
-        </button>
-      </div>
+          {busy ? <Pending>Signing out…</Pending> : 'Sign out'}
+        </Button>
+      </AuthCard>
     );
 
   const [title, description] = screens[screen];
   const needsPassword = screen === 'sign-in' || screen === 'sign-up';
   const hasForm = needsPassword || screen === 'forgot' || screen === 'magic';
   const canHandoff = !!client.authLinks && !!authLinkUrls(client.authLinks);
+  const showGoogle = canHandoff && typeof api.metadata?.authSite === 'string';
   const action = (label: string, next: Screen) => (
-    <button
+    <Button
       type="button"
-      style={button}
+      variant="link"
+      size="sm"
+      className="h-auto min-h-8 px-0 text-link"
       disabled={busy}
       onClick={() => move(next)}
     >
       {label}
-    </button>
+    </Button>
   );
   return (
-    <section style={{ ...stack, margin: '24px auto', padding: '0 16px' }}>
+    <AuthCard
+      icon={hasForm ? KeyRound : Mail}
+      title={title}
+      description={description}
+    >
       {picker}
-      <h2 style={{ margin: 0 }}>{title}</h2>
-      <p style={{ ...muted, margin: 0 }}>{description}</p>
       {hasForm && (
-        <form onSubmit={submit} style={stack} aria-label={title}>
-          <label style={stack}>
-            Email
-            <input
-              required
-              type="email"
-              autoComplete={needsPassword ? 'username' : 'email'}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              style={field}
-            />
-          </label>
+        <form
+          onSubmit={submit}
+          className="grid gap-4"
+          aria-label={title}
+          aria-busy={busy}
+        >
+          <InputField
+            label="Email"
+            placeholder="you@example.com"
+            required
+            type="email"
+            autoComplete={needsPassword ? 'username' : 'email'}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
           {needsPassword && (
-            <label style={stack}>
-              Password
-              <input
-                required
-                type="password"
-                autoComplete={
-                  screen === 'sign-up' ? 'new-password' : 'current-password'
-                }
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                style={field}
-              />
-            </label>
+            <InputField
+              label="Password"
+              required
+              type="password"
+              autoComplete={
+                screen === 'sign-up' ? 'new-password' : 'current-password'
+              }
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
           )}
-          <button type="submit" style={button} disabled={busy}>
-            {busy
-              ? 'Please wait…'
-              : screen === 'magic'
-                ? 'Send sign-in link'
-                : screen === 'forgot'
-                  ? 'Send reset link'
-                  : title}
-          </button>
+          {screen === 'sign-in' && (
+            <div className="-mt-2 justify-self-end">
+              {action('Forgot your password?', 'forgot')}
+            </div>
+          )}
+          {error && <ErrorMessage>{error}</ErrorMessage>}
+          <Button type="submit" disabled={busy} className={primaryAction}>
+            {busy ? (
+              <Pending>Please wait…</Pending>
+            ) : screen === 'magic' ? (
+              'Send sign-in link'
+            ) : screen === 'forgot' ? (
+              'Send reset link'
+            ) : (
+              title
+            )}
+          </Button>
         </form>
-      )}
-      {error && (
-        <p role="alert" style={danger}>
-          {error}
-        </p>
       )}
       {screen === 'sign-in' ? (
         <>
-          {action('Create an account', 'sign-up')}
-          {action('Forgot your password?', 'forgot')}
-          {canHandoff && action('Email me a sign-in link', 'magic')}
-          {canHandoff && typeof api.metadata?.authSite === 'string' && (
-            <button
-              type="button"
-              style={button}
-              disabled={busy}
-              onClick={() =>
-                void perform(async (signal) => {
-                  const url = await client.googleSignInUrl(api.name);
-                  if (!signal.aborted) {
-                    client.openAuthPage(url);
-                    move('browser');
+          {canHandoff && (
+            <div className="grid gap-3">
+              <FieldSeparator className="my-0">Or continue with</FieldSeparator>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => move('magic')}
+              >
+                <Mail aria-hidden="true" /> Email me a sign-in link
+              </Button>
+              {showGoogle && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    void perform(async (signal) => {
+                      const url = await client.googleSignInUrl(api.name);
+                      if (!signal.aborted) {
+                        client.openAuthPage(url);
+                        move('browser');
+                      }
+                    })
                   }
-                })
-              }
-            >
-              Continue with Google
-            </button>
+                >
+                  <RiGoogleFill aria-hidden="true" /> Continue with Google
+                </Button>
+              )}
+            </div>
           )}
+          <div className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
+            <span>New to Constructive?</span>
+            {action('Create an account', 'sign-up')}
+          </div>
         </>
       ) : (
-        <button
+        <Button
           type="button"
-          style={button}
+          variant={hasForm ? 'ghost' : 'outline'}
           disabled={busy}
           onClick={() => {
             if (screen === 'magic-sent' || screen === 'browser')
@@ -258,8 +318,8 @@ function AccountForm({
           }}
         >
           Back to sign in
-        </button>
+        </Button>
       )}
-    </section>
+    </AuthCard>
   );
 }
