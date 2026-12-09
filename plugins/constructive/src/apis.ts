@@ -149,9 +149,7 @@ export function apisOnHost(
   names: readonly string[] = ['api', AUTH_KIND]
 ): NamedApi[] {
   const typed = host.trim();
-  const local = /^(([\w-]+\.)*localhost|127(\.\d+){3})(:\d+)?(\/|$)/.test(
-    typed
-  );
+  const local = /^(([\w-]+\.)*localhost)(:\d+)?(\/|$)/.test(typed);
   let base: URL;
   try {
     base = new URL(
@@ -160,6 +158,10 @@ export function apisOnHost(
   } catch {
     throw new Error(`"${host}" is not a host.`);
   }
+  if (isIp(base.hostname))
+    throw new Error(
+      `"${host}" is an IP address, which has no <name>.<host> addresses. Use a host name such as localhost:${base.port || '3000'}, or add each API: api <name> <url>`
+    );
   return names.map((name) =>
     checkApi({
       name,
