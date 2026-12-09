@@ -144,6 +144,25 @@ describe('account links', () => {
     }
   });
 
+  it('requests reset mail from the selected realm when no link realm is configured', async () => {
+    const other = {
+      ...api,
+      name: 'other',
+      url: 'https://other.example.test/graphql',
+    };
+    const sent: string[] = [];
+    const client = createConstructive({
+      apis: [api, other],
+      authLinks: { baseUrl: authLinks.baseUrl },
+      fetch: async (url) => {
+        sent.push(String(url));
+        return Response.json({ data: { forgotPassword: {} } });
+      },
+    });
+    await client.forgotPassword('ada@example.test', other.name);
+    expect(sent).toEqual([other.url]);
+  });
+
   it('uses the link API selected by the host and never accepts a false reset or verification result', async () => {
     const calls: { url: string; variables: unknown }[] = [];
     const client = createConstructive({

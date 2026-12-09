@@ -566,11 +566,12 @@ export function createConstructive(
       if (native) keepHandoff(native.handoff);
     },
     async forgotPassword(email, name, request = {}) {
-      const api = linkApi();
-      if (name !== undefined && name !== api.name)
+      const realm = links?.api;
+      if (realm !== undefined && name !== undefined && name !== realm)
         throw new Error(
-          `Select "${api.name}" to request a password reset in this workspace.`
+          `Select "${realm}" to request a password reset in this workspace.`
         );
+      const api = authApi(realm ?? name);
       await withCaptcha(api, request, (captcha) =>
         post(api, FORGOT_PASSWORD, { input: { email } }, request, null, captcha)
       );
