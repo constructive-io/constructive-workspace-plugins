@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+
+import { createWorkspaceStore, runLine } from '@constructive-workspace/core';
+
+import constructive, {
+  apisOnHost,
+  authApiFor,
+  createConstructive,
+  type ConstructiveStorage,
+  type NamedApi,
+} from '../index.ts';
+
+type Sent = {
+  url: string;
+  operation: string;
+  bearer: string | null;
+  input: any;
+};
+
+// A backend that signs in ada@example.com and asks for a proof first when
+// `csrf` is set.
+function backend({ csrf = false } = {}) {
+  const sent: Sent[] = [];
+  const fetch = (async (url: string, init: RequestInit) => {
+    const { query, variables } = JSON.parse(String(init.body));
+    const operation = /(?:mutation|query)\s+(\w+)/.exec(query)?.[1] ?? '';
+    const headers = init.headers as Record<string, string>;
+    const bearer = headers.Authorization?.replace('Bearer ', '') ?? null;
+    const input = variables.input;
+    sent.push({ url, operation, bearer, input });
+    if (operation === 'EnsureAuthCsrf')
+      return Response.json({ data: { ensureAuthCsrf: { result: 'proof' } } });
+    if (operation === 'SignIn') {
+      if (csrf && !input.csrfToken)
+        return Response.json({
+          errors: [
+            { message: 'no', extensions: { code: 'CSRF_TOKEN_REQUIRED' } },
+          ],
+        });
+      const ok = input.email === 'ada@example.com' && input.password === 'pw';
+      return Response.json({
+        data: {
+          signIn: {
+            result: ok ? { userId: 'u1', accessToken: 'token-1' } : null,
+          },
+        },
+      });
+    }
+    if (operation === 'SignUp')
+      return Response.json({ data: { signUp: { clientMutationId: null } } });
+    if (operation === 'SignOut')
+      return Response.json({ data: { signOut: { clientMutationId: null } } });
+    return Response.json({ data: { viewer: bearer ? 'ada' : null } });
+  }) as typeof globalThis.fetch;
+  return { sent, fetch };
+}
+
+function memory(): ConstructiveStorage & { items: Map<string, string> } {
+  const items = new Map<string, string>();
+  return {
+    items,
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => void items.set(key, value),
+    removeItem: (key) => void items.delete(key),
+  };
+}
+
+const APIS: NamedApi[] = [
+  { name: 'auth', kind: 'auth', url: 'https://auth.example.com/graphql' },
+  { name: 'shop', url: 'https://shop.example.com/graphql' },
+  { name: 'weather', url: 'https://weather.elsewhere.dev/graphql' },
+];
+
+describe('named APIs', () => {
+  it('derives the APIs of a host, with any names', () => {
+    expect(apisOnHost('localhost:3000')).toEqual([
+      { name: 'api', url: 'http://api.localhost:3000/graphql' },
+      { name: 'auth', kind: 'auth', url: 'http://auth.localhost:3000/graphql' },
+    ]);
+    expect(apisOnHost('example.com', ['orders'])).toEqual([
+      { name: 'orders', url: 'https://orders.example.com/graphql' },
+    ]);
+  });
+
+  it('ties an API to the auth API beside it, or the one it names', () => {
+    const [auth, shop, weather] = APIS as [NamedApi, NamedApi, NamedApi];
+    expect(authApiFor(APIS, shop)).toBe(auth);
+    expect(authApiFor(APIS, weather)).toBeUndefined();
+    const named = { ...weather, metadata: { auth: 'auth' } };
+    expect(authApiFor([auth, named], named)).toBe(auth);
+    const second = {
+      ...auth,
+      name: 'auth-two',
+      url: 'https://auth-two.example.com/graphql',
+    };
+    expect(authApiFor([...APIS, second], shop)).toBeUndefined();
+  });
+});
+
+describe('the client', () => {
+  it('sends the session only to the APIs of its auth API', async () => {
+    const { sent, fetch } = backend();
+    const client = createConstructive({ apis: APIS, fetch });
+    await client.signIn({ email: 'ada@example.com', password: 'pw' });
+    expect(client.getSnapshot().sessions).toEqual([
+      { api: 'auth', userId: 'u1', email: 'ada@example.com' },
+    ]);
+    expect(JSON.stringify(client.getSnapshot())).not.toContain('token-1');
+
+    expect(await client.request('shop', 'query Viewer { viewer }')).toEqual({
+      viewer: 'ada',
+    });
+    await client.request('weather', 'query Viewer { viewer }');
+    expect(sent.slice(1).map((s) => [s.url, s.bearer])).toEqual([
+      ['https://shop.example.com/graphql', 'token-1'],
+      ['https://weather.elsewhere.dev/graphql', null],
+    ]);
+    expect(client.endpoint('shop').headers.Authorization).toBe(
+      'Bearer token-1'
+    );
+    expect(client.endpoint('weather').headers.Authorization).toBeUndefined();
+
+    await client.signOut();
+    expect(sent.at(-1)).toMatchObject({
+      operation: 'SignOut',
+      bearer: 'token-1',
+    });
+    expect(client.endpoint('shop').headers.Authorization).toBeUndefined();
+  });
+
+  it('refuses a wrong password and fetches a proof when asked for one', async () => {
+    const { sent, fetch } = backend({ csrf: true });
+    const client = createConstructive({ apis: APIS, fetch });
+    await expect(
+      client.signIn({ email: 'ada@example.com', password: 'no' })
+    ).rejects.toThrow('The email or the password is wrong.');
+    await client.signIn({ email: 'ada@example.com', password: 'pw' });
+    expect(sent.slice(-3).map((s) => s.operation)).toEqual([
+      'SignIn',
+      'EnsureAuthCsrf',
+      'SignIn',
+    ]);
+    expect(sent.at(-1)?.input.csrfToken).toBe('proof');
+  });
+
+  it('keeps APIs and sessions in storage across loads', async () => {
+    const storage = memory();
+    const { fetch } = backend();
+    const first = createConstructive({ apis: APIS, storage, fetch });
+    await first.signIn({ email: 'ada@example.com', password: 'pw' });
+    first.setApi({ name: 'orders', url: 'https://orders.example.com/graphql' });
+
+    const second = createConstructive({ storage, fetch });
+    expect(second.getSnapshot().apis.map((api) => api.name)).toContain(
+      'orders'
+    );
+    expect(second.sessionFor('orders')?.email).toBe('ada@example.com');
+
+    second.removeApi('auth');
+    expect(second.getSnapshot().sessions).toEqual([]);
+    expect(storage.items.has('constructive.sessions')).toBe(false);
+  });
+
+  it('says what is wrong with an API', () => {
+    const client = createConstructive();
+    expect(() =>
+      client.setApi({ name: 'My API', url: 'https://x.dev' })
+    ).toThrow('lowercase letters, digits and dashes');
+    expect(() => client.setApi({ name: 'x', url: 'x.dev/graphql' })).toThrow(
+      'is not an address'
+    );
+    expect(() => client.endpoint('x')).toThrow('There is no API "x".');
+    return expect(
+      client.signIn({ email: 'a@b.c', password: 'pw' })
+    ).rejects.toThrow('There is no auth API.');
+  });
+});
+
+describe('the constructive plugin', () => {
+  it('registers, and its commands drive the client from a command line', async () => {
+    const { fetch } = backend();
+    const client = createConstructive({ fetch });
+    const store = createWorkspaceStore({
+      extensions: [constructive],
+      layout: 'constructive.setup',
+      services: { constructive: client },
+    });
+    expect(store.registry.refused).toEqual([]);
+
+    await runLine(store, 'connect example.com api auth shop');
+    await runLine(store, 'api weather https://weather.elsewhere.dev/graphql');
+    expect(await runLine(store, 'sign-in ada@example.com pw')).toBe(
+      'Signed in to auth as ada@example.com.'
+    );
+    expect(await runLine(store, 'apis')).toBe(
+      [
+        'api  -  https://api.example.com/graphql  as ada@example.com',
+        'auth  auth  https://auth.example.com/graphql  as ada@example.com',
+        'shop  -  https://shop.example.com/graphql  as ada@example.com',
+        'weather  -  https://weather.elsewhere.dev/graphql  signed out',
+      ].join('\n')
+    );
+    expect(await runLine(store, 'query shop "query Viewer { viewer }"')).toBe(
+      JSON.stringify({ viewer: 'ada' }, null, 2)
+    );
+    await runLine(store, 'sign-out; forget weather');
+    expect(await runLine(store, 'whoami')).toBe('Nobody is signed in.');
+    expect(client.getSnapshot().apis.map((api) => api.name)).toEqual([
+      'api',
+      'auth',
+      'shop',
+    ]);
+    expect(store.canUndo()).toBe(false);
+  });
+});
