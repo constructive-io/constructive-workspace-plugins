@@ -47,7 +47,8 @@ Nothing is read from environment variables.
 
 A session belongs to the auth API that issued it. A request to another API
 carries that session when the API names the auth API in `metadata.auth`, or
-when exactly one auth API is served beside it (`shop.example.com` beside
+when exactly one auth API is served beside it, on its origin or on a
+sibling host (`shop.example.com` beside
 `auth.example.com`). Otherwise the request is sent signed out, so a token
 never goes to an address that is not tied to its auth API. It is also
 never sent over plain http to another machine, and an auth API away from

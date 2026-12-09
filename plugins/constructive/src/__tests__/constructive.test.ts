@@ -89,6 +89,18 @@ describe('named APIs', () => {
     expect(authApiFor(APIS, weather)).toBeUndefined();
     const named = { ...weather, metadata: { auth: 'auth' } };
     expect(authApiFor([auth, named], named)).toBe(auth);
+    const bare = [
+      { name: 'auth', kind: 'auth', url: 'https://mine.com/graphql' },
+      { name: 'other', url: 'https://theirs.com/graphql' },
+    ];
+    expect(authApiFor(bare, bare[1]!)).toBeUndefined();
+    const clear = { name: 'shop', url: 'http://shop.example.com/graphql' };
+    expect(authApiFor([auth, clear], clear)).toBeUndefined();
+    const paths = [
+      { name: 'auth', kind: 'auth', url: 'http://localhost:3000/auth/graphql' },
+      { name: 'api', url: 'http://localhost:3000/graphql' },
+    ];
+    expect(authApiFor(paths, paths[1]!)).toBe(paths[0]);
     const second = {
       ...auth,
       name: 'auth-two',
