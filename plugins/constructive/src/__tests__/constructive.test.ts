@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createWorkspaceStore, runLine } from '@constructive-workspace/core';
 
@@ -214,6 +214,30 @@ describe('account links', () => {
     await expect(reopened.completeSignIn('one-time-code')).rejects.toThrow(
       'Start again'
     );
+  });
+
+  it('persists a web handoff in sessionStorage by default before leaving the app', async () => {
+    const storage = memory();
+    const assign = vi.fn();
+    vi.stubGlobal('sessionStorage', storage);
+    vi.stubGlobal('location', { assign });
+    try {
+      const options = {
+        apis: [
+          { ...api, metadata: { authSite: 'https://login.example.test/' } },
+        ],
+        authLinks,
+      };
+      const client = createConstructive(options);
+      const url = await client.googleSignInUrl(api.name);
+      client.openAuthPage(url);
+      expect(assign).toHaveBeenCalledWith(url);
+      expect(storage.items.size).toBe(1);
+      createConstructive(options).cancelHandoff();
+      expect(storage.items.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('can submit verification without a schema probe and retry when the realm asks for the sign-up password', async () => {

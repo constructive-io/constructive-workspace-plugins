@@ -174,18 +174,31 @@ function read<Value>(
   }
 }
 
+function browserHandoffStorage(): ConstructiveStorage | undefined {
+  try {
+    return globalThis.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createConstructive(
   options: ConstructiveOptions = {}
 ): Constructive {
   const { storage } = options;
   const links = options.authLinks;
-  const handoffStorage = options.handoffStorage;
+  const handoffStorage =
+    options.handoffStorage ?? (links && browserHandoffStorage());
   let pending = read<Handoff>(handoffStorage, HANDOFF_KEY);
+  let handoffSaved = !!pending;
   const keepHandoff = (next: Handoff | undefined) => {
     pending = next;
+    handoffSaved = false;
     try {
-      if (next) handoffStorage?.setItem(HANDOFF_KEY, JSON.stringify(next));
-      else handoffStorage?.removeItem(HANDOFF_KEY);
+      if (next && handoffStorage) {
+        handoffStorage.setItem(HANDOFF_KEY, JSON.stringify(next));
+        handoffSaved = true;
+      } else handoffStorage?.removeItem(HANDOFF_KEY);
     } catch {
       // Hand-off can still complete without reloading this client.
     }
@@ -666,7 +679,13 @@ export function createConstructive(
     },
     openAuthPage(url) {
       if (options.openAuthPage) options.openAuthPage(url);
-      else globalThis.location.assign(url);
+      else {
+        if (!handoffSaved)
+          throw new Error(
+            'Allow session storage in this browser to finish signing in.'
+          );
+        globalThis.location.assign(url);
+      }
     },
     cancelHandoff() {
       keepHandoff(undefined);

@@ -148,8 +148,9 @@ realm advertises it. Allowlist the exact URL returned by
 `authLinkUrls(authLinks).callback` in the realm's `native_redirect_uris`;
 this is not the Google provider's redirect URL (that stays on the hosted
 auth site). The workspace exchanges the returned one-time code with PKCE.
-Return to the same browser tab (or reopen the link in it). Use
-`handoffStorage` so a reload in that tab does not lose the verifier.
+Return to the same browser tab (or reopen the link in it). The verifier
+survives a reload in that tab using `sessionStorage` by default; a host
+can override it with `handoffStorage`.
 
 For a desktop app, configure e.g.
 `{ api: 'auth', baseUrl: 'my-workspace://auth/' }` and provide
