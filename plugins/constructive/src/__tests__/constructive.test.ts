@@ -235,6 +235,25 @@ describe('account links', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('asks the host for a bot check only after the realm requires it when requesting a password reset', async () => {
+    const proofs: (string | null)[] = [];
+    const client = createConstructive({
+      apis: [api],
+      solveCaptcha: async () => 'reset-proof',
+      fetch: async (_url, init) => {
+        const { query } = JSON.parse(String(init?.body));
+        expect(query).toMatch(/^mutation ForgotPassword/);
+        const proof = new Headers(init?.headers).get('x-captcha-token');
+        proofs.push(proof);
+        return proof
+          ? Response.json({ data: { forgotPassword: {} } })
+          : Response.json({ errors: [{ message: 'CAPTCHA_REQUIRED' }] });
+      },
+    });
+    await client.forgotPassword('ada@example.test');
+    expect(proofs).toEqual([null, 'reset-proof']);
+  });
+
   it('asks the host for a bot check only after the realm requires it', async () => {
     const proofs: (string | null)[] = [];
     const client = createConstructive({

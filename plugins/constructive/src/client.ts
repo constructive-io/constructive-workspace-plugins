@@ -551,12 +551,9 @@ export function createConstructive(
       if (native) keepHandoff(native.handoff);
     },
     async forgotPassword(email, name, request = {}) {
-      await post(
-        authApi(name),
-        FORGOT_PASSWORD,
-        { input: { email } },
-        request,
-        null
+      const api = authApi(name);
+      await withCaptcha(api, request, (captcha) =>
+        post(api, FORGOT_PASSWORD, { input: { email } }, request, null, captcha)
       );
     },
     async resetPassword({ roleId, token, password }, request = {}) {
