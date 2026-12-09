@@ -336,47 +336,61 @@ export function createConstructive(
     return body.data;
   }
 
-  // An auth API may ask for a proof before a password is sent; the request
-  // is then sent once more with it.
   async function withProof<Data>(
     api: NamedApi,
     query: string,
     input: { readonly [key: string]: JsonValue },
-    options: RequestOptions
+    request: RequestOptions
   ): Promise<Data> {
-    return withCaptcha(api, options, async (captcha) => {
-      if (!captcha) {
-        try {
-          return await post<Data>(api, query, { input }, options, null);
-        } catch (error) {
-          if (
-            !(error instanceof ApiError) ||
-            error.code !== 'CSRF_TOKEN_REQUIRED'
-          )
-            throw error;
-        }
-      }
-      const proof = await post<{ ensureAuthCsrf?: { result?: string | null } }>(
-        api,
-        ENSURE_CSRF,
-        undefined,
-        options,
-        null
-      );
-      const csrfToken = proof.ensureAuthCsrf?.result;
-      if (!csrfToken)
-        throw new ApiError(
-          `The API "${api.name}" did not issue a sign-in proof.`
+    let csrfToken: string | undefined;
+    let solver: ConstructiveOptions['solveCaptcha'];
+    for (;;) {
+      // The realm can spend CAPTCHA before checking CSRF. Solve anew on retry.
+      const captcha = solver
+        ? await solveCaptcha(solver, api, request)
+        : undefined;
+      try {
+        return await post<Data>(
+          api,
+          query,
+          { input: csrfToken ? { ...input, csrfToken } : input },
+          request,
+          null,
+          captcha
         );
-      return post<Data>(
-        api,
-        query,
-        { input: { ...input, csrfToken } },
-        options,
-        null,
-        captcha
-      );
-    });
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        if (
+          error.code === 'CAPTCHA_REQUIRED' &&
+          !solver &&
+          options.solveCaptcha
+        ) {
+          solver = options.solveCaptcha;
+          continue;
+        }
+        if (error.code !== 'CSRF_TOKEN_REQUIRED' || csrfToken) throw error;
+        const proof = await post<{
+          ensureAuthCsrf?: { result?: string | null };
+        }>(api, ENSURE_CSRF, undefined, request, null);
+        csrfToken = proof.ensureAuthCsrf?.result ?? undefined;
+        if (!csrfToken)
+          throw new ApiError(
+            `The API "${api.name}" did not issue a sign-in proof.`
+          );
+      }
+    }
+  }
+
+  async function solveCaptcha(
+    solver: NonNullable<ConstructiveOptions['solveCaptcha']>,
+    api: NamedApi,
+    { signal }: RequestOptions
+  ): Promise<string> {
+    signal?.throwIfAborted();
+    const token = await solver(api, signal);
+    if (!token || signal?.aborted)
+      throw new Error('The security check was cancelled.');
+    return token;
   }
 
   async function withCaptcha<Data>(
@@ -393,10 +407,7 @@ export function createConstructive(
         !options.solveCaptcha
       )
         throw error;
-      const token = await options.solveCaptcha(api, request.signal);
-      if (!token || request.signal?.aborted)
-        throw new Error('The security check was cancelled.');
-      return run(token);
+      return run(await solveCaptcha(options.solveCaptcha, api, request));
     }
   }
 

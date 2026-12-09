@@ -334,41 +334,62 @@ describe('account links', () => {
     expect(proofs).toEqual([null, 'reset-proof']);
   });
 
-  it('gets the CSRF proof before spending the sign-up CAPTCHA token', async () => {
-    const calls: { captcha: string | null; csrf?: string }[] = [];
-    const client = createConstructive({
-      apis: [api],
-      solveCaptcha: async (target) => {
-        expect(target.url).toBe(api.url);
-        return 'human-proof';
-      },
-      fetch: async (_url, init) => {
-        const captcha = new Headers(init?.headers).get('x-captcha-token');
-        const { query, variables } = JSON.parse(String(init?.body));
-        if (query.includes('EnsureAuthCsrf')) {
-          expect(captcha).toBeNull();
-          return Response.json({
-            data: { ensureAuthCsrf: { result: 'csrf-proof' } },
-          });
-        }
-        const csrf = variables.input.csrfToken;
-        calls.push({ captcha, csrf });
-        if (!captcha)
-          return Response.json({ errors: [{ message: 'CAPTCHA_REQUIRED' }] });
-        if (!csrf)
-          return Response.json({
-            errors: [{ message: 'CSRF_TOKEN_REQUIRED' }],
-          });
-        return Response.json({ data: { signUp: {} } });
-      },
-    });
-    await client.register({ email: 'ada@example.test', password: 'new' });
-    expect(calls).toEqual([
-      { captcha: null },
-      { captcha: 'human-proof', csrf: 'csrf-proof' },
-    ]);
-    expect(client.getSnapshot().sessions).toEqual([]);
-  });
+  it.each([
+    {
+      realm: 'CAPTCHA only',
+      needsCsrf: false,
+      expected: ['no proof', 'captcha-1'],
+    },
+    {
+      realm: 'CAPTCHA and CSRF',
+      needsCsrf: true,
+      expected: ['no proof', 'captcha-1', 'get CSRF', 'captcha-2 with CSRF'],
+    },
+  ])(
+    'requests only the proofs required by a $realm realm',
+    async ({ needsCsrf, expected }) => {
+      const calls: string[] = [];
+      const spent = new Set<string>();
+      let issued = 0;
+      const client = createConstructive({
+        apis: [api],
+        solveCaptcha: async (target) => {
+          expect(target.url).toBe(api.url);
+          return `captcha-${++issued}`;
+        },
+        fetch: async (_url, init) => {
+          const captcha = new Headers(init?.headers).get('x-captcha-token');
+          const { query, variables } = JSON.parse(String(init?.body));
+          if (query.includes('EnsureAuthCsrf')) {
+            expect(captcha).toBeNull();
+            calls.push('get CSRF');
+            if (!needsCsrf)
+              return Response.json({
+                errors: [{ message: 'Cannot query field "ensureAuthCsrf"' }],
+              });
+            return Response.json({
+              data: { ensureAuthCsrf: { result: 'csrf-proof' } },
+            });
+          }
+          const csrf = variables.input.csrfToken;
+          calls.push((captcha ?? 'no proof') + (csrf ? ' with CSRF' : ''));
+          if (!captcha)
+            return Response.json({ errors: [{ message: 'CAPTCHA_REQUIRED' }] });
+          if (spent.has(captcha))
+            return Response.json({ errors: [{ message: 'CAPTCHA_FAILED' }] });
+          spent.add(captcha);
+          if (needsCsrf && csrf !== 'csrf-proof')
+            return Response.json({
+              errors: [{ message: 'CSRF_TOKEN_REQUIRED' }],
+            });
+          return Response.json({ data: { signUp: {} } });
+        },
+      });
+      await client.register({ email: 'ada@example.test', password: 'new' });
+      expect(calls).toEqual(expected);
+      expect(client.getSnapshot().sessions).toEqual([]);
+    }
+  );
 });
 
 const APIS: NamedApi[] = [
