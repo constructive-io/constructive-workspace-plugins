@@ -73,14 +73,20 @@ export const withoutApi = (
   name: string
 ): NamedApi[] => apis.filter((api) => api.name !== name);
 
+const isIp = (hostname: string): boolean =>
+  hostname.startsWith('[') || /^\d+(\.\d+){3}$/.test(hostname);
+
 export const isAuthApi = (api: NamedApi): boolean => api.kind === AUTH_KIND;
 
 // Where an API is served, without its first host label: `api.example.com`
-// and `auth.example.com` are on one grid.
-function grid(api: NamedApi): string {
+// and `auth.example.com` are on one grid. Undefined when what is left is
+// not a domain of its own (`example.com` leaves `com`), or the host is an
+// IP address.
+function grid(api: NamedApi): string | undefined {
   const url = new URL(api.url);
-  const labels = url.hostname.split('.');
-  const rest = labels.length > 1 ? labels.slice(1).join('.') : url.hostname;
+  if (isIp(url.hostname)) return undefined;
+  const rest = url.hostname.split('.').slice(1).join('.');
+  if (rest !== 'localhost' && !rest.includes('.')) return undefined;
   return `${url.protocol}//${rest}:${url.port}`;
 }
 
@@ -98,8 +104,10 @@ export function authApiFor(
     const found = findApi(apis, named);
     return found && isAuthApi(found) ? found : undefined;
   }
+  const own = grid(api);
+  if (own === undefined) return undefined;
   const beside = apis.filter(
-    (other) => isAuthApi(other) && grid(other) === grid(api)
+    (other) => isAuthApi(other) && grid(other) === own
   );
   return beside.length === 1 ? beside[0] : undefined;
 }
