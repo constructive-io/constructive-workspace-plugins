@@ -30,8 +30,8 @@ importers:
   plugins/inspector:
     devDependencies:
       '@constructive-workspace/core':
-        specifier: github:constructive-io/constructive-workspace-starter#512b084&path:/packages/workspace
-        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/512b084#path:/packages/workspace(react@19.3.1)
+        specifier: github:constructive-io/constructive-workspace-starter#fa08ac8&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/fa08ac8#path:/packages/workspace(react@19.3.1)
       react:
         specifier: ^19.2.6
         version: 19.3.1
@@ -42,8 +42,8 @@ importers:
   plugins/notes:
     devDependencies:
       '@constructive-workspace/core':
-        specifier: github:constructive-io/constructive-workspace-starter#512b084&path:/packages/workspace
-        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/512b084#path:/packages/workspace(react@19.3.1)
+        specifier: github:constructive-io/constructive-workspace-starter#fa08ac8&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/fa08ac8#path:/packages/workspace(react@19.3.1)
       react:
         specifier: ^19.2.6
         version: 19.3.1
@@ -53,8 +53,8 @@ importers:
 
 packages:
 
-  '@constructive-workspace/core@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/512b084#path:/packages/workspace':
-    resolution: {path: /packages/workspace, tarball: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/512b084}
+  '@constructive-workspace/core@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/fa08ac8#path:/packages/workspace':
+    resolution: {path: /packages/workspace, tarball: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/fa08ac8}
     version: 0.0.0
     peerDependencies:
       react: ^19.0.0
@@ -657,7 +657,7 @@ packages:
 
 snapshots:
 
-  '@constructive-workspace/core@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/512b084#path:/packages/workspace(react@19.3.1)':
+  '@constructive-workspace/core@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/fa08ac8#path:/packages/workspace(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
