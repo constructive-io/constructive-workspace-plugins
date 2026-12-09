@@ -80,6 +80,7 @@ describe('named APIs', () => {
     expect(apisOnHost('example.com', ['orders'])).toEqual([
       { name: 'orders', url: 'https://orders.example.com/graphql' },
     ]);
+    expect(() => apisOnHost('127.0.0.1:3000')).toThrow('is an IP address');
   });
 
   it('ties an API to the auth API beside it, or the one it names', () => {
@@ -119,6 +120,11 @@ describe('the client', () => {
       'Bearer token-1'
     );
     expect(client.endpoint('weather').headers.Authorization).toBeUndefined();
+
+    client.setApi({ ...APIS[0]!, url: 'https://auth.moved.dev/graphql' });
+    expect(client.getSnapshot().sessions).toEqual([]);
+    client.setApi(APIS[0]!);
+    await client.signIn({ email: 'ada@example.com', password: 'pw' });
 
     await client.signOut();
     expect(sent.at(-1)).toMatchObject({
@@ -161,6 +167,19 @@ describe('the client', () => {
     expect(storage.items.has('constructive.sessions')).toBe(false);
   });
 
+  it('forgets a session that has expired', () => {
+    const storage = memory();
+    const session = { api: 'auth', userId: 'u1', email: 'a@b.c', token: 't' };
+    storage.setItem('constructive.apis', JSON.stringify(APIS));
+    storage.setItem(
+      'constructive.sessions',
+      JSON.stringify([{ ...session, expiresAt: '2020-01-01T00:00:00Z' }])
+    );
+    const client = createConstructive({ storage });
+    expect(client.getSnapshot().sessions).toEqual([]);
+    expect(client.endpoint('shop').headers.Authorization).toBeUndefined();
+  });
+
   it('says what is wrong with an API', () => {
     const client = createConstructive();
     expect(() =>
@@ -169,6 +188,9 @@ describe('the client', () => {
     expect(() => client.setApi({ name: 'x', url: 'x.dev/graphql' })).toThrow(
       'is not an address'
     );
+    expect(() =>
+      client.setApi({ name: 'auth', kind: 'auth', url: 'http://auth.x.dev' })
+    ).toThrow('is https');
     expect(() => client.endpoint('x')).toThrow('There is no API "x".');
     return expect(
       client.signIn({ email: 'a@b.c', password: 'pw' })

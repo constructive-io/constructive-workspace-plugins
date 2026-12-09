@@ -125,6 +125,9 @@ export function createConstructive(
     (options.fetch ?? globalThis.fetch)(...args);
   const listeners = new Set<() => void>();
 
+  const live = (session: Held): boolean =>
+    !session.expiresAt || Date.parse(session.expiresAt) > Date.now();
+
   let apis: readonly NamedApi[] = (
     read<NamedApi[]>(storage, APIS_KEY) ??
     options.apis ??
@@ -134,29 +137,15 @@ export function createConstructive(
     read<Held[]>(storage, SESSIONS_KEY) ?? []
   ).filter((session) => {
     const api = findApi(apis, session.api);
-    return api !== undefined && isAuthApi(api);
+    return api !== undefined && isAuthApi(api) && live(session);
   });
-  held = held.filter(
-    (session) =>
-      !session.expiresAt || Date.parse(session.expiresAt) > Date.now()
-  );
   let snapshot: ConstructiveSnapshot;
-
-  const live = (session: Held): boolean =>
-    !session.expiresAt || Date.parse(session.expiresAt) > Date.now();
 
   const publish = () => {
     snapshot = {
       apis,
       sessions: held.map(({ token: _token, ...session }) => session),
     };
-  };
-
-  // Forgets the sessions that ran out, so nothing shows them as signed in.
-  const expire = () => {
-    if (held.every(live)) return;
-    held = held.filter(live);
-    changed();
   };
   publish();
 
@@ -170,7 +159,27 @@ export function createConstructive(
     }
     publish();
     listeners.forEach((listener) => listener());
+    watch();
   };
+
+  // Forgets a session when it runs out, so nothing shows it as signed in.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function watch() {
+    clearTimeout(timer);
+    const ends = held.flatMap((s) =>
+      s.expiresAt ? [Date.parse(s.expiresAt)] : []
+    );
+    if (!ends.length) return;
+    timer = setTimeout(
+      () => {
+        held = held.filter(live);
+        changed();
+      },
+      Math.min(Math.max(Math.min(...ends) - Date.now(), 0), 2 ** 31 - 1)
+    );
+    (timer as { unref?: () => void }).unref?.();
+  }
+  watch();
 
   const need = (name: string): NamedApi => {
     const api = findApi(apis, name);
@@ -185,9 +194,8 @@ export function createConstructive(
   };
 
   const heldFor = (api: NamedApi): Held | undefined => {
-    expire();
     const auth = authApiFor(apis, api);
-    return auth && held.find((entry) => entry.api === auth.name);
+    return auth && held.find((entry) => entry.api === auth.name && live(entry));
   };
 
   const headersFor = (api: NamedApi, token = heldFor(api)?.token) => ({

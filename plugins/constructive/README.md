@@ -49,7 +49,13 @@ A session belongs to the auth API that issued it. A request to another API
 carries that session when the API names the auth API in `metadata.auth`, or
 when exactly one auth API is served beside it (`shop.example.com` beside
 `auth.example.com`). Otherwise the request is sent signed out, so a token
-never goes to an address that is not tied to its auth API.
+never goes to an address that is not tied to its auth API. It is also
+never sent over plain http to another machine, and an auth API away from
+this machine must be https. Changing the address of an auth API signs out
+of it.
+
+`sign-in` and `sign-up` on the command line show the password as it is
+typed; the Account pane does not.
 
 ## Calling an API from your own plugin
 
