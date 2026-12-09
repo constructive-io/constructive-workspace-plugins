@@ -96,10 +96,6 @@ export type Constructive = {
     input: { roleId: string; token: string; password: string },
     options?: RequestOptions
   ): Promise<void>;
-  verificationNeedsPassword(
-    input: { emailId: string; token: string },
-    options?: RequestOptions
-  ): Promise<boolean>;
   verifyEmail(
     input: { emailId: string; token: string; password?: string },
     options?: RequestOptions
@@ -144,9 +140,6 @@ const ENSURE_CSRF = `mutation EnsureAuthCsrf { ensureAuthCsrf(input: {}) { resul
 const FORGOT_PASSWORD = `mutation ForgotPassword($input: ForgotPasswordInput!) { forgotPassword(input: $input) { clientMutationId } }`;
 const RESET_PASSWORD = `mutation ResetPassword($input: ResetPasswordInput!) { resetPassword(input: $input) { result } }`;
 const VERIFY_EMAIL = `mutation VerifyEmail($input: VerifyEmailInput!) { verifyEmail(input: $input) { result } }`;
-const VERIFY_NEEDS_PASSWORD = `query VerificationNeedsPassword($emailId: UUID!, $token: String!) {
-  verifyEmailPasswordRequired(emailId: $emailId, token: $token)
-}`;
 const NATIVE_SIGN_UP = `query NativeSignUp { signInOptions { nativeSignUpHandoff } }`;
 const MAGIC_LINK = `mutation RequestMagicLink($input: RequestMagicLinkInput!) { requestMagicLink(input: $input) { clientMutationId } }`;
 const EXCHANGE = `mutation ExchangeNativeHandoff($input: ExchangeNativeHandoffInput!) {
@@ -576,16 +569,6 @@ export function createConstructive(
       );
       if (data.resetPassword?.result !== true)
         throw new Error('The password reset link is invalid or has expired.');
-    },
-    async verificationNeedsPassword({ emailId, token }, request = {}) {
-      const data = await post<{ verifyEmailPasswordRequired: boolean }>(
-        linkApi(),
-        VERIFY_NEEDS_PASSWORD,
-        { emailId, token },
-        request,
-        null
-      );
-      return data.verifyEmailPasswordRequired === true;
     },
     async verifyEmail({ emailId, token, password }, request = {}) {
       const data = await post<{ verifyEmail?: { result?: boolean } }>(

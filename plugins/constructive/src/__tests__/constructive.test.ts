@@ -213,6 +213,28 @@ describe('account links', () => {
     );
   });
 
+  it('can submit verification without a schema probe and retry when the realm asks for the sign-up password', async () => {
+    const client = createConstructive({
+      apis: [api],
+      fetch: async (_url, init) => {
+        const { query, variables } = JSON.parse(String(init?.body));
+        expect(query).toMatch(/^mutation VerifyEmail/);
+        return variables.input.password
+          ? Response.json({ data: { verifyEmail: { result: true } } })
+          : Response.json({
+              errors: [{ extensions: { code: 'PASSWORD_REQUIRED' } }],
+            });
+      },
+    });
+    const link = { emailId: 'e', token: 'verify' };
+    await expect(client.verifyEmail(link)).rejects.toMatchObject({
+      code: 'PASSWORD_REQUIRED',
+    });
+    await expect(
+      client.verifyEmail({ ...link, password: 'signup-password' })
+    ).resolves.toBeUndefined();
+  });
+
   it('asks the host for a bot check only after the realm requires it', async () => {
     const proofs: (string | null)[] = [];
     const client = createConstructive({

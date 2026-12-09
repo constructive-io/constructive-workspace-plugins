@@ -8,6 +8,7 @@ import type { PaneProps, WorkspaceStore } from '@constructive-workspace/core';
 
 import { authLinkInbox, clearAuthLink, type AuthLink } from './auth-links.ts';
 import { constructiveOf } from './commands.ts';
+import { ApiError } from './client.ts';
 import { button, danger, field, muted, stack } from './ui.ts';
 
 export default function AuthLinkPane({ store }: PaneProps) {
@@ -62,30 +63,11 @@ function LinkForm({
 }) {
   const client = constructiveOf(store);
   const [password, setPassword] = useState('');
-  const [askPassword, setAskPassword] = useState<boolean>();
+  const [askPassword, setAskPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [abort, setAbort] = useState<AbortController>();
   useEffect(() => () => abort?.abort(), [abort]);
-
-  useEffect(() => {
-    if (link.kind !== 'verify-email') return;
-    const controller = new AbortController();
-    void client
-      .verificationNeedsPassword(link, { signal: controller.signal })
-      .then(
-        (required) => {
-          if (!controller.signal.aborted) setAskPassword(required);
-        },
-        () => {
-          if (!controller.signal.aborted)
-            setError(
-              'Could not check this verification link. Reopen the link to try again.'
-            );
-        }
-      );
-    return () => controller.abort();
-  }, [client, link]);
 
   if (
     link.kind === 'invalid' ||
@@ -147,12 +129,21 @@ function LinkForm({
         finish('You’re signed in');
       }
     } catch (cause) {
-      if (!controller.signal.aborted)
+      if (controller.signal.aborted) return;
+      if (
+        verify &&
+        cause instanceof ApiError &&
+        cause.code === 'PASSWORD_REQUIRED'
+      ) {
+        setAskPassword(true);
+        setError('Enter the password you chose when you created the account.');
+      } else {
         setError(
           cause instanceof Error
             ? cause.message
             : 'This account link could not be opened.'
         );
+      }
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
@@ -185,11 +176,7 @@ function LinkForm({
             />
           </label>
         )}
-        <button
-          type="submit"
-          style={button}
-          disabled={busy || (verify && askPassword === undefined)}
-        >
+        <button type="submit" style={button} disabled={busy}>
           {busy
             ? 'Please wait…'
             : reset
