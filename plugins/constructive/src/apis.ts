@@ -107,7 +107,8 @@ function grid(api: NamedApi): string | undefined {
 }
 
 // The auth API whose session an API is called with: itself when it is one,
-// the one its `metadata.auth` names, or the only auth API served beside it.
+// the one its `metadata.auth` names, or the only auth API served beside it
+// (on its origin, or on a sibling host).
 // Undefined means the API is called signed out. A session never goes to an
 // address this does not tie to its auth API.
 export function authApiFor(
@@ -122,9 +123,12 @@ export function authApiFor(
     return found && isAuthApi(found) ? found : undefined;
   }
   const own = grid(api);
-  if (own === undefined) return undefined;
+  const origin = new URL(api.url).origin;
   const beside = apis.filter(
-    (other) => isAuthApi(other) && grid(other) === own
+    (other) =>
+      isAuthApi(other) &&
+      (new URL(other.url).origin === origin ||
+        (own !== undefined && grid(other) === own))
   );
   return beside.length === 1 ? beside[0] : undefined;
 }
