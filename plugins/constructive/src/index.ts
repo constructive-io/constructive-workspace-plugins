@@ -2,23 +2,30 @@ import { lazy } from 'react';
 
 import {
   API_VERSION,
+  createWorkspaceStore,
   defineExtension,
   definePane,
   pane,
   row,
+  type WorkspaceOptions,
 } from '@constructive-workspace/core';
 
 import type { AccountContext } from './account-pane.tsx';
+import {
+  authLinkUrls,
+  listenForBrowserAuthLinks,
+  routeAuthLink,
+} from './auth-links.ts';
+import {
+  createConstructive,
+  type ConstructiveOptions,
+  type ConstructiveStorage,
+} from './client.ts';
 import * as commands from './commands.ts';
 
 export type { AccountContext } from './account-pane.tsx';
 export * from './apis.ts';
-export {
-  authLinkUrls,
-  listenForBrowserAuthLinks,
-  routeAuthLink,
-  type AuthLinkOptions,
-} from './auth-links.ts';
+export type { AuthLinkOptions } from './auth-links.ts';
 export * from './client.ts';
 export { constructiveOf } from './commands.ts';
 export { useConstructive } from './use-constructive.ts';
@@ -31,7 +38,7 @@ const {
   ...rest
 } = commands;
 
-export default defineExtension({
+const extension = defineExtension({
   id: 'constructive',
   apiVersion: API_VERSION,
   panes: {
@@ -70,3 +77,67 @@ export default defineExtension({
     },
   },
 });
+
+export default extension;
+
+export type ConstructiveWorkspaceOptions = Omit<
+  WorkspaceOptions,
+  'extensions'
+> &
+  Omit<ConstructiveOptions, 'openAuthPage'> & {
+    extensions?: WorkspaceOptions['extensions'];
+    desktop?: {
+      baseUrl: string;
+      listen(receive: (url: string) => void): () => void;
+      openExternal?: (url: string) => void;
+    };
+  };
+
+function localStorage(): ConstructiveStorage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+export function createConstructiveWorkspace({
+  extensions = [],
+  layout,
+  frame,
+  state,
+  historyLimit,
+  services,
+  desktop,
+  authLinks,
+  storage = localStorage(),
+  ...clientOptions
+}: ConstructiveWorkspaceOptions = {}) {
+  const links = {
+    ...authLinks,
+    ...(desktop ? { baseUrl: desktop.baseUrl } : {}),
+  };
+  const urls = authLinkUrls(links);
+  const client = createConstructive({
+    ...clientOptions,
+    storage,
+    authLinks: links,
+    openAuthPage: desktop?.openExternal,
+  });
+  const store = createWorkspaceStore({
+    extensions: extensions.some((item) => item.id === extension.id)
+      ? extensions
+      : [...extensions, extension],
+    layout: layout ?? (state ? undefined : 'constructive.setup'),
+    frame,
+    state,
+    historyLimit,
+    services: { ...services, constructive: client },
+  });
+  const dispose = desktop
+    ? desktop.listen((url) => routeAuthLink(store, url))
+    : typeof window === 'undefined'
+      ? () => undefined
+      : listenForBrowserAuthLinks(store);
+  return { store, urls, dispose };
+}

@@ -5,14 +5,17 @@ import { createWorkspaceStore, runLine } from '@constructive-workspace/core';
 import constructive, {
   apisOnHost,
   authApiFor,
-  authLinkUrls,
   createConstructive,
-  listenForBrowserAuthLinks,
-  routeAuthLink,
+  createConstructiveWorkspace,
   type ConstructiveStorage,
   type NamedApi,
 } from '../index.ts';
-import { authLinkInbox } from '../auth-links.ts';
+import {
+  authLinkInbox,
+  authLinkUrls,
+  listenForBrowserAuthLinks,
+  routeAuthLink,
+} from '../auth-links.ts';
 
 type Sent = {
   url: string;
@@ -76,6 +79,76 @@ describe('account links', () => {
     url: 'https://auth.example.test/graphql',
   };
   const authLinks = { baseUrl: 'constructive-example://auth/', api: api.name };
+
+  it('registers Constructive and opens an origin-based auth link in one call', () => {
+    const location = new URL(
+      'https://app.example.test/reset-password?role_id=r&reset_token=secret'
+    );
+    const replaceState = vi.fn();
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
+    vi.stubGlobal('location', location);
+    vi.stubGlobal('window', {
+      location,
+      history: { state: null, replaceState },
+      addEventListener,
+      removeEventListener,
+    });
+    try {
+      const { store, urls, dispose } = createConstructiveWorkspace({
+        extensions: [constructive],
+        apis: [api],
+      });
+      expect(store.registry.refused).toEqual([]);
+      expect(store.registry.panes.has('constructive.account')).toBe(true);
+      expect(urls?.callback).toBe('https://app.example.test/auth/callback');
+      expect(authLinkInbox(store).link?.data).toMatchObject({
+        kind: 'reset-password',
+        roleId: 'r',
+      });
+      expect(replaceState).toHaveBeenCalledWith(null, '', '/reset-password');
+      expect(
+        routeAuthLink(createWorkspaceStore({ extensions: [] }), location.href)
+      ).toBe(false);
+      dispose();
+      expect(removeEventListener).toHaveBeenCalledWith(
+        'popstate',
+        addEventListener.mock.calls[0]?.[1]
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('routes desktop cold-start and subsequent links through the configured host subscription', () => {
+    const disposeHost = vi.fn();
+    let forward: ((url: string) => void) | undefined;
+    const { store, urls, dispose } = createConstructiveWorkspace({
+      apis: [api],
+      desktop: {
+        baseUrl: 'constructive-example://auth/',
+        listen(receive) {
+          forward = receive;
+          receive('constructive-example://auth/callback?code=cold-start');
+          return disposeHost;
+        },
+      },
+    });
+    expect(urls?.callback).toBe('constructive-example://auth/callback');
+    expect(authLinkInbox(store).link?.data).toMatchObject({
+      kind: 'callback',
+      code: 'cold-start',
+    });
+    forward?.(
+      'constructive-example://auth/verify-email?email_id=e&verification_token=warm-link'
+    );
+    expect(authLinkInbox(store).link?.data).toMatchObject({
+      kind: 'verify-email',
+      token: 'warm-link',
+    });
+    dispose();
+    expect(disposeHost).toHaveBeenCalledOnce();
+  });
 
   it('opens account links at the configured address without storing their secrets in the layout', () => {
     const client = createConstructive({ apis: [api], authLinks });

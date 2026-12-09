@@ -4,6 +4,54 @@ Adds Constructive to a workspace: a list of named GraphQL APIs, sign-in
 against the ones that are auth APIs, and one client that panes, commands
 and other plugins call them through.
 
+## Quick start
+
+1. Install the Constructive plugin in your workspace app. Auth comes with
+   it; there is no separate auth plugin.
+
+   ```sh
+   pnpm add 'github:constructive-io/constructive-workspace-plugins#main&path:/plugins/constructive'
+   ```
+
+2. Use one call in place of `createWorkspaceStore`:
+
+   ```ts
+   import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
+
+   const { store, urls, dispose } = createConstructiveWorkspace({
+     extensions, // Optional: include your existing workspace extensions.
+     apis: [
+       { name: 'auth', kind: 'auth', url: 'https://auth.example.com/graphql' },
+     ],
+   });
+   ```
+
+   Render `<Workspace store={store} />` as usual and call `dispose()` if
+   the app tears down the store. The default layout shows the Account pane
+   alongside APIs. If no auth API is provided, add one in the APIs pane.
+   In a Vite-discovered workspace, installing the package alone registers
+   the panes and commands; the setup call also enables incoming links.
+
+3. Serve the workspace app at `/reset-password`, `/verify-email`, and
+   `/auth/callback` on its origin. Allowlist the exact `urls.callback`
+   value in the realm's `native_redirect_uris` (for example,
+   `https://workspace.example.com/auth/callback`). The Google provider's
+   own redirect still points to the realm's hosted auth site.
+
+4. **Desktop only:** add one `desktop` option to that same call:
+
+   ```ts
+   desktop: {
+     baseUrl: 'my-workspace://auth/',
+     listen: (receive) => host.onAuthLink(receive),
+     openExternal: (url) => host.openExternal(url),
+   }
+   ```
+
+   The native host registers the scheme and implements `onAuthLink` to
+   deliver cold-start and warm URLs and return an unsubscribe function.
+   Allowlist the resulting callback (here, `my-workspace://auth/callback`).
+
 The names are the app's own. `api` and `auth` are what `connect` adds by
 default, but an app built on Constructive can call its APIs `shop`,
 `orders` or anything else.
@@ -79,26 +127,9 @@ schema of its own; one is layered on `endpoint(name)`.
 
 ## Choosing the APIs, the storage or `fetch`
 
-Without configuration the client is made on first use and keeps its APIs
-and sessions, with their tokens, in `localStorage`. To start an app with
-its APIs, or to keep tokens somewhere else, pass a client as a service:
-
-```ts
-import { createConstructive } from '@constructive-workspace/plugin-constructive';
-
-createWorkspaceStore({
-  extensions,
-  services: {
-    constructive: createConstructive({
-      apis: [
-        { name: 'auth', kind: 'auth', url: 'https://auth.example.com/graphql' },
-        { name: 'shop', url: 'https://shop.example.com/graphql' },
-      ],
-      storage: sessionStorage,
-    }),
-  },
-});
-```
+By default the plugin keeps its APIs and sessions, with their tokens,
+in `localStorage`. Pass `apis`, `storage`, or `fetch` to
+`createConstructiveWorkspace` to customize the Constructive client.
 
 ## Account screens and links
 
@@ -107,60 +138,24 @@ screen, and a password reset request. Password fields work with the browser's
 password manager; the plugin does not store the password. The existing
 `sign-up` command still attempts to sign in immediately.
 
-To handle links in the web app, call `listenForBrowserAuthLinks(store)`
-after the store is created. It handles the initial URL and browser history
-navigation and returns an unsubscribe function. Serve the app at
-`/reset-password`, `/verify-email`, and `/auth/callback` on its origin.
+The setup call handles the initial URL and browser history navigation.
 Use `authLinks.api` to select the trusted endpoint for password reset and
 verification links when the app has more than one auth API. When
 `authLinks.api` is set, select that same API in the Account pane to
 request a password reset; otherwise the request uses the selected API.
 Links do not select their own endpoint.
 
-```ts
-import {
-  authLinkUrls,
-  createConstructive,
-  listenForBrowserAuthLinks,
-} from '@constructive-workspace/plugin-constructive';
-
-const authLinks = { api: 'auth' };
-const constructive = createConstructive({
-  apis: [
-    {
-      name: 'auth',
-      kind: 'auth',
-      url: 'https://auth.example.com/graphql',
-      metadata: { authSite: 'https://login.example.com' },
-    },
-  ],
-  authLinks,
-  storage: localStorage,
-  handoffStorage: sessionStorage,
-});
-const store = createWorkspaceStore({ extensions, services: { constructive } });
-const unsubscribe = listenForBrowserAuthLinks(store);
-const urls = authLinkUrls(authLinks);
-```
-
-Setting `authLinks` enables browser handoffs for magic-link sign-in and
-Google (when `metadata.authSite` is configured), and for sign-up when the
-realm advertises it. Allowlist the exact URL returned by
-`authLinkUrls(authLinks).callback` in the realm's `native_redirect_uris`;
-this is not the Google provider's redirect URL (that stays on the hosted
-auth site). The workspace exchanges the returned one-time code with PKCE.
+The setup enables browser handoffs for magic-link sign-in and for sign-up
+when the realm advertises it. Set the auth API's `metadata.authSite`
+(for example, `https://login.example.com`) to offer Google sign-in.
+The workspace exchanges the returned one-time code with PKCE.
 Return to the same browser tab (or reopen the link in it). The verifier
 survives a reload in that tab using `sessionStorage` by default; a host
 can override it with `handoffStorage`.
 
-For a desktop app, configure e.g.
-`{ api: 'auth', baseUrl: 'my-workspace://auth/' }` and provide
-`openAuthPage` to open the system browser. The native host must register
-the configured scheme and forward cold-start and running-instance URLs to
-`routeAuthLink(store, url)` in its renderer. If the realm already allows
-an exact legacy URI such as `my-workspace://auth`, set `callbackUrl` to it.
-The plugin does not register an OS protocol or need a Constructive-specific
-change in the workspace starter.
+Set `authLinks.baseUrl` to change the default web paths, or
+`authLinks.callbackUrl` to override just the callback (for example, to
+reuse an exact legacy URI such as `my-workspace://auth`).
 
 Reset and verification email URLs are generated by the realm, not by these
 GraphQL mutations. Keep the realm's hosted pages, or have the email

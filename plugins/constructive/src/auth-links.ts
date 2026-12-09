@@ -114,6 +114,7 @@ export function clearAuthLink(store: WorkspaceStore, link: AuthLink) {
 
 /** Routes a cold/warm host URL; link secrets never enter the workspace state. */
 export function routeAuthLink(store: WorkspaceStore, url: string): boolean {
+  if (!store.registry.panes.has('constructive.auth-link')) return false;
   const link = parseAuthLink(url, store.services.constructive?.authLinks);
   if (!link) return false;
   const inbox = authLinkInbox(store);
