@@ -4,10 +4,11 @@ Panes and plugins for the Constructive workspace. The workspace itself (the
 core, the default chrome and the app shell) is
 [constructive-workspace-starter](https://github.com/constructive-io/constructive-workspace-starter).
 
-| Plugin                                   | What it adds                                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------- |
-| [`plugins/notes`](plugins/notes)         | `notes.notes`, a free-text pane, and the `notes.page` layout            |
-| [`plugins/inspector`](plugins/inspector) | `inspector.tree`, a live outline of the workspace layout tree and focus |
+| Plugin                                         | What it adds                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`plugins/notes`](plugins/notes)               | `notes.notes`, a free-text pane, and the `notes.page` layout                          |
+| [`plugins/inspector`](plugins/inspector)       | `inspector.tree`, a live outline of the workspace layout tree and focus               |
+| [`plugins/constructive`](plugins/constructive) | Named Constructive APIs and sign-in: see [its README](plugins/constructive/README.md) |
 
 ## Use a plugin in a workspace app
 

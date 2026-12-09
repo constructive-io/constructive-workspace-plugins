@@ -27,6 +27,18 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@25.9.12)
 
+  plugins/constructive:
+    devDependencies:
+      '@constructive-workspace/core':
+        specifier: github:constructive-io/constructive-workspace-starter#fa08ac8&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/fa08ac8#path:/packages/workspace(react@19.3.1)
+      react:
+        specifier: ^19.2.6
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.6
+        version: 19.3.1(react@19.3.1)
+
   plugins/inspector:
     devDependencies:
       '@constructive-workspace/core':
