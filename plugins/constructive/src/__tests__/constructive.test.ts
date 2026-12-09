@@ -130,7 +130,10 @@ describe('account links', () => {
         });
       },
     });
-    await client.forgotPassword('ada@example.test', 'other');
+    await expect(
+      client.forgotPassword('ada@example.test', 'other')
+    ).rejects.toThrow('Select "realm"');
+    await client.forgotPassword('ada@example.test', api.name);
     await expect(
       client.resetPassword({ roleId: 'r', token: 'reset', password: 'new' })
     ).rejects.toThrow('invalid or has expired');
@@ -141,7 +144,7 @@ describe('account links', () => {
     });
     expect(calls).toEqual([
       {
-        url: 'https://other.example.test/graphql',
+        url: api.url,
         variables: { input: { email: 'ada@example.test' } },
       },
       {

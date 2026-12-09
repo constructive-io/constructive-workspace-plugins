@@ -112,7 +112,8 @@ after the store is created. It handles the initial URL and browser history
 navigation and returns an unsubscribe function. Serve the app at
 `/reset-password`, `/verify-email`, and `/auth/callback` on its origin.
 Use `authLinks.api` to select the trusted endpoint for password reset and
-verification links when the app has more than one auth API. Links do not
+verification links when the app has more than one auth API. Select that
+same API in the Account pane to request a password reset. Links do not
 select their own endpoint.
 
 ```ts
