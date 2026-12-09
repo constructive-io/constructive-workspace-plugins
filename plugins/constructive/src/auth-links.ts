@@ -51,7 +51,6 @@ export function parseAuthLink(
   } catch {
     return;
   }
-  if (url.username || url.password || url.hash) return;
   const sameRoute = (route: string) => {
     const expected = new URL(route);
     return (
@@ -64,6 +63,10 @@ export function parseAuthLink(
     const values = url.searchParams.getAll(key);
     return values.length === 1 ? values[0] : undefined;
   };
+  if (url.username || url.password || url.hash)
+    return Object.values(urls).some(sameRoute)
+      ? { kind: 'invalid' }
+      : undefined;
   if (sameRoute(urls.callback)) {
     const code = value('code');
     if (code && !url.searchParams.has('error'))

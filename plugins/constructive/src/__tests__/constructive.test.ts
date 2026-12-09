@@ -7,10 +7,12 @@ import constructive, {
   authApiFor,
   authLinkUrls,
   createConstructive,
+  listenForBrowserAuthLinks,
   routeAuthLink,
   type ConstructiveStorage,
   type NamedApi,
 } from '../index.ts';
+import { authLinkInbox } from '../auth-links.ts';
 
 type Sent = {
   url: string;
@@ -108,6 +110,38 @@ describe('account links', () => {
     expect(
       JSON.stringify(store.getState()).match(/constructive\.auth-link/g)
     ).toHaveLength(1);
+  });
+
+  it('shows invalid configured browser links and removes their query and fragment', () => {
+    const baseUrl = 'https://app.example.test/';
+    const client = createConstructive({ apis: [api], authLinks: { baseUrl } });
+    const store = createWorkspaceStore({
+      extensions: [constructive],
+      services: { constructive: client },
+    });
+    const replaceState = vi.fn();
+    const location = new URL(
+      '/reset-password?role_id=r&reset_token=secret#unexpected',
+      baseUrl
+    );
+    vi.stubGlobal('window', {
+      location,
+      history: { state: null, replaceState },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    try {
+      listenForBrowserAuthLinks(store)();
+      expect(authLinkInbox(store).link?.data).toEqual({ kind: 'invalid' });
+      expect(replaceState).toHaveBeenCalledOnce();
+      expect(replaceState).toHaveBeenCalledWith(null, '', '/reset-password');
+
+      location.pathname = '/unrelated';
+      listenForBrowserAuthLinks(store)();
+      expect(replaceState).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('uses the link API selected by the host and never accepts a false reset or verification result', async () => {

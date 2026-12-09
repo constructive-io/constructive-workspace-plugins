@@ -77,7 +77,7 @@ function LinkForm({
       <>
         <h2 style={{ margin: 0 }}>
           {link.kind === 'invalid'
-            ? 'This account link is incomplete'
+            ? 'This account link is invalid'
             : 'That sign-in didn’t go through'}
         </h2>
         <p style={muted}>Open the original link or start again from Account.</p>
