@@ -5,7 +5,9 @@ import { createWorkspaceStore, runLine } from '@constructive-workspace/core';
 import constructive, {
   apisOnHost,
   authApiFor,
+  authLinkUrls,
   createConstructive,
+  routeAuthLink,
   type ConstructiveStorage,
   type NamedApi,
 } from '../index.ts';
@@ -64,6 +66,176 @@ function memory(): ConstructiveStorage & { items: Map<string, string> } {
     removeItem: (key) => void items.delete(key),
   };
 }
+
+describe('account links', () => {
+  const api = {
+    name: 'realm',
+    kind: 'auth',
+    url: 'https://auth.example.test/graphql',
+  };
+  const authLinks = { baseUrl: 'constructive-example://auth/', api: api.name };
+
+  it('opens account links at the configured address without storing their secrets in the layout', () => {
+    const client = createConstructive({ apis: [api], authLinks });
+    const store = createWorkspaceStore({
+      extensions: [constructive],
+      services: { constructive: client },
+    });
+    const urls = authLinkUrls(authLinks)!;
+    expect(urls.callback).toBe('constructive-example://auth/callback');
+    expect(
+      routeAuthLink(
+        store,
+        'https://auth.example.test/reset-password?role_id=r&reset_token=secret'
+      )
+    ).toBe(false);
+    expect(
+      routeAuthLink(
+        store,
+        `${urls['reset-password']}?role_id=r&reset_token=secret`
+      )
+    ).toBe(true);
+    expect(JSON.stringify(store.getState())).toContain(
+      'constructive.auth-link'
+    );
+    expect(JSON.stringify(store.getState())).not.toContain('secret');
+    expect(
+      routeAuthLink(
+        store,
+        `${urls['verify-email']}?email_id=e&verification_token=secret`
+      )
+    ).toBe(true);
+    expect(
+      JSON.stringify(store.getState()).match(/constructive\.auth-link/g)
+    ).toHaveLength(1);
+  });
+
+  it('uses the link API selected by the host and never accepts a false reset or verification result', async () => {
+    const calls: { url: string; variables: unknown }[] = [];
+    const client = createConstructive({
+      apis: [
+        { ...api, name: 'other', url: 'https://other.example.test/graphql' },
+        api,
+      ],
+      authLinks,
+      fetch: async (url, init) => {
+        const { query, variables } = JSON.parse(String(init?.body));
+        calls.push({ url: String(url), variables });
+        return Response.json({
+          data: query.includes('ResetPassword')
+            ? { resetPassword: { result: false } }
+            : query.includes('VerifyEmail')
+              ? { verifyEmail: { result: true } }
+              : { forgotPassword: {} },
+        });
+      },
+    });
+    await client.forgotPassword('ada@example.test', 'other');
+    await expect(
+      client.resetPassword({ roleId: 'r', token: 'reset', password: 'new' })
+    ).rejects.toThrow('invalid or has expired');
+    await client.verifyEmail({
+      emailId: 'e',
+      token: 'verify',
+      password: 'proof',
+    });
+    expect(calls).toEqual([
+      {
+        url: 'https://other.example.test/graphql',
+        variables: { input: { email: 'ada@example.test' } },
+      },
+      {
+        url: api.url,
+        variables: {
+          input: { roleId: 'r', resetToken: 'reset', newPassword: 'new' },
+        },
+      },
+      {
+        url: api.url,
+        variables: {
+          input: { emailId: 'e', token: 'verify', password: 'proof' },
+        },
+      },
+    ]);
+  });
+
+  it('exchanges a browser return once with its PKCE verifier after reloading the client', async () => {
+    const handoffStorage = memory();
+    const options = {
+      apis: [{ ...api, metadata: { authSite: 'https://login.example.test/' } }],
+      authLinks,
+      handoffStorage,
+      fetch: async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const { query, variables } = JSON.parse(String(init?.body));
+        if (query.includes('ExchangeNativeHandoff')) {
+          expect(variables.input.code).toBe('one-time-code');
+          const hash = new Uint8Array(
+            await crypto.subtle.digest(
+              'SHA-256',
+              new TextEncoder().encode(variables.input.codeVerifier)
+            )
+          );
+          expect(Buffer.from(hash).toString('base64url')).toBe(challenge);
+          return Response.json({
+            data: {
+              exchangeNativeHandoff: {
+                result: { userId: 'u', accessToken: 'session' },
+              },
+            },
+          });
+        }
+        expect(new Headers(init?.headers).get('authorization')).toBe(
+          'Bearer session'
+        );
+        return Response.json({
+          data: {
+            emails: { nodes: [{ email: 'ada@example.test', isPrimary: true }] },
+          },
+        });
+      },
+    };
+    const url = new URL(
+      await createConstructive(options).googleSignInUrl(api.name)
+    );
+    const challenge = url.searchParams.get('code_challenge');
+    expect(url.origin + url.pathname).toBe(
+      'https://login.example.test/auth/start'
+    );
+    expect(url.searchParams.get('native_redirect_uri')).toBe(
+      'constructive-example://auth/callback'
+    );
+    const reopened = createConstructive(options);
+    await expect(
+      reopened.completeSignIn('one-time-code')
+    ).resolves.toMatchObject({ api: api.name, email: 'ada@example.test' });
+    await expect(reopened.completeSignIn('one-time-code')).rejects.toThrow(
+      'Start again'
+    );
+  });
+
+  it('asks the host for a bot check only after the realm requires it', async () => {
+    const proofs: (string | null)[] = [];
+    const client = createConstructive({
+      apis: [api],
+      solveCaptcha: async (target) => {
+        expect(target.url).toBe(api.url);
+        return 'human-proof';
+      },
+      fetch: async (_url, init) => {
+        const proof = new Headers(init?.headers).get('x-captcha-token');
+        proofs.push(proof);
+        return proof
+          ? Response.json({ data: { signUp: {} } })
+          : Response.json({
+              errors: [{ message: 'CAPTCHA_REQUIRED' }],
+            });
+      },
+    });
+    await client.register({ email: 'ada@example.test', password: 'new' });
+    expect(proofs).toEqual([null, 'human-proof']);
+    expect(client.getSnapshot().sessions).toEqual([]);
+  });
+});
 
 const APIS: NamedApi[] = [
   { name: 'auth', kind: 'auth', url: 'https://auth.example.com/graphql' },

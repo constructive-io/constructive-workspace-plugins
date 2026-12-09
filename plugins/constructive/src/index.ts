@@ -13,6 +13,12 @@ import * as commands from './commands.ts';
 
 export type { AccountContext } from './account-pane.tsx';
 export * from './apis.ts';
+export {
+  authLinkUrls,
+  listenForBrowserAuthLinks,
+  routeAuthLink,
+  type AuthLinkOptions,
+} from './auth-links.ts';
 export * from './client.ts';
 export { constructiveOf } from './commands.ts';
 export { useConstructive } from './use-constructive.ts';
@@ -42,6 +48,12 @@ export default defineExtension({
       description: 'Sign in to an auth API',
       initialContext: {},
       Visual: lazy(() => import('./account-pane.tsx')),
+    }),
+    'auth-link': definePane({
+      title: 'Account link',
+      single: true,
+      internal: true,
+      Visual: lazy(() => import('./auth-link-pane.tsx')),
     }),
   },
   commands: {
