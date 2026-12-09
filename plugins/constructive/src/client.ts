@@ -332,14 +332,16 @@ export function createConstructive(
     options: RequestOptions
   ): Promise<Data> {
     return withCaptcha(api, options, async (captcha) => {
-      try {
-        return await post<Data>(api, query, { input }, options, null, captcha);
-      } catch (error) {
-        if (
-          !(error instanceof ApiError) ||
-          error.code !== 'CSRF_TOKEN_REQUIRED'
-        )
-          throw error;
+      if (!captcha) {
+        try {
+          return await post<Data>(api, query, { input }, options, null);
+        } catch (error) {
+          if (
+            !(error instanceof ApiError) ||
+            error.code !== 'CSRF_TOKEN_REQUIRED'
+          )
+            throw error;
+        }
       }
       const proof = await post<{ ensureAuthCsrf?: { result?: string | null } }>(
         api,

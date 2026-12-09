@@ -257,8 +257,8 @@ describe('account links', () => {
     expect(proofs).toEqual([null, 'reset-proof']);
   });
 
-  it('asks the host for a bot check only after the realm requires it', async () => {
-    const proofs: (string | null)[] = [];
+  it('gets the CSRF proof before spending the sign-up CAPTCHA token', async () => {
+    const calls: { captcha: string | null; csrf?: string }[] = [];
     const client = createConstructive({
       apis: [api],
       solveCaptcha: async (target) => {
@@ -266,17 +266,30 @@ describe('account links', () => {
         return 'human-proof';
       },
       fetch: async (_url, init) => {
-        const proof = new Headers(init?.headers).get('x-captcha-token');
-        proofs.push(proof);
-        return proof
-          ? Response.json({ data: { signUp: {} } })
-          : Response.json({
-              errors: [{ message: 'CAPTCHA_REQUIRED' }],
-            });
+        const captcha = new Headers(init?.headers).get('x-captcha-token');
+        const { query, variables } = JSON.parse(String(init?.body));
+        if (query.includes('EnsureAuthCsrf')) {
+          expect(captcha).toBeNull();
+          return Response.json({
+            data: { ensureAuthCsrf: { result: 'csrf-proof' } },
+          });
+        }
+        const csrf = variables.input.csrfToken;
+        calls.push({ captcha, csrf });
+        if (!captcha)
+          return Response.json({ errors: [{ message: 'CAPTCHA_REQUIRED' }] });
+        if (!csrf)
+          return Response.json({
+            errors: [{ message: 'CSRF_TOKEN_REQUIRED' }],
+          });
+        return Response.json({ data: { signUp: {} } });
       },
     });
     await client.register({ email: 'ada@example.test', password: 'new' });
-    expect(proofs).toEqual([null, 'human-proof']);
+    expect(calls).toEqual([
+      { captcha: null },
+      { captcha: 'human-proof', csrf: 'csrf-proof' },
+    ]);
     expect(client.getSnapshot().sessions).toEqual([]);
   });
 });
