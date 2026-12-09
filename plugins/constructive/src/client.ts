@@ -59,6 +59,7 @@ export class ApiError extends Error {
 export type Constructive = {
   getSnapshot(): ConstructiveSnapshot;
   subscribe(listener: () => void): () => void;
+  // Changing the address of an auth API signs out of it.
   setApi(api: NamedApi): void;
   // Also signs out of it when it is an auth API, without telling the API.
   removeApi(name: string): void;
@@ -309,9 +310,12 @@ export function createConstructive(
       };
     },
     setApi(api) {
+      const before = findApi(apis, api.name);
       apis = withApi(apis, api);
       const kept = findApi(apis, api.name)!;
-      if (!isAuthApi(kept)) held = held.filter((s) => s.api !== kept.name);
+      // A session was issued by the address it was signed in at.
+      if (!isAuthApi(kept) || kept.url !== before?.url)
+        held = held.filter((s) => s.api !== kept.name);
       changed();
     },
     removeApi(name) {
