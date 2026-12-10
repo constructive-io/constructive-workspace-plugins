@@ -129,7 +129,8 @@ export const setProp = (node: Step, name: string, value: Json): Step => ({
 });
 
 export const inputName = (node: Step) => {
-  if (node.type !== 'graph:input') return undefined;
+  if (node.type !== 'graph:input' && node.type !== 'core:graphInput')
+    return undefined;
   const name = node.props?.find((item) => item.name === 'portName')?.value;
   return typeof name === 'string' && name ? name : node.name;
 };
@@ -288,15 +289,16 @@ export function evaluate(
         case 'data:output':
           result = valueAt('value');
           break;
-        case 'graph:input': {
-          const port = valueAt('portName');
-          result =
-            typeof port === 'string' && Object.hasOwn(inputs, port)
-              ? inputs[port]!
-              : valueAt('value');
+        case 'graph:input':
+        case 'core:graphInput': {
+          const port = inputName(node)!;
+          result = Object.hasOwn(inputs, port)
+            ? inputs[port]!
+            : (valueAt('value') ?? valueAt('default'));
           break;
         }
         case 'graph:output':
+        case 'core:graphOutput':
         case 'graph:prop':
           result = valueAt('value');
           break;
@@ -323,8 +325,8 @@ export function evaluate(
   }
   const outputNode =
     target ??
-    scope.nodes.findLast(
-      (node) => node.type === 'data:output' || node.type === 'graph:output'
+    scope.nodes.findLast((node) =>
+      ['data:output', 'graph:output', 'core:graphOutput'].includes(node.type)
     )?.name ??
     scope.nodes.at(-1)?.name;
   if (!outputNode) throw new Error('Add a step before running the flow.');

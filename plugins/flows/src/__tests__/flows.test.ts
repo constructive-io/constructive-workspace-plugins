@@ -7,6 +7,7 @@ import graph, {
   flowPane,
   graphCommands,
   makeExample,
+  prop,
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
 import flows, {
@@ -60,6 +61,11 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     definitionsCommitId: null,
   };
   const doc = makeExample('Orders', 10, 20).graph;
+  doc.nodes.push({
+    name: 'Quantity',
+    type: 'core:graphInput',
+    props: [prop('portName', 'count')],
+  });
   const run = {
     id: 'execution',
     status: 'queued',
@@ -108,6 +114,10 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     version.id,
     expect.any(AbortSignal)
   );
+  await expect(
+    store.run(flowCommands.run, { id: editor, inputs: { Units: 17 } })
+  ).rejects.toThrow('Unknown run input: "Units". Accepted inputs: "count".');
+  expect(service.start).not.toHaveBeenCalled();
   await store.run(flowCommands.run, { id: editor, inputs: { count: 2 } });
   expect(service.start).toHaveBeenCalledWith(
     flow,

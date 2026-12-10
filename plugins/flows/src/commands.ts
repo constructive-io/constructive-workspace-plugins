@@ -13,6 +13,7 @@ import {
   EDITOR_KIND,
   flowId,
   flowPane,
+  inputName,
   recordRun,
   type FlowContext,
 } from '@constructive-workspace/plugin-flow-graph';
@@ -157,10 +158,21 @@ const run = defineCommand({
       (inputs === null || typeof inputs !== 'object' || Array.isArray(inputs))
     )
       throw new Error('Run inputs must be a JSON object.');
+    const values = (inputs ?? {}) as Record<string, Json>;
+    const accepted = new Set(
+      target.context.graph.nodes
+        .map(inputName)
+        .filter((name): name is string => name !== undefined)
+    );
+    const unknown = Object.keys(values).filter((key) => !accepted.has(key));
+    if (unknown.length)
+      throw new Error(
+        `Unknown run input: ${unknown.map((name) => JSON.stringify(name)).join(', ')}. Accepted inputs: ${[...accepted].map((name) => JSON.stringify(name)).join(', ') || 'none'}.`
+      );
     const result = await adapter(store).start(
       target.source,
       target.context.graph,
-      (inputs ?? {}) as Record<string, Json>,
+      values,
       output,
       signal
     );
