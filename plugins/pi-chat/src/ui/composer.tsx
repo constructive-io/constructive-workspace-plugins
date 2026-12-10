@@ -1,4 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import {
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { Textarea } from '@constructive-io/ui/textarea';
 import { RiArrowUpLine, RiStopFill } from '@remixicon/react';
@@ -9,13 +14,16 @@ export function ChatComposer({
   onSend,
   onStop,
   controls,
+  draftState,
 }: {
   status: ChatState['status'];
   onSend(text: string): Promise<boolean>;
   onStop(): void;
   controls?: ReactNode;
+  draftState?: [string, Dispatch<SetStateAction<string>>];
 }) {
-  const [draft, setDraft] = useState('');
+  const localDraft = useState('');
+  const [draft, setDraft] = draftState ?? localDraft;
   async function send() {
     if (!draft.trim()) return;
     if (await onSend(draft))

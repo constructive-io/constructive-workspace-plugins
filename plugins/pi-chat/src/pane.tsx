@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore, type SetStateAction } from 'react';
 import { Alert, AlertDescription } from '@constructive-io/ui/alert';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
@@ -77,9 +77,13 @@ function Welcome({ onSend }: { onSend(text: string): void }) {
 function Conversation({
   session,
   mode,
+  draft,
+  setDraft,
 }: {
   session: PiChatSession;
   mode: PiChatService['mode'];
+  draft: string;
+  setDraft(update: SetStateAction<string>): void;
 }) {
   const state = useSyncExternalStore(
     session.subscribe,
@@ -149,6 +153,7 @@ function Conversation({
           }}
         />
         <ChatComposer
+          draftState={[draft, setDraft]}
           status={state.status}
           onSend={send}
           onStop={() => void perform(() => session.stop())}
@@ -188,6 +193,7 @@ function Conversation({
 }
 
 export default function PiChatPane({ pane, store }: PaneProps<PiChatContext>) {
+  const [drafts, setDrafts] = useState(() => new Map<string, string>());
   const service = store.services.piChat;
   if (!service)
     return (
@@ -201,6 +207,19 @@ export default function PiChatPane({ pane, store }: PaneProps<PiChatContext>) {
       key={id}
       session={service.getSession(id)}
       mode={service.mode}
+      draft={drafts.get(id) ?? ''}
+      setDraft={(update) => {
+        setDrafts((current) => {
+          const previous = current.get(id) ?? '';
+          const draft =
+            typeof update === 'function' ? update(previous) : update;
+          if (draft === previous) return current;
+          const next = new Map(current);
+          if (draft) next.set(id, draft);
+          else next.delete(id);
+          return next;
+        });
+      }}
     />
   );
 }

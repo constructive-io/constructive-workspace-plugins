@@ -72,6 +72,19 @@ it('opens a registered chat, shows approval, and renders the denial', async () =
     expect(container.textContent).not.toContain('Approval required');
     expect(model().disabled).toBe(false);
     expect(model().hasAttribute('aria-describedby')).toBe(false);
+    const textarea = () => container.querySelector('textarea')!;
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value'
+    )!.set!;
+    await act(async () => {
+      setValue.call(textarea(), 'Stay in this chat');
+      textarea().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => button('New chat').click());
+    expect(textarea().value).toBe('');
+    await act(async () => button('Use the read tool').click());
+    expect(textarea().value).toBe('Stay in this chat');
   } finally {
     act(() => root.unmount());
     container.remove();
