@@ -29,7 +29,7 @@ export default defineExtension({
               link: 'order-flow',
               size: flex(2),
             }),
-            { size: flex(2) }
+            { size: flex(2.4) }
           ),
           column(
             pane('graph.canvas', {

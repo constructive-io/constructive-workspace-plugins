@@ -6,6 +6,7 @@ import {
 } from '@constructive-workspace/core';
 import { describe, expect, it } from 'vitest';
 
+import { pinOptions } from '../follow-bar.tsx';
 import graph, {
   evaluate,
   flowPane,
@@ -20,6 +21,30 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('labels pins by pane title and kind and distinguishes duplicate titles by id', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const pane = flowPane(store.getState(), store.getState().active!);
+    expect(
+      pinOptions([
+        { ...pane, id: 'order', title: 'Order Flow' },
+        { ...pane, id: 'compute', title: 'Compute Flow', kind: 'flows.editor' },
+        {
+          ...pane,
+          id: 'editor-2',
+          title: 'Compute Flow',
+          kind: 'flows.editor',
+        },
+      ])
+    ).toEqual([
+      { value: 'pin:order', label: 'Pin to Order Flow · graph' },
+      { value: 'pin:compute', label: 'Pin to Compute Flow · editor (compute)' },
+      {
+        value: 'pin:editor-2',
+        label: 'Pin to Compute Flow · editor (editor-2)',
+      },
+    ]);
+  });
   it('keeps local canvas values when a Compute execution completes', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

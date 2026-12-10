@@ -10,6 +10,20 @@ import type { PaneNode, PaneProps } from '@constructive-workspace/core';
 import { shallowEqual, useWorkspace } from '@constructive-workspace/core/react';
 
 import { flowPanes } from './commands.ts';
+import { EDITOR_KIND, type FlowContext } from './model.ts';
+
+export function pinOptions(flows: PaneNode<FlowContext>[]) {
+  const options = flows.map(({ id, title, kind, context }) => ({
+    id,
+    label: `Pin to ${title ?? context.graph.name} · ${kind === EDITOR_KIND ? 'editor' : 'graph'}`,
+  }));
+  return options.map(({ id, label }) => ({
+    value: `pin:${id}`,
+    label: options.some((other) => other.id !== id && other.label === label)
+      ? `${label} (${id})`
+      : label,
+  }));
+}
 
 export function FollowBar({
   pane,
@@ -20,10 +34,7 @@ export function FollowBar({
   const pin = typeof pane.follow === 'object' ? pane.follow.pane : null;
   const items = [
     { value: 'active', label: 'Follow active' },
-    ...flows.map(({ id, context }) => ({
-      value: `pin:${id}`,
-      label: `Pin to ${context.graph.name}`,
-    })),
+    ...pinOptions(flows),
   ];
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
