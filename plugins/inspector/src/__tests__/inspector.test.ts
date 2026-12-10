@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   API_VERSION,
@@ -10,9 +12,16 @@ import {
   pane,
   row,
   tabs,
+  type WorkspaceState,
 } from '@constructive-workspace/core';
+import { useWorkspace } from '@constructive-workspace/core/react';
 
 import inspector, { outline } from '../index.ts';
+import Inspector from '../inspector.tsx';
+
+vi.mock('@constructive-workspace/core/react', () => ({
+  useWorkspace: vi.fn(),
+}));
 
 const host = defineExtension({
   id: 'host',
@@ -69,5 +78,25 @@ describe('the inspector plugin', () => {
       [2, 'inspector.tree'],
       [2, 'host.bar'],
     ]);
+  });
+
+  it('identifies the focused node in the rendered outline', () => {
+    const store = createWorkspaceStore({
+      extensions: [host, inspector],
+      layout: 'host.pair',
+    });
+    const id = outline(store.getState()).find(
+      (line) => line.label === 'inspector.tree'
+    )!.id;
+    store.run('workspace.focus', { id });
+
+    vi.mocked(useWorkspace).mockImplementation(
+      (select: (state: WorkspaceState) => unknown) => select(store.getState())
+    );
+    const markup = renderToStaticMarkup(createElement(Inspector));
+    expect(markup).toMatch(
+      /aria-current="true"[^>]*>.*?inspector\.tree.*?Focused/
+    );
+    expect(markup.match(/aria-current/g)).toHaveLength(1);
   });
 });
