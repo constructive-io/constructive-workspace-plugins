@@ -40,6 +40,31 @@ export type EditorContext = FlowContext & {
 
 type PersistedDraft = { graph: EditorContext['graph']; version: string | null };
 
+const versionKey = ({ databaseId, id }: FlowSummary) =>
+  JSON.stringify([databaseId, id]);
+
+function savedVersions(
+  state: ReturnType<WorkspaceStore['getState']>,
+  source: FlowSummary
+) {
+  return (
+    (state.transient.flowVersions?.[versionKey(source)] as
+      Version[] | undefined) ?? []
+  );
+}
+
+export function flowVersions(
+  state: ReturnType<WorkspaceStore['getState']>,
+  context: EditorContext | undefined
+) {
+  if (!context?.source) return context?.versions ?? [];
+  const known = new Set(context.versions.map(({ id }) => id));
+  return [
+    ...savedVersions(state, context.source).filter(({ id }) => !known.has(id)),
+    ...context.versions,
+  ];
+}
+
 export function persistedDraft(
   state: ReturnType<WorkspaceStore['getState']>,
   id: string
@@ -144,24 +169,38 @@ const save = defineCommand({
       baseline ? baseline.version : target.context.version,
       signal
     );
-    signal.throwIfAborted();
     store.update(
       (state) => {
+        const updated = {
+          ...state,
+          transient: {
+            ...state.transient,
+            flowVersions: {
+              ...state.transient.flowVersions,
+              [versionKey(target.source)]: [
+                saved,
+                ...savedVersions(state, target.source).filter(
+                  ({ id }) => id !== saved.id
+                ),
+              ],
+            },
+          },
+        };
         const pane = findPane(state, target.id);
         if (
           pane?.kind !== EDITOR_KIND ||
           (pane.context as EditorContext).draftSession !==
             target.context.draftSession
         )
-          return state;
+          return updated;
         const sameBase = persistedDraft(state, target.id) === baseline;
         const next =
           sameBase && target.context.draftSession
-            ? recordDraft(state, target.context.draftSession, {
+            ? recordDraft(updated, target.context.draftSession, {
                 graph: target.context.graph,
                 version: saved.id,
               })
-            : state;
+            : updated;
         return updatePane<EditorContext>(next, target.id, (pane) => {
           const current = pane.context;
           return {

@@ -11,7 +11,7 @@ import graph, {
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
 import { scheduleAutosave } from '../autosave.ts';
-import { executionBanner, persistedDraft } from '../commands.ts';
+import { executionBanner, flowVersions, persistedDraft } from '../commands.ts';
 import { pollExecution } from '../poll.ts';
 import flows, {
   createComputeAdapter,
@@ -221,7 +221,14 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
   expect(
     tabsOf(store.getState(), target)?.children.map(({ id }) => id)
   ).toEqual([target, editor]);
-  await store.run(flowCommands.save, { id: editor });
+  const controller = new AbortController();
+  const saveOnEditor = store.run(
+    flowCommands.save,
+    { id: editor },
+    { signal: controller.signal }
+  );
+  controller.abort();
+  await saveOnEditor;
   expect(
     (flowPane(store.getState(), editor).context as EditorContext).versions
   ).toEqual([version]);
@@ -288,6 +295,8 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
   const undone = flowPane(store.getState(), editor).context as EditorContext;
   expect(undone.graph).toBe(snapshot.graph);
   expect(undone.savedGraph).toBe(undone.graph);
+  expect(undone.versions).not.toContainEqual(branch);
+  expect(flowVersions(store.getState(), undone)).toEqual([branch, version]);
   const persisted = persistedDraft(store.getState(), editor)!;
   expect(persisted.graph).toBe(edited.graph);
   vi.useFakeTimers();
