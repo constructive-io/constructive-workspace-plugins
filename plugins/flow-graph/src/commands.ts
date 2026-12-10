@@ -9,6 +9,13 @@ import {
   type PaneNode,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
+import { nodeDefinition } from './definitions.ts';
+import {
+  demoteParameter,
+  inlineSubnet,
+  makeSubnetType,
+  wrapSubnet,
+} from './subnets.ts';
 import {
   EDITOR_KIND,
   GRAPH_KIND,
@@ -17,7 +24,7 @@ import {
   evaluate,
   freeStepPosition,
   isLiveExecution,
-  parameterMetadata,
+  inspectedInputs,
   prop,
   promotionName,
   scopeOf,
@@ -79,14 +86,33 @@ const add = defineCommand({
       if (!name.trim() || scope.nodes.some((node) => node.name === name))
         throw new Error('Choose a unique, non-empty step name.');
       const step: Step =
-        type === GROUP
+        type === GROUP || type === 'core:subnet'
           ? { name, type, nodes: [], edges: [] }
           : {
               name,
               type,
-              props: (typeInfo(type)?.inputs ?? []).map((port) =>
-                prop(port, 0)
-              ),
+              props: nodeDefinition(type, scope.definitions)
+                ? (() => {
+                    const definition = nodeDefinition(type, scope.definitions)!;
+                    const values = new Map(
+                      (definition.inputs ?? []).map(({ name, type }) => [
+                        name,
+                        prop(name, type === 'number' ? 0 : null),
+                      ])
+                    );
+                    for (const item of definition.props ?? [])
+                      values.set(
+                        item.name,
+                        prop(
+                          item.name,
+                          item.name === 'portName' || item.name === 'propName'
+                            ? name
+                            : (item.default ?? null)
+                        )
+                      );
+                    return [...values.values()];
+                  })()
+                : (typeInfo(type)?.inputs ?? []).map((port) => prop(port, 0)),
             };
       return {
         ...scope,
@@ -193,13 +219,17 @@ const set = defineCommand({
 });
 const scope = defineCommand({
   title: 'Open a group or return to its parent',
-  args: { group: arg.string().optional(), id: flowId },
+  args: {
+    group: arg.string().optional(),
+    depth: arg.number().optional(),
+    id: flowId,
+  },
   history: false,
-  run(store, { id, group }) {
+  run(store, { id, group, depth }) {
     const target = flowPane(store.getState(), id);
     const path = group
       ? [...target.context.scope, group]
-      : target.context.scope.slice(0, -1);
+      : target.context.scope.slice(0, depth ?? -1);
     scopeOf(target.context.graph, path);
     store.update(
       (state) =>
@@ -228,10 +258,9 @@ const promote = defineCommand({
       if (!group) throw new Error('Open a group before promoting a parameter.');
       const inside = scopeOf(graph, path);
       const step = find(inside, node);
-      const fallback = parameterMetadata(step.type, parameter)?.default;
-      const item =
-        step.props?.find((entry) => entry.name === parameter) ??
-        (fallback === undefined ? undefined : prop(parameter, fallback));
+      const item = inspectedInputs(inside, step).find(
+        ({ item }) => item.name === parameter
+      )?.item;
       if (
         !item ||
         inside.edges.some(
@@ -244,12 +273,16 @@ const promote = defineCommand({
       const exposed: Step = {
         name: input,
         type: 'graph:input',
+        meta: { promotion: true },
         props: [prop('portName', alias), prop('value', item.value)],
       };
       const inferred = stepLayout(inside);
       const nested = editScope(graph, path, (scope) => ({
         nodes: [
-          { ...exposed, meta: freeStepPosition(scope, exposed) },
+          {
+            ...exposed,
+            meta: { ...exposed.meta, ...freeStepPosition(scope, exposed) },
+          },
           ...scope.nodes.map((step, index) => {
             if (
               typeof step.meta?.x === 'number' &&
@@ -282,6 +315,68 @@ const promote = defineCommand({
   },
 });
 
+const wrap = defineCommand({
+  title: 'Wrap selected steps in a subnet',
+  args: { name: arg.string(), id: flowId },
+  run(store, { id, name }) {
+    const target = flowPane(store.getState(), id);
+    const selection = store.getState().selection[target.id] ?? [];
+    edit(store, target.id, (scope) => wrapSubnet(scope, selection, name));
+    store.run('workspace.select', { id: target.id, items: [name] });
+  },
+});
+
+function editGraph(
+  store: WorkspaceStore,
+  id: string | undefined,
+  change: (graph: Graph, path: string[], scope: Scope) => Graph
+) {
+  const target = flowPane(store.getState(), id);
+  const { graph, scope: path } = target.context;
+  const next = change(graph, path, scopeOf(graph, path));
+  store.update((state) =>
+    updatePane<FlowContext>(state, target.id, (pane) => ({
+      ...pane,
+      context: { ...pane.context, graph: next },
+    }))
+  );
+}
+
+const makeType = defineCommand({
+  title: 'Make type from subnet',
+  args: { node: arg.string(), name: arg.string(), id: flowId },
+  run(store, { id, node, name }) {
+    editGraph(store, id, (graph, path, scope) =>
+      makeSubnetType(graph, path, find(scope, node), name)
+    );
+  },
+});
+
+const inline = defineCommand({
+  title: 'Inline a reusable subnet',
+  args: { node: arg.string(), id: flowId },
+  run(store, { id, node }) {
+    edit(store, id, (scope) => ({
+      ...scope,
+      nodes: scope.nodes.map((step) =>
+        step.name === node ? inlineSubnet(scope, step) : step
+      ),
+    }));
+  },
+});
+
+const demote = defineCommand({
+  title: 'Demote a promoted parameter',
+  args: { node: arg.string(), id: flowId },
+  run(store, { id, node }) {
+    const target = flowPane(store.getState(), id);
+    editGraph(store, target.id, (graph, path, scope) =>
+      demoteParameter(graph, path, find(scope, node))
+    );
+    store.run('workspace.select', { id: target.id, items: [] });
+  },
+});
+
 export function recordRun(store: WorkspaceStore, id: string, run: Run) {
   store.update(
     (state) =>
@@ -298,14 +393,18 @@ export function recordRun(store: WorkspaceStore, id: string, run: Run) {
 }
 const run = defineCommand({
   title: 'Preview a flow locally',
-  args: { id: flowId, node: arg.string().optional() },
+  args: {
+    id: flowId,
+    node: arg.string().optional(),
+    port: arg.string().optional(),
+  },
   history: false,
-  run(store, { id, node }) {
+  run(store, { id, node, port }) {
     const target = flowPane(store.getState(), id);
     const runId = crypto.randomUUID();
     const scope = node ? target.context.scope : [];
     try {
-      const result = evaluate(target.context.graph, {}, node, scope);
+      const result = evaluate(target.context.graph, {}, node, scope, port);
       recordRun(store, target.id, {
         id: runId,
         scope,
@@ -357,6 +456,10 @@ export const graphCommands = {
   set,
   scope,
   promote,
+  wrap,
+  makeType,
+  inline,
+  demote,
   run,
   clear,
 };

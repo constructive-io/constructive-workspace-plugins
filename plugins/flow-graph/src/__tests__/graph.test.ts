@@ -356,6 +356,90 @@ describe('flow graph processes', () => {
       'Second.value',
     ]);
   });
+  it('wraps a wired selection, saves and inlines its type, and demotes edited parameters', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const current = () => flowPane(store.getState(), id).context;
+    store.run('workspace.select', { id, items: ['Subtotal', 'Shipping'] });
+    store.run(graphCommands.wrap, { id, name: 'Pricing' });
+    expect(evaluate(current().graph).output).toBe(32);
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.promote, {
+      id,
+      node: 'Shipping',
+      parameter: 'value',
+      name: 'shipping',
+    });
+    store.run(graphCommands.scope, { id, depth: 0 });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Pricing',
+      parameter: 'shipping',
+      value: 6,
+    });
+    store.run(graphCommands.makeType, { id, node: 'Pricing', name: 'Pricing' });
+    expect(current().graph.definitions?.[0]?.name).toBe('Pricing');
+    expect(evaluate(current().graph).output).toBe(30);
+    store.run(graphCommands.add, {
+      id,
+      name: 'Second Price',
+      type: 'asset:Pricing',
+    });
+    expect(
+      current().graph.nodes.find(({ name }) => name === 'Second Price')?.type
+    ).toBe('asset:Pricing');
+    store.run(graphCommands.inline, { id, node: 'Pricing' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.demote, { id, node: 'Input: shipping' });
+    expect(
+      scopeOf(current().graph, ['Pricing']).nodes.find(
+        ({ name }) => name === 'Shipping'
+      )?.props?.[0]?.value
+    ).toBe(6);
+    expect(evaluate(current().graph).output).toBe(30);
+  });
+
+  it('uses each named source output independently and accepts a selected output', () => {
+    const doc: import('../model.ts').Graph = {
+      name: 'Split',
+      definitions: [
+        {
+          name: 'splitNumber',
+          context: 'js',
+          category: 'compute',
+          inputs: [{ name: 'value', type: 'number' }],
+          outputs: [
+            { name: 'whole', type: 'number' },
+            { name: 'fraction', type: 'number' },
+          ],
+        },
+      ],
+      nodes: [
+        {
+          name: 'Split',
+          type: 'compute:splitNumber',
+          props: [prop('value', 7.25)],
+        },
+        { name: 'Difference', type: 'math:subtract' },
+      ],
+      edges: [
+        {
+          src: { node: 'Split', port: 'whole' },
+          dst: { node: 'Difference', port: 'a' },
+        },
+        {
+          src: { node: 'Split', port: 'fraction' },
+          dst: { node: 'Difference', port: 'b' },
+        },
+      ],
+    };
+    expect(evaluate(doc).output).toBe(6.75);
+    expect(evaluate(doc, {}, 'Split', [], 'fraction').output).toBe(0.25);
+    expect(
+      stepPorts(doc, doc.nodes[0]!).outputs.map(({ name }) => name)
+    ).toEqual(['whole', 'fraction']);
+  });
   it('adds cards in free space both before and after deleting a card', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

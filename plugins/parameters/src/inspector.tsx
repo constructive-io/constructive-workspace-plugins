@@ -19,7 +19,7 @@ import {
   parameterMetadata,
   promotionName,
   scopeOf,
-  typeInfo,
+  nodeLabel,
   type Property,
 } from '@constructive-workspace/plugin-flow-graph';
 
@@ -200,7 +200,7 @@ export default function Inspector({ pane, store }: PaneProps) {
               {node.name}
             </h3>
             <span className="min-w-0 break-words text-xs text-muted-foreground">
-              {typeInfo(node.type)?.label ?? node.type}
+              {nodeLabel(scope, node.type)}
             </span>
           </div>
           {[...sections].map(([section, fields]) => (

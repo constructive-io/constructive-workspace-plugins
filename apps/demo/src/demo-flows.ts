@@ -6,6 +6,7 @@ import {
   evaluate,
   makeExample,
   type Graph,
+  type NodeDefinition,
   type Run,
 } from '@constructive-workspace/plugin-flow-graph';
 
@@ -25,8 +26,30 @@ export const demoCatalog: FlowSummary[] = [
     definitionsCommitId: null,
   },
 ];
-export const order = makeExample('Order subtotal', 24, 8);
-export const revenue = makeExample('Revenue forecast', 12, 18, true);
+const computeDefinitions: NodeDefinition[] = [
+  {
+    context: 'js',
+    category: 'compute',
+    name: 'splitNumber',
+    label: 'Split number',
+    description: 'Split a number into its whole and fractional parts.',
+    inputs: [{ name: 'value', type: 'number' }],
+    outputs: [
+      { name: 'whole', type: 'number' },
+      { name: 'fraction', type: 'number' },
+    ],
+  },
+];
+
+const demoExample = (...args: Parameters<typeof makeExample>) => {
+  const example = makeExample(...args);
+  return {
+    ...example,
+    graph: { ...example.graph, definitions: computeDefinitions },
+  };
+};
+export const order = demoExample('Order subtotal', 24, 8);
+export const revenue = demoExample('Revenue forecast', 12, 18, true);
 
 export function createDemoFlows(): FlowAdapter {
   const initial = new Map<string, Graph>([
@@ -68,7 +91,7 @@ export function createDemoFlows(): FlowAdapter {
       ]);
       return version;
     },
-    async start(_flow, graph, inputs, output) {
+    async start(_flow, graph, inputs, output, _signal, port) {
       const id = crypto.randomUUID();
       const pending: Run = {
         id,
@@ -85,7 +108,7 @@ export function createDemoFlows(): FlowAdapter {
           kind: 'compute',
           status: 'completed',
           message: 'Demo Compute run',
-          ...evaluate(graph, { ...inputs }, output),
+          ...evaluate(graph, { ...inputs }, output, [], port),
         };
       } catch (error) {
         run = {

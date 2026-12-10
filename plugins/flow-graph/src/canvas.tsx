@@ -1,20 +1,15 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from '@constructive-io/ui/select';
+import { Input } from '@constructive-io/ui/input';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
 
 import { graphCommands, isFlow } from './commands.ts';
+import { nodeDefinition } from './definitions.ts';
+import { NodePalette } from './palette.tsx';
 import {
-  GROUP,
-  localTypes,
+  nodeLabel,
   portRows,
   previewValue,
   scopeOf,
@@ -22,17 +17,12 @@ import {
   stepHeight,
   stepPorts,
   stepLayout,
-  typeInfo,
   type FlowContext,
   type Port,
   type Step,
 } from './model.ts';
 
 const { width, header, row, result: resultHeight } = stepCard;
-const catalog = [
-  ...Object.entries(localTypes).map(([value, { label }]) => ({ value, label })),
-  { value: GROUP, label: 'Group' },
-];
 const portColors = {
   number: 'bg-success-foreground',
   string: 'bg-info-foreground',
@@ -65,6 +55,8 @@ export function revealOffset(start: number, end: number, viewport: number) {
 export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { leader, selection } = useFollowed(pane.id);
   const [notice, setNotice] = useState('');
+  const [naming, setNaming] = useState<'wrap' | 'type' | null>(null);
+  const [draftName, setDraftName] = useState('');
   const [wireFrom, setWireFrom] = useState<{
     port: Port;
     process: string;
@@ -165,8 +157,21 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       setNotice(error instanceof Error ? error.message : String(error));
     }
   };
-  const select = (name: string) =>
-    store.run('workspace.select', { id, items: [name] });
+  const select = (name: string, extend = false) =>
+    store.run('workspace.select', {
+      id,
+      items: extend
+        ? selection.includes(name)
+          ? selection.filter((item) => item !== name)
+          : [...selection, name]
+        : [name],
+    });
+  const nextName = (label: string) => {
+    let name = label;
+    for (let count = 2; scope.nodes.some((node) => node.name === name); count++)
+      name = `${label} ${count}`;
+    return name;
+  };
   const finish = (event: PointerEvent, node: Step) => {
     if (drag?.name !== node.name) return;
     const dx = event.clientX - drag.startX;
@@ -303,56 +308,17 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           </Badge>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
-          {path.length > 0 && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() =>
-                act(() => {
-                  cancelWire();
-                  store.run(graphCommands.scope, { id });
-                })
-              }
-            >
-              ← {path.at(-1)}
-            </Button>
-          )}
-          <Select
-            items={catalog}
-            value={null}
-            onValueChange={(type) => {
-              if (!type) return;
-              const label =
-                catalog.find((item) => item.value === type)?.label ?? type;
-              let name = label;
-              for (
-                let count = 2;
-                scope.nodes.some((node) => node.name === name);
-                count++
-              )
-                name = `${label} ${count}`;
+          <NodePalette
+            definitions={graph.definitions ?? []}
+            onAdd={(type, label) => {
+              const name = nextName(label);
               act(() => {
                 store.run(graphCommands.add, { id, name, type });
                 reveal.current = { id, name };
                 select(name);
               });
             }}
-          >
-            <SelectTrigger
-              aria-label="Add a step"
-              size="sm"
-              className="h-7 w-auto min-w-0 text-xs"
-            >
-              <SelectValue placeholder="+ Add step" />
-            </SelectTrigger>
-            <SelectPopup>
-              {catalog.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+          />
           <Button
             size="xs"
             variant="secondary"
@@ -362,6 +328,41 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           </Button>
         </div>
       </div>
+      {path.length > 0 && (
+        <nav
+          aria-label="Subnet path"
+          className="flex flex-wrap items-center gap-0.5 px-2 py-1 text-xs text-muted-foreground"
+        >
+          {[graph.name, ...path].map((name, depth) =>
+            depth === path.length ? (
+              <span
+                key={depth}
+                className="px-1 font-medium text-foreground"
+                aria-current="location"
+              >
+                {name}
+              </span>
+            ) : (
+              <span key={depth} className="flex items-center">
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() =>
+                    act(() => {
+                      cancelWire();
+                      setNaming(null);
+                      store.run(graphCommands.scope, { id, depth });
+                    })
+                  }
+                >
+                  {name}
+                </Button>
+                <span aria-hidden="true">/</span>
+              </span>
+            )
+          )}
+        </nav>
+      )}
       {notice && (
         <p
           role="alert"
@@ -417,12 +418,12 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           )}
           {scope.nodes.map((node) => {
             const at = steps.get(node.name)!;
-            const selected = active?.name === node.name;
+            const selected = selection.includes(node.name);
             const { ports, result } = at;
             return (
               <div
                 key={node.name}
-                ref={selected ? selectedRef : undefined}
+                ref={active?.name === node.name ? selectedRef : undefined}
                 className={`absolute rounded-lg bg-card shadow-sm ring-1 ${selected ? 'z-1 ring-info-foreground' : 'ring-border'}`}
                 style={{ left: at.x, top: at.y, width }}
               >
@@ -436,7 +437,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                     aria-label={`Select ${node.name}`}
                     variant="ghost"
                     className="h-full min-w-0 flex-1 cursor-grab touch-none select-none justify-between gap-1 rounded-t-lg rounded-b-none px-2 text-left active:cursor-grabbing"
-                    onClick={() => select(node.name)}
+                    onClick={(event) => select(node.name, event.shiftKey)}
                     onDoubleClick={() =>
                       node.nodes &&
                       act(() => {
@@ -479,9 +480,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                       className="max-w-[48%] shrink-0 truncate text-2xs font-normal text-muted-foreground"
                       title={node.type}
                     >
-                      {node.nodes
-                        ? 'Group'
-                        : (typeInfo(node.type)?.label ?? node.type)}
+                      {node.nodes ? 'Subnet' : nodeLabel(scope, node.type)}
                     </span>
                   </Button>
                   {ports.outputs[0] && outputHandle(node, ports.outputs[0])}
@@ -554,8 +553,57 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         </div>
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-1.5 border-t border-border px-3 py-1">
+        {naming && (
+          <form
+            className="flex w-full flex-wrap items-center gap-1.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              act(() => {
+                const name = draftName.trim();
+                if (naming === 'wrap')
+                  store.run(graphCommands.wrap, { id, name });
+                else if (active?.nodes)
+                  store.run(graphCommands.makeType, {
+                    id,
+                    node: active.name,
+                    name,
+                  });
+                setNaming(null);
+              });
+            }}
+          >
+            <Input
+              aria-label={naming === 'wrap' ? 'Subnet name' : 'Type name'}
+              value={draftName}
+              onChange={(event) => setDraftName(event.target.value)}
+              size="sm"
+              className="min-w-0 flex-1"
+            />
+            <Button type="submit" size="xs" variant="secondary">
+              {naming === 'wrap' ? 'Wrap' : 'Save type'}
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => setNaming(null)}
+            >
+              Cancel
+            </Button>
+          </form>
+        )}
         {active && (
           <>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                setDraftName(nextName('Subnet'));
+                setNaming('wrap');
+              }}
+            >
+              Wrap{selection.length > 1 ? ` ${selection.length} steps` : ''}
+            </Button>
             {active.nodes && (
               <Button
                 size="xs"
@@ -567,7 +615,50 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                   })
                 }
               >
-                Open group
+                Open subnet
+              </Button>
+            )}
+            {active.nodes && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setDraftName(
+                    active.name
+                      .replace(/[^a-zA-Z0-9_]+/g, '_')
+                      .replace(/^[^a-zA-Z]+/, '') || 'Subnet'
+                  );
+                  setNaming('type');
+                }}
+              >
+                Make type
+              </Button>
+            )}
+            {!active.nodes &&
+              nodeDefinition(active.type, graph.definitions)?.graph && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() =>
+                    act(() =>
+                      store.run(graphCommands.inline, { id, node: active.name })
+                    )
+                  }
+                >
+                  Inline subnet
+                </Button>
+              )}
+            {path.length > 0 && active.meta?.promotion === true && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() =>
+                  act(() =>
+                    store.run(graphCommands.demote, { id, node: active.name })
+                  )
+                }
+              >
+                Demote parameter
               </Button>
             )}
             <Button

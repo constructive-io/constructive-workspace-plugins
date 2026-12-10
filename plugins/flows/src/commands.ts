@@ -149,9 +149,10 @@ const run = defineCommand({
     id: flowId,
     inputs: arg.json().optional(),
     output: arg.string().optional(),
+    port: arg.string().optional(),
   },
   history: false,
-  async run(store, { id, inputs, output }, { signal }) {
+  async run(store, { id, inputs, output, port }, { signal }) {
     const target = editor(store, id);
     if (
       inputs !== undefined &&
@@ -174,7 +175,8 @@ const run = defineCommand({
       target.context.graph,
       values,
       output,
-      signal
+      signal,
+      ...(port === undefined ? [] : ([port] as const))
     );
     signal.throwIfAborted();
     recordRun(store, target.id, { ...result, kind: 'compute' });
