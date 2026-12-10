@@ -84,7 +84,7 @@ function Form({
     format?: (value: number) => string
   ) => (
     <Field
-      key={name}
+      key={`${id}:${name}`}
       name={name}
       label={label}
       value={city[name]}
