@@ -24,6 +24,33 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('keeps a graph property output available after disconnecting its last wire', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Property output', 24, 8);
+    const source = {
+      name: 'Property',
+      type: 'graph:prop',
+      props: [prop('value', 11)],
+    };
+    context.graph.nodes.push(source);
+    openPane(store, 'graph.canvas', { id: 'properties', context });
+    const id = 'properties';
+    const read = () => flowPane(store.getState(), id).context.graph;
+    const connect = (output: string) =>
+      store.run(graphCommands.connect, {
+        id,
+        from: source.name,
+        output,
+        to: 'Subtotal',
+        input: 'b',
+      });
+    connect('value');
+    store.run(graphCommands.disconnect, { id, node: 'Subtotal', input: 'b' });
+    const outputs = stepPorts(read(), source).outputs;
+    expect(outputs).toEqual([{ name: 'value', type: 'number' }]);
+    connect(outputs[0]!.name);
+    expect(evaluate(read(), {}, 'Subtotal').output).toBe(35);
+  });
   it('moves an inferred card below a tall prior row and a saved card in its path', () => {
     const scope: Scope = {
       edges: [],

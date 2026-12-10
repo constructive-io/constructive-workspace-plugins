@@ -197,7 +197,9 @@ export function stepPorts(scope: Scope, node: Step) {
   ]);
   const declaredOutput =
     info?.output ??
-    (node.nodes || inputName(node) !== undefined ? 'value' : undefined);
+    (node.nodes || inputName(node) !== undefined || node.type === 'graph:prop'
+      ? 'value'
+      : undefined);
   const outputNames = new Set([
     ...(declaredOutput === undefined ? [] : [declaredOutput]),
     ...scope.edges
