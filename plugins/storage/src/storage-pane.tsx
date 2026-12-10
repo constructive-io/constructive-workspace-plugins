@@ -49,9 +49,13 @@ const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 const inputClass = 'border-transparent bg-muted/70 shadow-none';
 
-function useLoad<T>(read: (signal: AbortSignal) => Promise<T>) {
+function useLoad<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  scope?: Storage
+) {
   const [result, setResult] = useState<{
     read: typeof read;
+    scope?: Storage;
     data?: T;
     error?: string;
   }>();
@@ -59,16 +63,25 @@ function useLoad<T>(read: (signal: AbortSignal) => Promise<T>) {
     const controller = new AbortController();
     void read(controller.signal).then(
       (data) => {
-        if (!controller.signal.aborted) setResult({ read, data });
+        if (!controller.signal.aborted) setResult({ read, scope, data });
       },
       (error: unknown) => {
         if (!controller.signal.aborted)
-          setResult({ read, error: message(error) });
+          setResult((previous) => ({
+            read,
+            scope,
+            data:
+              scope && previous?.scope === scope ? previous.data : undefined,
+            error: message(error),
+          }));
       }
     );
     return () => controller.abort();
-  }, [read]);
-  return result?.read === read ? result : undefined;
+  }, [read, scope]);
+  if (result?.read === read) return result;
+  if (scope && result?.scope === scope && result.data !== undefined)
+    return { data: result.data, error: undefined };
+  return undefined;
 }
 
 function useOperation() {
@@ -397,7 +410,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
     () => (signal: AbortSignal) => api.listBuckets(databaseId, signal),
     [api, databaseId, version]
   );
-  const buckets = useLoad(loadBuckets);
+  const buckets = useLoad(loadBuckets, api);
   const bucket = buckets?.data?.find(({ id }) => id === selected);
   return (
     <div className="flex flex-col gap-5 md:flex-row">
