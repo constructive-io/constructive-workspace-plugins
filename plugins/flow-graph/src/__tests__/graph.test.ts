@@ -1,6 +1,7 @@
 import {
   createWorkspaceStore,
   leaderOf,
+  openPane,
   runLine,
 } from '@constructive-workspace/core';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +20,39 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('keeps inferred positions stable when promoting a parameter into an imported group', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Imported group', 1, 2);
+    context.graph.nodes.push({
+      name: 'Imported',
+      type: 'graph:subnet',
+      nodes: [
+        { name: 'First', type: 'data:number', props: [prop('value', 8)] },
+        {
+          name: 'Second',
+          type: 'data:number',
+          props: [prop('value', 9)],
+          meta: { y: 133 },
+        },
+      ],
+    });
+    openPane(store, 'graph.canvas', { id: 'imported', context });
+    store.run(graphCommands.scope, { id: 'imported', group: 'Imported' });
+    const read = () =>
+      scopeOf(flowPane(store.getState(), 'imported').context.graph, [
+        'Imported',
+      ]).nodes.map(stepPosition);
+    const before = read();
+    store.run(graphCommands.promote, {
+      id: 'imported',
+      node: 'First',
+      parameter: 'value',
+    });
+    const [added, ...positions] = read();
+    expect(positions).toEqual(before);
+    expect(added).not.toEqual(before[0]);
+    expect(added).not.toEqual(before[1]);
+  });
   it('only evaluates ancestor inputs that a scoped preview actually reads', () => {
     const graph = {
       nodes: [
