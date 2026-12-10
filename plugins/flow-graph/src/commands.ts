@@ -95,10 +95,12 @@ const add = defineCommand({
                 ? (() => {
                     const definition = nodeDefinition(type, scope.definitions)!;
                     const values = new Map(
-                      (definition.inputs ?? []).map(({ name, type }) => [
-                        name,
-                        prop(name, type === 'number' ? 0 : null),
-                      ])
+                      (definition.graph ? [] : (definition.inputs ?? [])).map(
+                        ({ name, type }) => [
+                          name,
+                          prop(name, type === 'number' ? 0 : null),
+                        ]
+                      )
                     );
                     for (const item of definition.props ?? [])
                       values.set(

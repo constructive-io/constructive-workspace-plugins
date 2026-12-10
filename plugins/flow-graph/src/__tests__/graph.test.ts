@@ -514,6 +514,49 @@ describe('flow graph processes', () => {
     ).toEqual(['Incoming', 'Outgoing']);
   });
 
+  it('uses a reusable subnet input default when a new instance has no override', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Defaults', 1, 2);
+    context.graph.definitions = [
+      {
+        name: 'Defaulted',
+        category: 'asset',
+        context: 'js',
+        inputs: [{ name: 'quantity', type: 'number' }],
+        outputs: [{ name: 'result', type: 'number' }],
+        graph: {
+          name: 'Defaulted',
+          nodes: [
+            {
+              name: 'Quantity',
+              type: 'core:graphInput',
+              props: [prop('portName', 'quantity'), prop('default', 17)],
+            },
+            {
+              name: 'Result',
+              type: 'core:graphOutput',
+              props: [prop('portName', 'result')],
+            },
+          ],
+          edges: [
+            {
+              src: { node: 'Quantity', port: 'value' },
+              dst: { node: 'Result', port: 'value' },
+            },
+          ],
+        },
+      },
+    ];
+    openPane(store, 'graph.canvas', { id: 'test', context });
+    store.run(graphCommands.add, {
+      id: 'test',
+      type: 'asset:Defaulted',
+      name: 'Instance',
+    });
+    const { graph: doc } = flowPane(store.getState(), 'test').context;
+    expect(evaluate(doc, {}, 'Instance').output).toBe(17);
+  });
+
   it('uses each named source output independently and accepts a selected output', () => {
     const doc: import('../model.ts').Graph = {
       name: 'Split',
