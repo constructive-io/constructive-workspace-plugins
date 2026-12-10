@@ -1,0 +1,132 @@
+import type {
+  FlowAdapter,
+  FlowSummary,
+} from '@constructive-workspace/plugin-flows';
+import {
+  evaluate,
+  makeExample,
+  type Graph,
+  type Run,
+} from '@constructive-workspace/plugin-flow-graph';
+
+export const demoCatalog: FlowSummary[] = [
+  {
+    id: 'orders',
+    name: 'Order subtotal',
+    databaseId: 'demo',
+    graphId: null,
+    definitionsCommitId: null,
+  },
+  {
+    id: 'revenue',
+    name: 'Revenue forecast',
+    databaseId: 'demo',
+    graphId: null,
+    definitionsCommitId: null,
+  },
+];
+export const order = makeExample('Order subtotal', 24, 8);
+export const revenue = makeExample('Revenue forecast', 12, 18, true);
+
+export function createDemoFlows(): FlowAdapter {
+  const initial = new Map<string, Graph>([
+    ['orders', order.graph],
+    ['revenue', revenue.graph],
+  ]);
+  type Snapshot = Awaited<ReturnType<FlowAdapter['save']>> & { graph: Graph };
+  const versions = new Map<string, Snapshot[]>();
+  const runs = new Map<string, { result: Run; readyAt: number }>();
+  return {
+    async list() {
+      return demoCatalog;
+    },
+    async open(flow, version) {
+      const list = versions.get(flow.id) ?? [];
+      const snapshot = version
+        ? list.find(({ id }) => id === version)
+        : list[0];
+      if (version && !snapshot) throw new Error('No version with that ID.');
+      const graph = snapshot?.graph ?? initial.get(flow.id);
+      if (!graph) throw new Error('No flow with that ID.');
+      return { graph, version: snapshot?.id ?? null };
+    },
+    async versions(flow) {
+      return (versions.get(flow.id) ?? []).map(
+        ({ graph: _, ...version }) => version
+      );
+    },
+    async save(flow, graph, parent) {
+      const version = {
+        id: crypto.randomUUID(),
+        date: new Date().toISOString(),
+        message: `Save ${graph.name}`,
+        parent,
+      };
+      versions.set(flow.id, [
+        { ...version, graph },
+        ...(versions.get(flow.id) ?? []),
+      ]);
+      return version;
+    },
+    async start(_flow, graph, inputs, output) {
+      const id = crypto.randomUUID();
+      const pending: Run = {
+        id,
+        kind: 'compute',
+        status: 'running',
+        message: 'Demo Compute run',
+        output: null,
+        values: {},
+      };
+      let run: Run;
+      try {
+        run = {
+          id,
+          kind: 'compute',
+          status: 'completed',
+          message: 'Demo Compute run',
+          ...evaluate(graph, { ...inputs }, output),
+        };
+      } catch (error) {
+        run = {
+          id,
+          kind: 'compute',
+          status: 'failed',
+          message: String(error),
+          output: null,
+          values: {},
+        };
+      }
+      runs.set(id, { result: run, readyAt: Date.now() + 12_000 });
+      return pending;
+    },
+    async status(id) {
+      const run = runs.get(id);
+      if (!run) throw new Error('No execution with that ID.');
+      return Date.now() >= run.readyAt
+        ? run.result
+        : {
+            id,
+            status: 'running',
+            message: run.result.message,
+            output: null,
+            values: {},
+          };
+    },
+    async cancel(id) {
+      const run = runs.get(id);
+      if (!run) throw new Error('No execution with that ID.');
+      if (Date.now() < run.readyAt)
+        runs.set(id, {
+          readyAt: 0,
+          result: {
+            id,
+            status: 'cancelled',
+            message: 'Demo Compute run',
+            output: null,
+            values: {},
+          },
+        });
+    },
+  };
+}

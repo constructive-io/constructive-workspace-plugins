@@ -6,11 +6,53 @@ import {
   pane,
   row,
 } from '@constructive-workspace/core';
+import { demoCatalog, order, revenue } from './demo-flows.ts';
 
 export default defineExtension({
   id: 'demo',
   apiVersion: API_VERSION,
   layouts: {
+    flows: {
+      title: 'Flow Studio',
+      build: () =>
+        row(
+          column(
+            pane('parameters.inspector', {
+              id: 'flow-parameters',
+              follow: 'active',
+              size: flex(3),
+            }),
+            pane('flows.catalog', {
+              id: 'flow-catalog',
+              follow: 'active',
+              context: { entries: demoCatalog, loaded: true },
+              link: 'order-flow',
+              size: flex(2),
+            }),
+            { size: flex(2.4) }
+          ),
+          column(
+            pane('graph.canvas', {
+              id: 'order-flow',
+              title: 'Order Flow',
+              context: structuredClone(order),
+              size: flex(3),
+            }),
+            pane('graph.canvas', {
+              id: 'revenue-flow',
+              title: 'Revenue Flow',
+              context: structuredClone(revenue),
+              size: flex(2),
+            }),
+            { size: flex(5) }
+          ),
+          pane('run-log.log', {
+            id: 'flow-log',
+            follow: { pane: 'revenue-flow' },
+            size: flex(2),
+          })
+        ),
+    },
     overview: {
       title: 'Overview',
       build: () =>

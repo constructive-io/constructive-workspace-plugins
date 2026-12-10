@@ -28,6 +28,12 @@ else is edited.
 
 The packages are not on npm yet, so they are installed from git.
 
+When installing Flows, Parameters, or Run Log from git, also add
+`@constructive-workspace/plugin-flow-graph` from `/plugins/flow-graph` to the
+app. Flows also needs `@constructive-workspace/plugin-constructive` from
+`/plugins/constructive`. Install these peers from the same revision so the
+host registers the same command definitions used by the follower panes.
+
 The Notes, Inspector, and Building Studio panes use Blocks UI. In a Tailwind v4 host, add
 `@source` paths for the installed plugins' `src` directories, relative to
 the host stylesheet. Also load the Blocks theme and scan the UI package's
@@ -59,7 +65,13 @@ Node 22.18 or later and pnpm 10. The core is a dev dependency pinned to a
 commit of the starter; plugins declare it as a peer dependency so the app
 supplies the one copy.
 
-`pnpm dev` opens Building Studio in the demo host. Run `layout demo.overview`
+`pnpm dev` opens Flow Studio in the demo host. Click either graph to change
+the active Parameters inspector; Run Log is pinned to Revenue Flow until you
+change its follower setting. The Flow Catalog uses an in-memory adapter in
+the demo; hosts without that adapter use the authenticated Constructive
+`compute` service.
+
+Run `layout building.studio` to open Building Studio or `layout demo.overview`
 to see Notes, Inspector, and Constructive. The host
 uses the starter's chrome, follows your system color scheme, and includes
 the starter's command palette (Ctrl/Cmd+K) and terminal drawer (Ctrl/Cmd+J).

@@ -1,0 +1,329 @@
+import {
+  createWorkspaceStore,
+  leaderOf,
+  openPane,
+  runLine,
+} from '@constructive-workspace/core';
+import { describe, expect, it } from 'vitest';
+
+import { revealOffset } from '../canvas.tsx';
+import { pinOptions } from '../follow-bar.tsx';
+import graph, {
+  evaluate,
+  flowPane,
+  graphCommands,
+  inspectedInputs,
+  makeExample,
+  prop,
+  previewValue,
+  scopeOf,
+  stepCard,
+  stepPosition,
+} from '../index.ts';
+
+describe('flow graph processes', () => {
+  it('scrolls only as far as needed to reveal the new card', () => {
+    expect(revealOffset(238, 314, 255)).toBe(67);
+    expect(revealOffset(-20, 56, 255)).toBe(-28);
+    expect(revealOffset(12, 88, 255)).toBe(0);
+  });
+  it('labels pins by pane title and kind and distinguishes duplicate titles by id', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const pane = flowPane(store.getState(), store.getState().active!);
+    expect(
+      pinOptions([
+        { ...pane, id: 'order', title: 'Order Flow' },
+        { ...pane, id: 'compute', title: 'Compute Flow', kind: 'flows.editor' },
+        {
+          ...pane,
+          id: 'editor-2',
+          title: 'Compute Flow',
+          kind: 'flows.editor',
+        },
+      ])
+    ).toEqual([
+      { value: 'pin:order', label: 'Pin to Order Flow · graph' },
+      { value: 'pin:compute', label: 'Pin to Compute Flow · editor (compute)' },
+      {
+        value: 'pin:editor-2',
+        label: 'Pin to Compute Flow · editor (editor-2)',
+      },
+    ]);
+  });
+  it('keeps local canvas values when a Compute execution completes', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.run, { id });
+    const { runs } = flowPane(store.getState(), id).context;
+    expect(
+      previewValue(
+        [
+          {
+            id: 'compute',
+            kind: 'compute',
+            status: 'completed',
+            message: 'Compute run',
+            output: 32,
+            values: {},
+          },
+          ...runs,
+        ],
+        [],
+        'Units'
+      )
+    ).toBe(24);
+  });
+
+  it('does not display old values for steps skipped by the latest preview', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.run, { id });
+    expect(
+      previewValue(flowPane(store.getState(), id).context.runs, [], 'Shipping')
+    ).toBe(8);
+    store.run(graphCommands.run, { id, node: 'Units' });
+    const { runs } = flowPane(store.getState(), id).context;
+    expect(previewValue(runs, [], 'Units')).toBe(24);
+    expect(previewValue(runs, [], 'Shipping')).toBeUndefined();
+  });
+  it('keeps inferred positions stable when promoting a parameter into an imported group', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Imported group', 1, 2);
+    context.graph.nodes.push({
+      name: 'Imported',
+      type: 'graph:subnet',
+      nodes: [
+        { name: 'First', type: 'data:number', props: [prop('value', 8)] },
+        {
+          name: 'Second',
+          type: 'data:number',
+          props: [prop('value', 9)],
+          meta: { y: 133 },
+        },
+      ],
+    });
+    openPane(store, 'graph.canvas', { id: 'imported', context });
+    store.run(graphCommands.scope, { id: 'imported', group: 'Imported' });
+    const read = () =>
+      scopeOf(flowPane(store.getState(), 'imported').context.graph, [
+        'Imported',
+      ]).nodes.map(stepPosition);
+    const before = read();
+    store.run(graphCommands.promote, {
+      id: 'imported',
+      node: 'First',
+      parameter: 'value',
+    });
+    const [added, ...positions] = read();
+    expect(positions).toEqual(before);
+    expect(added).not.toEqual(before[0]);
+    expect(added).not.toEqual(before[1]);
+  });
+  it('only evaluates ancestor inputs that a scoped preview actually reads', () => {
+    const graph = {
+      nodes: [
+        { name: 'Empty', type: 'graph:subnet', nodes: [] },
+        {
+          name: 'Group',
+          type: 'graph:subnet',
+          nodes: [
+            {
+              name: 'Unused',
+              type: 'graph:input',
+              props: [prop('portName', 'unused')],
+            },
+            {
+              name: 'Standalone',
+              type: 'data:number',
+              props: [prop('value', 7)],
+            },
+          ],
+        },
+      ],
+      edges: [
+        {
+          src: { node: 'Empty', port: 'value' },
+          dst: { node: 'Group', port: 'unused' },
+        },
+      ],
+    };
+    expect(evaluate(graph, {}, 'Standalone', ['Group']).output).toBe(7);
+    expect(() => evaluate(graph, {}, 'Unused', ['Group'])).toThrow(
+      'Add a step'
+    );
+  });
+  it('exposes wired inputs in the inspector even without a property default', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.add, { id, type: 'test:step', name: 'Sink' });
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Units',
+      output: 'value',
+      to: 'Sink',
+      input: 'incoming',
+    });
+    const {
+      context: { graph: model },
+    } = flowPane(store.getState(), id);
+    const sink = model.nodes.find(({ name }) => name === 'Sink')!;
+    expect(sink.props).toEqual([]);
+    expect(inspectedInputs(model, sink)).toMatchObject([
+      { item: { name: 'incoming' }, wire: { src: { node: 'Units' } } },
+    ]);
+    store.run(graphCommands.disconnect, {
+      id,
+      node: 'Sink',
+      input: 'incoming',
+    });
+    expect(
+      inspectedInputs(flowPane(store.getState(), id).context.graph, sink)
+    ).toEqual([]);
+  });
+  it('promotes two identically named properties without replacing the first input', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.add, { id, type: 'graph:subnet', name: 'Group' });
+    store.run(graphCommands.scope, { id, group: 'Group' });
+    for (const node of ['First', 'Second']) {
+      store.run(graphCommands.add, { id, type: 'data:number', name: node });
+      store.run(graphCommands.promote, { id, node, parameter: 'value' });
+    }
+    const group = flowPane(store.getState(), id).context.graph.nodes.find(
+      ({ name }) => name === 'Group'
+    );
+    expect(group?.props?.map(({ name }) => name)).toEqual([
+      'value',
+      'Second.value',
+    ]);
+  });
+  it('adds cards in free space both before and after deleting a card', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const add = (name: string) => {
+      store.run(graphCommands.add, { id, type: 'data:number', name });
+      const points = flowPane(store.getState(), id).context.graph.nodes.map(
+        stepPosition
+      );
+      const next = points.pop()!;
+      expect(
+        points.every(
+          ({ x, y }) =>
+            Math.abs(x - next.x) >= stepCard.width ||
+            Math.abs(y - next.y) >= stepCard.height
+        )
+      ).toBe(true);
+    };
+    add('New step');
+    store.run(graphCommands.remove, { id, node: 'Units' });
+    add('Another step');
+  });
+  it('targets the right process when a pinned follower is focused and an active process differs', async () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const first = store.getState().active!;
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const second = store.getState().active!;
+    store.run('workspace.open', { kind: 'graph.canvas', follow: first });
+    expect(leaderOf(store.getState(), store.getState().focus!)?.id).toBe(first);
+    expect(store.getState().active).toBe(second);
+    await runLine(store, 'graph.set Units value 44');
+    expect(
+      evaluate(flowPane(store.getState(), first).context.graph).output
+    ).toBe(52);
+    expect(
+      evaluate(flowPane(store.getState(), second).context.graph).output
+    ).toBe(32);
+    store.undo();
+    expect(
+      evaluate(flowPane(store.getState(), first).context.graph).output
+    ).toBe(32);
+  });
+
+  it('promotes an inner parameter and runs with its group override', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.add, { id, name: 'Pricing', type: 'graph:subnet' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.add, {
+      id,
+      name: 'Line total',
+      type: 'data:number',
+    });
+    store.run(graphCommands.promote, {
+      id,
+      node: 'Line total',
+      parameter: 'value',
+      name: 'total',
+    });
+    store.run(graphCommands.scope, { id });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Pricing',
+      parameter: 'total',
+      value: 72,
+    });
+    const doc = flowPane(store.getState(), id).context;
+    expect(scopeOf(doc.graph, ['Pricing']).edges).toHaveLength(1);
+    expect(evaluate(doc.graph, {}, 'Pricing').output).toBe(72);
+    store.run(graphCommands.run, { id, node: 'Units' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.add, { id, name: 'Units', type: 'data:number' });
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Line total',
+      output: 'value',
+      to: 'Units',
+      input: 'value',
+    });
+    expect(store.run(graphCommands.run, { id, node: 'Units' })).toBe('72');
+    store.run(graphCommands.scope, { id });
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Units',
+      output: 'value',
+      to: 'Pricing',
+      input: 'total',
+    });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    expect(store.run(graphCommands.run, { id, node: 'Units' })).toBe('24');
+    const { runs } = flowPane(store.getState(), id).context;
+    expect(previewValue(runs.slice(1), ['Pricing'], 'Units')).toBe(72);
+    expect(previewValue(runs.slice(1), [], 'Units')).toBe(24);
+  });
+
+  it('refuses wired values and records failed previews for this process only', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    expect(() =>
+      store.run(graphCommands.set, {
+        id,
+        node: 'Subtotal',
+        parameter: 'a',
+        value: 100,
+      })
+    ).toThrow('Disconnect');
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Subtotal',
+      output: 'sum',
+      to: 'Units',
+      input: 'value',
+    });
+    expect(() => store.run(graphCommands.run, { id })).toThrow('Cycle');
+    expect(flowPane(store.getState(), id).context.runs[0]?.status).toBe(
+      'failed'
+    );
+    expect(evaluate(makeExample('Revenue', 12, 18, true).graph).output).toBe(
+      216
+    );
+  });
+});

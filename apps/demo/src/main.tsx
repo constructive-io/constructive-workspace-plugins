@@ -8,12 +8,19 @@ import terminal from '@constructive-workspace/example-terminal';
 import assetStudio from '@constructive-workspace/plugin-asset-studio';
 import buildingStudio from '@constructive-workspace/plugin-building-studio';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
+import flowGraph, {
+  graphCommands,
+} from '@constructive-workspace/plugin-flow-graph';
+import flows from '@constructive-workspace/plugin-flows';
 import inspector from '@constructive-workspace/plugin-inspector';
 import notes from '@constructive-workspace/plugin-notes';
+import parameters from '@constructive-workspace/plugin-parameters';
+import runLog from '@constructive-workspace/plugin-run-log';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import demo from './demo.ts';
+import { createDemoFlows } from './demo-flows.ts';
 
 const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 const updateTheme = () =>
@@ -31,10 +38,21 @@ const { store, dispose } = createConstructiveWorkspace({
     demo,
     buildingStudio,
     assetStudio,
+    flowGraph,
+    flows,
+    parameters,
+    runLog,
   ],
   frame: 'terminal.drawer',
-  layout: 'building.studio',
+  layout: 'demo.flows',
+  services: { flows: createDemoFlows() },
 });
+
+for (const id of ['order-flow', 'revenue-flow']) {
+  store.run('workspace.select', { id, items: ['Units'] });
+  store.run(graphCommands.run, { id });
+}
+store.run('workspace.focus', { id: 'order-flow' });
 
 for (const { id, reason } of store.registry.refused)
   console.warn(`The extension "${id}" was left out. ${reason}`);

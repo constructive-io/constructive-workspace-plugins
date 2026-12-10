@@ -18,8 +18,12 @@
     "@constructive-workspace/plugin-asset-studio": "workspace:*",
     "@constructive-workspace/plugin-building-studio": "workspace:*",
     "@constructive-workspace/plugin-constructive": "workspace:*",
+    "@constructive-workspace/plugin-flow-graph": "workspace:*",
+    "@constructive-workspace/plugin-flows": "workspace:*",
     "@constructive-workspace/plugin-inspector": "workspace:*",
     "@constructive-workspace/plugin-notes": "workspace:*",
+    "@constructive-workspace/plugin-parameters": "workspace:*",
+    "@constructive-workspace/plugin-run-log": "workspace:*",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
