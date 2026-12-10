@@ -5,7 +5,7 @@ import type {
   JsonValue,
 } from '@constructive-workspace/plugin-constructive';
 import {
-  typeInfo,
+  stepPorts,
   type Graph,
   type Run,
 } from '@constructive-workspace/plugin-flow-graph';
@@ -44,7 +44,8 @@ export interface FlowAdapter {
     graph: Graph,
     inputs: JsonObject,
     output: string | undefined,
-    signal: AbortSignal
+    signal: AbortSignal,
+    outputPort?: string
   ): Promise<Run>;
   status(id: string, signal: AbortSignal): Promise<Run>;
   cancel(id: string, signal: AbortSignal): Promise<void>;
@@ -322,18 +323,23 @@ export function createComputeAdapter(
         parent: base,
       };
     },
-    async start(flow, graph, inputs, output, signal) {
+    async start(flow, graph, inputs, output, signal, outputPort) {
       const node =
         output === undefined
           ? undefined
           : graph.nodes.find(({ name }) => name === output);
       if (output !== undefined && !node)
         throw new Error(`No output step named "${output}".`);
-      const port =
-        node &&
-        (typeInfo(node.type)?.output ??
-          graph.edges.find(({ src }) => src.node === node.name)?.src.port ??
-          'value');
+      const ports = node ? stepPorts(graph, node).outputs : [];
+      if (
+        outputPort &&
+        (!node ||
+          (ports.length > 0 && !ports.some(({ name }) => name === outputPort)))
+      )
+        throw new Error(
+          `Unknown output port "${outputPort}" on "${output ?? 'no step'}".`
+        );
+      const port = node ? (outputPort ?? ports[0]?.name ?? 'value') : undefined;
       const db = await client(signal);
       const imported = await db.mutation
         .databaseImportGraphJson(

@@ -1,20 +1,18 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
-import {
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from '@constructive-io/ui/select';
+import { Input } from '@constructive-io/ui/input';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
 
 import { graphCommands, isFlow } from './commands.ts';
+import { nodeDefinition } from './definitions.ts';
+import { NodePalette } from './palette.tsx';
 import {
-  GROUP,
-  localTypes,
+  cardWidth,
+  inputName,
+  nodeLabel,
+  outputName,
   portRows,
   previewValue,
   scopeOf,
@@ -22,17 +20,14 @@ import {
   stepHeight,
   stepPorts,
   stepLayout,
-  typeInfo,
+  subnetCard,
   type FlowContext,
   type Port,
   type Step,
 } from './model.ts';
 
-const { width, header, row, result: resultHeight } = stepCard;
-const catalog = [
-  ...Object.entries(localTypes).map(([value, { label }]) => ({ value, label })),
-  { value: GROUP, label: 'Group' },
-];
+const { width: defaultWidth, header, row, result: resultHeight } = stepCard;
+const canvasPadding = 10;
 const portColors = {
   number: 'bg-success-foreground',
   string: 'bg-info-foreground',
@@ -40,19 +35,76 @@ const portColors = {
   json: 'bg-muted-foreground',
 };
 const bend = (from: Point, to: Point) => {
-  const tangent = Math.max(24, Math.abs(to.x - from.x) * 0.45);
+  const tangent = Math.max(0, (to.x - from.x) * 0.45);
   return `M ${from.x} ${from.y} C ${from.x + tangent} ${from.y}, ${to.x - tangent} ${to.y}, ${to.x} ${to.y}`;
 };
 type Point = { x: number; y: number };
+const scrollPoint = (viewport: HTMLDivElement): Point => ({
+  x: viewport.scrollLeft,
+  y: viewport.scrollTop,
+});
+type DragLayout = {
+  startPointer: Point;
+  startScroll: Point;
+  extent: { width: number; height: number };
+  start: Point;
+  cardHeight: number;
+};
+type CardDrag = DragLayout & {
+  name: string;
+  origin: Point;
+  pointer: Point;
+  position: Point;
+};
 
-export function canvasSize(steps: Iterable<Point & { height: number }>) {
+export function canvasSize(
+  steps: Iterable<Point & { height: number }>,
+  width = defaultWidth,
+  padding = canvasPadding
+) {
   let boardWidth = width;
   let boardHeight = header;
   for (const { x, y, height } of steps) {
-    boardWidth = Math.max(boardWidth, x + width + 14);
-    boardHeight = Math.max(boardHeight, y + height + 14);
+    boardWidth = Math.max(boardWidth, x + width + padding);
+    boardHeight = Math.max(boardHeight, y + height + padding);
   }
   return { width: boardWidth, height: boardHeight };
+}
+
+export function dragFrame(
+  drag: DragLayout,
+  pointer: Point,
+  scroll: Point,
+  width: number,
+  padding: number
+) {
+  const position = {
+    x: Math.max(
+      0,
+      drag.start.x +
+        (pointer.x - drag.startPointer.x) +
+        (scroll.x - drag.startScroll.x)
+    ),
+    y: Math.max(
+      0,
+      drag.start.y +
+        (pointer.y - drag.startPointer.y) +
+        (scroll.y - drag.startScroll.y)
+    ),
+  };
+  const needed = canvasSize(
+    [{ ...position, height: drag.cardHeight }],
+    width,
+    padding
+  );
+  return {
+    pointer,
+    position,
+    extent: {
+      width: Math.max(drag.extent.width, needed.width),
+      height: Math.max(drag.extent.height, needed.height),
+    },
+  };
 }
 
 export function revealOffset(start: number, end: number, viewport: number) {
@@ -65,6 +117,8 @@ export function revealOffset(start: number, end: number, viewport: number) {
 export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { leader, selection } = useFollowed(pane.id);
   const [notice, setNotice] = useState('');
+  const [naming, setNaming] = useState<'wrap' | 'type' | null>(null);
+  const [draftName, setDraftName] = useState('');
   const [wireFrom, setWireFrom] = useState<{
     port: Port;
     process: string;
@@ -74,13 +128,8 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     null
   );
   const suppressClick = useRef(false);
-  const [drag, setDrag] = useState<null | {
-    name: string;
-    startX: number;
-    startY: number;
-    dx: number;
-    dy: number;
-  }>(null);
+  const [pinnedBoard, setPinnedBoard] = useState<Point | null>(null);
+  const [drag, setDrag] = useState<CardDrag | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLDivElement>(null);
@@ -89,6 +138,11 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const scope = flow ? scopeOf(flow.context.graph, flow.context.scope) : null;
   const active = scope?.nodes.find((step) => step.name === selection[0]);
   const flowId = flow?.id;
+  const process = JSON.stringify([flowId, flow?.context.scope]);
+  useLayoutEffect(() => {
+    setPinnedBoard(null);
+    setDrag(null);
+  }, [process]);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const selected = selectedRef.current;
@@ -114,15 +168,12 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   if (!flow || !scope) return null;
   const { id, context } = flow;
   const { graph, scope: path } = context;
-  const process = JSON.stringify([id, path]);
   const layout = stepLayout(scope);
+  const width = cardWidth(scope);
   const steps = new Map(
     scope.nodes.map((node, index) => {
       const { x, y, ports } = layout[index]!;
-      const point =
-        node.name === drag?.name
-          ? { x: Math.max(0, x + drag.dx), y: Math.max(0, y + drag.dy) }
-          : { x, y };
+      const point = node.name === drag?.name ? drag.position : { x, y };
       const result = previewValue(context.runs, path, node.name);
       return [
         node.name,
@@ -156,7 +207,10 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       ? wireFrom.port
       : null;
   const wireStart = source && anchor(source, true);
-  const board = canvasSize(steps.values());
+  const centered = scope.compact && scope.nodes.length > 0;
+  const padding = scope.compact ? subnetCard.inset : canvasPadding;
+  const boardOrigin = drag?.origin ?? (centered ? pinnedBoard : null);
+  const board = drag?.extent ?? canvasSize(steps.values(), width, padding);
   const act = (run: () => unknown) => {
     try {
       run();
@@ -165,22 +219,43 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       setNotice(error instanceof Error ? error.message : String(error));
     }
   };
-  const select = (name: string) =>
-    store.run('workspace.select', { id, items: [name] });
+  const select = (name: string, extend = false) =>
+    store.run('workspace.select', {
+      id,
+      items: extend
+        ? selection.includes(name)
+          ? selection.filter((item) => item !== name)
+          : [...selection, name]
+        : [name],
+    });
+  const nextName = (label: string) => {
+    let name = label;
+    for (let count = 2; scope.nodes.some((node) => node.name === name); count++)
+      name = `${label} ${count}`;
+    return name;
+  };
+  const frame = (drag: CardDrag, pointer: Point, scroll: Point) =>
+    dragFrame(drag, pointer, scroll, width, padding);
   const finish = (event: PointerEvent, node: Step) => {
     if (drag?.name !== node.name) return;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    const { x, y } = layout[scope.nodes.indexOf(node)]!;
-    if (Math.abs(dx) + Math.abs(dy) > 3)
-      act(() =>
+    const { position } = frame(
+      drag,
+      { x: event.clientX, y: event.clientY },
+      scrollPoint(viewportRef.current!)
+    );
+    if (
+      Math.abs(position.x - drag.start.x) +
+        Math.abs(position.y - drag.start.y) >
+      3
+    )
+      act(() => {
         store.run(graphCommands.move, {
           id,
           node: node.name,
-          x: x + dx,
-          y: y + dy,
-        })
-      );
+          ...position,
+        });
+        if (centered) setPinnedBoard(drag.origin);
+      });
     setDrag(null);
   };
   const cancelWire = () => {
@@ -303,56 +378,17 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           </Badge>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
-          {path.length > 0 && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() =>
-                act(() => {
-                  cancelWire();
-                  store.run(graphCommands.scope, { id });
-                })
-              }
-            >
-              ← {path.at(-1)}
-            </Button>
-          )}
-          <Select
-            items={catalog}
-            value={null}
-            onValueChange={(type) => {
-              if (!type) return;
-              const label =
-                catalog.find((item) => item.value === type)?.label ?? type;
-              let name = label;
-              for (
-                let count = 2;
-                scope.nodes.some((node) => node.name === name);
-                count++
-              )
-                name = `${label} ${count}`;
+          <NodePalette
+            definitions={graph.definitions ?? []}
+            onAdd={(type, label) => {
+              const name = nextName(label);
               act(() => {
                 store.run(graphCommands.add, { id, name, type });
                 reveal.current = { id, name };
                 select(name);
               });
             }}
-          >
-            <SelectTrigger
-              aria-label="Add a step"
-              size="sm"
-              className="h-7 w-auto min-w-0 text-xs"
-            >
-              <SelectValue placeholder="+ Add step" />
-            </SelectTrigger>
-            <SelectPopup>
-              {catalog.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+          />
           <Button
             size="xs"
             variant="secondary"
@@ -362,6 +398,41 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           </Button>
         </div>
       </div>
+      {path.length > 0 && (
+        <nav
+          aria-label="Subnet path"
+          className="flex flex-wrap items-center gap-0.5 px-2 py-1 text-xs text-muted-foreground"
+        >
+          {[graph.name, ...path].map((name, depth) =>
+            depth === path.length ? (
+              <span
+                key={depth}
+                className="px-1 font-medium text-foreground"
+                aria-current="location"
+              >
+                {name}
+              </span>
+            ) : (
+              <span key={depth} className="flex items-center">
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() =>
+                    act(() => {
+                      cancelWire();
+                      setNaming(null);
+                      store.run(graphCommands.scope, { id, depth });
+                    })
+                  }
+                >
+                  {name}
+                </Button>
+                <span aria-hidden="true">/</span>
+              </span>
+            )
+          )}
+        </nav>
+      )}
       {notice && (
         <p
           role="alert"
@@ -372,12 +443,34 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       )}
       <div
         ref={viewportRef}
-        className="min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px]"
+        className={`min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] ${centered ? 'flex flex-col' : ''} ${scope.compact ? '' : '[scrollbar-gutter:stable] [scrollbar-width:thin]'}`}
+        style={drag ? { overflowAnchor: 'none' } : undefined}
+        onScroll={(event) => {
+          if (!drag) return;
+          const scroll = scrollPoint(event.currentTarget);
+          setDrag(
+            (current) =>
+              current && {
+                ...current,
+                ...frame(current, current.pointer, scroll),
+              }
+          );
+        }}
       >
         <div
           ref={boardRef}
-          className="relative mx-auto min-h-full"
-          style={board}
+          className={`relative mx-auto ${centered ? 'my-auto shrink-0' : 'min-h-full'}`}
+          style={
+            boardOrigin
+              ? {
+                  ...board,
+                  marginLeft: boardOrigin.x,
+                  marginTop: boardOrigin.y,
+                  marginBottom: 0,
+                  overflow: drag ? 'clip' : undefined,
+                }
+              : board
+          }
         >
           <svg
             aria-hidden="true"
@@ -417,12 +510,21 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           )}
           {scope.nodes.map((node) => {
             const at = steps.get(node.name)!;
-            const selected = active?.name === node.name;
+            const selected = selection.includes(node.name);
             const { ports, result } = at;
+            const boundary =
+              inputName(node) !== undefined || outputName(node) !== undefined;
+            const title =
+              node.meta?.promotion === true
+                ? `In · ${inputName(node)}`
+                : node.name;
+            const boundaryName = boundary
+              ? title.replace(/^(In|Out) · /, '')
+              : title;
             return (
               <div
                 key={node.name}
-                ref={selected ? selectedRef : undefined}
+                ref={active?.name === node.name ? selectedRef : undefined}
                 className={`absolute rounded-lg bg-card shadow-sm ring-1 ${selected ? 'z-1 ring-info-foreground' : 'ring-border'}`}
                 style={{ left: at.x, top: at.y, width }}
               >
@@ -435,8 +537,8 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                     aria-pressed={selected}
                     aria-label={`Select ${node.name}`}
                     variant="ghost"
-                    className="h-full min-w-0 flex-1 cursor-grab touch-none select-none justify-between gap-1 rounded-t-lg rounded-b-none px-2 text-left active:cursor-grabbing"
-                    onClick={() => select(node.name)}
+                    className={`h-full w-full min-w-0 flex-1 cursor-grab touch-none select-none rounded-t-lg rounded-b-none px-1.5 text-left active:cursor-grabbing ${boundary || scope.compact || node.type.startsWith('asset:') ? 'flex-col items-start justify-center gap-0' : 'justify-between gap-0.5'}`}
+                    onClick={(event) => select(node.name, event.shiftKey)}
                     onDoubleClick={() =>
                       node.nodes &&
                       act(() => {
@@ -449,40 +551,75 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                     }
                     onPointerDown={(event) => {
                       if (event.button !== 0) return;
+                      const viewport = viewportRef.current!;
+                      const boardRect =
+                        boardRef.current!.getBoundingClientRect();
+                      const view = viewport.getBoundingClientRect();
+                      const scroll = scrollPoint(viewport);
+                      const origin = {
+                        x: boardRect.left - view.left + scroll.x,
+                        y: boardRect.top - view.top + scroll.y,
+                      };
+                      const start = { x: at.x, y: at.y };
+                      const pointer = { x: event.clientX, y: event.clientY };
                       event.currentTarget.setPointerCapture(event.pointerId);
                       setDrag({
                         name: node.name,
-                        startX: event.clientX,
-                        startY: event.clientY,
-                        dx: 0,
-                        dy: 0,
+                        pointer,
+                        startPointer: pointer,
+                        startScroll: scroll,
+                        origin,
+                        extent: {
+                          width: Math.max(
+                            boardRect.width,
+                            viewport.clientWidth - origin.x
+                          ),
+                          height: Math.max(
+                            boardRect.height,
+                            viewport.clientHeight - origin.y
+                          ),
+                        },
+                        start,
+                        cardHeight: at.height,
+                        position: start,
                       });
                     }}
                     onPointerMove={(event) => {
-                      if (drag?.name === node.name)
-                        setDrag({
-                          ...drag,
-                          dx: event.clientX - drag.startX,
-                          dy: event.clientY - drag.startY,
-                        });
+                      if (drag?.name !== node.name) return;
+                      const pointer = { x: event.clientX, y: event.clientY };
+                      const scroll = scrollPoint(viewportRef.current!);
+                      setDrag(
+                        (current) =>
+                          current && {
+                            ...current,
+                            ...frame(current, pointer, scroll),
+                          }
+                      );
                     }}
                     onPointerUp={(event) => finish(event, node)}
                     onPointerCancel={() => setDrag(null)}
                   >
                     <span
-                      className="min-w-0 truncate text-xs font-semibold"
+                      className="max-w-full truncate text-xs leading-none font-semibold"
                       title={node.name}
                     >
-                      {node.name}
+                      {boundaryName}
                     </span>
-                    <span
-                      className="max-w-[48%] shrink-0 truncate text-2xs font-normal text-muted-foreground"
-                      title={node.type}
-                    >
-                      {node.nodes
-                        ? 'Group'
-                        : (typeInfo(node.type)?.label ?? node.type)}
-                    </span>
+                    {boundary ? (
+                      <span className="text-2xs leading-none font-normal text-muted-foreground">
+                        {inputName(node) !== undefined ? 'In' : 'Out'}
+                      </span>
+                    ) : (
+                      <span
+                        className={`shrink-0 truncate text-2xs leading-none font-normal text-muted-foreground ${scope.compact || node.type.startsWith('asset:') ? 'max-w-full' : 'max-w-[48%]'}`}
+                        title={node.type}
+                      >
+                        {node.nodes ||
+                        nodeDefinition(node.type, graph.definitions)?.graph
+                          ? 'Subnet'
+                          : nodeLabel(scope, node.type)}
+                      </span>
+                    )}
                   </Button>
                   {ports.outputs[0] && outputHandle(node, ports.outputs[0])}
                 </div>
@@ -554,8 +691,57 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         </div>
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-1.5 border-t border-border px-3 py-1">
+        {naming && (
+          <form
+            className="flex w-full flex-wrap items-center gap-1.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              act(() => {
+                const name = draftName.trim();
+                if (naming === 'wrap')
+                  store.run(graphCommands.wrap, { id, name });
+                else if (active?.nodes)
+                  store.run(graphCommands.makeType, {
+                    id,
+                    node: active.name,
+                    name,
+                  });
+                setNaming(null);
+              });
+            }}
+          >
+            <Input
+              aria-label={naming === 'wrap' ? 'Subnet name' : 'Type name'}
+              value={draftName}
+              onChange={(event) => setDraftName(event.target.value)}
+              size="sm"
+              className="min-w-0 flex-1"
+            />
+            <Button type="submit" size="xs" variant="secondary">
+              {naming === 'wrap' ? 'Wrap' : 'Save type'}
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              onClick={() => setNaming(null)}
+            >
+              Cancel
+            </Button>
+          </form>
+        )}
         {active && (
           <>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                setDraftName(nextName('Subnet'));
+                setNaming('wrap');
+              }}
+            >
+              Wrap{selection.length > 1 ? ` ${selection.length} steps` : ''}
+            </Button>
             {active.nodes && (
               <Button
                 size="xs"
@@ -567,7 +753,50 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                   })
                 }
               >
-                Open group
+                Open subnet
+              </Button>
+            )}
+            {active.nodes && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => {
+                  setDraftName(
+                    active.name
+                      .replace(/[^a-zA-Z0-9_]+/g, '_')
+                      .replace(/^[^a-zA-Z]+/, '') || 'Subnet'
+                  );
+                  setNaming('type');
+                }}
+              >
+                Make type
+              </Button>
+            )}
+            {!active.nodes &&
+              nodeDefinition(active.type, graph.definitions)?.graph && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() =>
+                    act(() =>
+                      store.run(graphCommands.inline, { id, node: active.name })
+                    )
+                  }
+                >
+                  Inline subnet
+                </Button>
+              )}
+            {path.length > 0 && active.meta?.promotion === true && (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() =>
+                  act(() =>
+                    store.run(graphCommands.demote, { id, node: active.name })
+                  )
+                }
+              >
+                Demote parameter
               </Button>
             )}
             <Button

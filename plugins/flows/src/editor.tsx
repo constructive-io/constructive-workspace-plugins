@@ -16,6 +16,7 @@ export default function Editor(props: PaneProps<EditorContext>) {
   const run = useCommandRun(flowCommands.run);
   const [inputs, setInputs] = useState('{}');
   const [output, setOutput] = useState('');
+  const [port, setPort] = useState('');
   const [error, setError] = useState('');
   const open = (kind: string) => {
     const existing = panesIn(store.getState().content).find(
@@ -45,6 +46,7 @@ export default function Editor(props: PaneProps<EditorContext>) {
         id: pane.id,
         inputs: values,
         output: output.trim() || undefined,
+        port: port.trim() || undefined,
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -97,6 +99,13 @@ export default function Editor(props: PaneProps<EditorContext>) {
             value={output}
             onChange={(event) => setOutput(event.target.value)}
             className="h-7 min-w-0 flex-[1_1_7rem]"
+          />
+          <Input
+            aria-label="Output port"
+            placeholder="Output port"
+            value={port}
+            onChange={(event) => setPort(event.target.value)}
+            className="h-7 min-w-0 flex-[1_1_6rem]"
           />
           <Button
             size="xs"

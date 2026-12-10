@@ -6,9 +6,11 @@ import {
 } from '@constructive-workspace/core';
 import { describe, expect, it } from 'vitest';
 
-import { canvasSize, revealOffset } from '../canvas.tsx';
+import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
 import { pinOptions } from '../follow-bar.tsx';
+import { wrapSubnet } from '../subnets.ts';
 import graph, {
+  cardWidth,
   evaluate,
   flowPane,
   graphCommands,
@@ -19,11 +21,52 @@ import graph, {
   scopeOf,
   stepCard,
   stepPorts,
+  subnetCard,
   type Scope,
   stepLayout,
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  const edgeDrag = {
+    startPointer: { x: 50, y: 120 },
+    startScroll: { x: 0, y: 100 },
+    extent: { width: 490, height: 260 },
+    start: { x: 30, y: 210 },
+    cardHeight: 40,
+  };
+
+  it('keeps the canvas extent when dragging the outermost card inward from the scroll limit', () => {
+    const inward = dragFrame(
+      edgeDrag,
+      { x: 50, y: 90 },
+      { x: 0, y: 100 },
+      88,
+      10
+    );
+    expect(inward.position).toEqual({ x: 30, y: 180 });
+    expect(inward.extent).toEqual({ width: 490, height: 260 });
+  });
+
+  it('includes mid-drag scrolling in the card position and keeps any newly exposed extent', () => {
+    const outward = dragFrame(
+      edgeDrag,
+      { x: 50, y: 140 },
+      { x: 0, y: 100 },
+      88,
+      10
+    );
+    expect(outward.extent.height).toBe(280);
+    const afterScroll = dragFrame(
+      { ...edgeDrag, extent: outward.extent },
+      { x: 50, y: 106 },
+      { x: 0, y: 120 },
+      88,
+      10
+    );
+    expect(afterScroll.position).toEqual({ x: 30, y: 216 });
+    expect(afterScroll.extent.height).toBe(280);
+  });
+
   it.each([false, true])(
     'fits the example with preview strips inside the compact canvas (multiply: %s)',
     (multiply) => {
@@ -42,7 +85,7 @@ describe('flow graph processes', () => {
       ],
     };
     expect(stepLayout(scope)).toMatchObject([
-      { x: 256.03, y: 28.5 },
+      { x: 108.03 + stepCard.width + 40, y: 28.5 },
       { x: 108.03, y: 28.5 },
     ]);
   });
@@ -355,6 +398,375 @@ describe('flow graph processes', () => {
       'value',
       'Second.value',
     ]);
+  });
+  it('wraps a wired selection, saves and inlines its type, and demotes edited parameters', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const current = () => flowPane(store.getState(), id).context;
+    store.run('workspace.select', { id, items: ['Subtotal', 'Shipping'] });
+    store.run(graphCommands.wrap, { id, name: 'Pricing' });
+    expect(evaluate(current().graph).output).toBe(32);
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.promote, {
+      id,
+      node: 'Shipping',
+      parameter: 'value',
+      name: 'shipping',
+    });
+    store.run(graphCommands.scope, { id, depth: 0 });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Pricing',
+      parameter: 'shipping',
+      value: 6,
+    });
+    store.run(graphCommands.makeType, { id, node: 'Pricing', name: 'Pricing' });
+    expect(current().graph.definitions?.[0]?.name).toBe('Pricing');
+    expect(evaluate(current().graph).output).toBe(30);
+    store.run(graphCommands.add, {
+      id,
+      name: 'Second Price',
+      type: 'asset:Pricing',
+    });
+    expect(
+      current().graph.nodes.find(({ name }) => name === 'Second Price')?.type
+    ).toBe('asset:Pricing');
+    store.run(graphCommands.inline, { id, node: 'Pricing' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.demote, { id, node: 'Input: shipping' });
+    expect(
+      scopeOf(current().graph, ['Pricing']).nodes.find(
+        ({ name }) => name === 'Shipping'
+      )?.props?.[0]?.value
+    ).toBe(6);
+    expect(evaluate(current().graph).output).toBe(30);
+  });
+
+  it('fills the space freed by wrapping before adding another canvas row', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Units', 'Subtotal'] });
+    store.run(graphCommands.wrap, { id, name: 'Subnet' });
+    store.run(graphCommands.makeType, { id, node: 'Subnet', name: 'Subnet' });
+    store.run(graphCommands.add, {
+      id,
+      name: 'Subnet 2',
+      type: 'asset:Subnet',
+    });
+    const { graph: doc } = flowPane(store.getState(), id).context;
+    const layout = stepLayout(doc);
+    const shipping =
+      layout[doc.nodes.findIndex(({ name }) => name === 'Shipping')]!;
+    const instance =
+      layout[doc.nodes.findIndex(({ name }) => name === 'Subnet 2')]!;
+    expect(instance.x).toBe(shipping.x);
+    expect(instance.y + instance.height).toBeLessThan(shipping.y);
+    const neighbour =
+      layout[doc.nodes.findIndex(({ name }) => name === 'Subnet')]!;
+    expect(instance.y + instance.height).toBeGreaterThan(neighbour.y);
+    expect(neighbour.x - instance.x - cardWidth(doc)).toBeGreaterThanOrEqual(
+      40
+    );
+    expect(canvasSize(layout).width).toBeLessThanOrEqual(485);
+    expect(canvasSize(layout).height).toBeLessThanOrEqual(175);
+  });
+
+  it('only reuses the exit position if the larger subnet clears its neighbours', () => {
+    const nodes = [
+      { name: 'A', x: 14, y: 14 },
+      { name: 'B', x: 14, y: 105 },
+      { name: 'Exit', x: 174, y: 14 },
+      { name: 'Neighbour', x: 40, y: 73 },
+      { name: 'In A', x: 14, y: 220 },
+      { name: 'In B', x: 174, y: 220 },
+    ].map(({ name, x, y }) => ({ name, type: 'data:number', meta: { x, y } }));
+    const edges = [
+      ['In A', 'A'],
+      ['In B', 'B'],
+      ['Neighbour', 'Exit'],
+    ].map(([from, to]) => ({
+      src: { node: from!, port: 'value' },
+      dst: { node: to!, port: 'value' },
+    }));
+    const wrapped = wrapSubnet({ nodes, edges }, ['A', 'B', 'Exit'], 'Wrapped');
+    const layout = stepLayout(wrapped);
+    const neighbour = layout[0]!;
+    const subnet = layout.at(-1)!;
+    expect(subnet.ports.inputs).toHaveLength(3);
+    expect(
+      Math.abs(subnet.x - neighbour.x) - cardWidth(wrapped) >= 40 ||
+        subnet.y >= neighbour.y + neighbour.height ||
+        neighbour.y >= subnet.y + subnet.height
+    ).toBe(true);
+  });
+
+  it('lays out a wrapped chain from typed inputs through inner steps to outputs', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Units', 'Subtotal'] });
+    store.run(graphCommands.wrap, { id, name: 'Pricing' });
+    const { graph: doc } = flowPane(store.getState(), id).context;
+    const outer = stepLayout(doc);
+    expect(
+      outer[doc.nodes.findIndex(({ name }) => name === 'Shipping')]!.x
+    ).toBeLessThan(
+      outer[doc.nodes.findIndex(({ name }) => name === 'Pricing')]!.x
+    );
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.promote, { id, node: 'Units', parameter: 'value' });
+    const scope = scopeOf(flowPane(store.getState(), id).context.graph, [
+      'Pricing',
+    ]);
+    const cards = new Map(
+      scope.nodes.map((node, index) => [node.name, stepLayout(scope)[index]!])
+    );
+    const input = cards.get('In · Subtotal_b')!;
+    const output = cards.get('Out · Subtotal')!;
+    expect(input.ports.outputs).toEqual([{ name: 'value', type: 'number' }]);
+    expect(output.ports.inputs).toEqual([{ name: 'value', type: 'number' }]);
+    const ordered = [
+      input,
+      cards.get('Units')!,
+      cards.get('Subtotal')!,
+      output,
+    ];
+    const promoted = cards.get('Input: value')!;
+    expect(promoted.x).toBe(input.x);
+    expect(
+      promoted.y + promoted.height <= input.y ||
+        input.y + input.height <= promoted.y
+    ).toBe(true);
+    for (let i = 1; i < ordered.length; i++)
+      expect(
+        ordered[i]!.x - ordered[i - 1]!.x - cardWidth(scope)
+      ).toBeGreaterThanOrEqual(40);
+    const board = canvasSize(
+      [...ordered, promoted],
+      cardWidth(scope),
+      subnetCard.inset
+    );
+    expect(board.width).toBeLessThanOrEqual(495);
+    expect(board.height).toBeLessThanOrEqual(154);
+  });
+
+  it('keeps the root result when wrapping it with a step that feeds another output', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Result', 'Units'] });
+    store.run(graphCommands.wrap, { id, name: 'Wrapped' });
+    const { graph: doc } = flowPane(store.getState(), id).context;
+    expect(
+      scopeOf(doc, ['Wrapped']).nodes.some(({ name }) => name === 'Result')
+    ).toBe(true);
+    expect(evaluate(doc).output).toBe(32);
+    expect(evaluate(doc, {}, 'Result').output).toBe(32);
+  });
+
+  it('previews a nested result that depends on a different output of the same subnet', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Result', 'Units'] });
+    store.run(graphCommands.wrap, { id, name: 'Wrapped' });
+    const doc = () => flowPane(store.getState(), id).context.graph;
+    expect(evaluate(doc(), {}, 'Result', ['Wrapped']).output).toBe(32);
+    const exportedResult = doc().edges.find(({ dst }) => dst.node === 'Result')!
+      .src.port;
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Wrapped',
+      output: exportedResult,
+      to: 'Subtotal',
+      input: 'a',
+    });
+    expect(() => evaluate(doc(), {}, 'Result', ['Wrapped'])).toThrow('Cycle');
+  });
+
+  it('forwards existing boundary ports through another layer of wrapping', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Boundaries', 1, 2);
+    const inner = {
+      name: 'Original',
+      nodes: [
+        {
+          name: 'Incoming',
+          type: 'core:graphInput',
+          props: [prop('portName', 'inlet')],
+        },
+        {
+          name: 'Outgoing',
+          type: 'core:graphOutput',
+          props: [prop('portName', 'outlet')],
+        },
+      ],
+      edges: [
+        {
+          src: { node: 'Incoming', port: 'value' },
+          dst: { node: 'Outgoing', port: 'value' },
+        },
+      ],
+    };
+    context.graph = {
+      name: 'Boundaries',
+      nodes: [
+        {
+          name: 'Input',
+          type: 'core:graphInput',
+          props: [prop('portName', 'count')],
+        },
+        { ...inner, type: 'core:subnet' },
+        { name: 'Result', type: 'data:output' },
+      ],
+      edges: [
+        {
+          src: { node: 'Input', port: 'value' },
+          dst: { node: 'Original', port: 'inlet' },
+        },
+        {
+          src: { node: 'Original', port: 'outlet' },
+          dst: { node: 'Result', port: 'value' },
+        },
+      ],
+    };
+    openPane(store, 'graph.canvas', { id: 'test', context });
+    store.run(graphCommands.scope, { id: 'test', group: 'Original' });
+    store.run('workspace.select', {
+      id: 'test',
+      items: ['Incoming', 'Outgoing'],
+    });
+    store.run(graphCommands.wrap, { id: 'test', name: 'Nested' });
+    store.run(graphCommands.scope, { id: 'test', depth: 0 });
+    store.run('workspace.select', { id: 'test', items: ['Input'] });
+    store.run(graphCommands.wrap, { id: 'test', name: 'Wrapped input' });
+    const { graph: doc } = flowPane(store.getState(), 'test').context;
+    expect(evaluate(doc, { count: 17 }).output).toBe(17);
+    expect(
+      scopeOf(doc, ['Original', 'Nested']).nodes.map(({ name }) => name)
+    ).toEqual(['Incoming', 'Outgoing']);
+  });
+
+  it('uses a reusable subnet input default when a new instance has no override', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Defaults', 1, 2);
+    context.graph.definitions = [
+      {
+        name: 'Defaulted',
+        category: 'asset',
+        context: 'js',
+        inputs: [{ name: 'quantity', type: 'number' }],
+        outputs: [{ name: 'result', type: 'number' }],
+        graph: {
+          name: 'Defaulted',
+          nodes: [
+            {
+              name: 'Quantity',
+              type: 'core:graphInput',
+              props: [prop('portName', 'quantity'), prop('default', 17)],
+            },
+            {
+              name: 'Result',
+              type: 'core:graphOutput',
+              props: [prop('portName', 'result')],
+            },
+          ],
+          edges: [
+            {
+              src: { node: 'Quantity', port: 'value' },
+              dst: { node: 'Result', port: 'value' },
+            },
+          ],
+        },
+      },
+    ];
+    openPane(store, 'graph.canvas', { id: 'test', context });
+    store.run(graphCommands.add, {
+      id: 'test',
+      type: 'asset:Defaulted',
+      name: 'Instance',
+    });
+    const { graph: doc } = flowPane(store.getState(), 'test').context;
+    expect(evaluate(doc, {}, 'Instance').output).toBe(17);
+  });
+
+  it('renames parent wires and stored overrides when a nested boundary is renamed', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const doc = () => flowPane(store.getState(), id).context.graph;
+    store.run('workspace.select', { id, items: ['Subtotal'] });
+    store.run(graphCommands.wrap, { id, name: 'Pricing' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.set, {
+      id,
+      node: 'In · Subtotal_b',
+      parameter: 'portName',
+      value: 'shipping',
+    });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Out · Subtotal',
+      parameter: 'portName',
+      value: 'total',
+    });
+    expect(doc().edges).toContainEqual({
+      src: { node: 'Shipping', port: 'value' },
+      dst: { node: 'Pricing', port: 'shipping' },
+    });
+    expect(doc().edges).toContainEqual({
+      src: { node: 'Pricing', port: 'total' },
+      dst: { node: 'Result', port: 'value' },
+    });
+    expect(
+      doc()
+        .nodes.find(({ name }) => name === 'Pricing')
+        ?.props?.map(({ name }) => name)
+    ).toContain('shipping');
+    expect(evaluate(doc()).output).toBe(32);
+  });
+
+  it('uses each named source output independently and accepts a selected output', () => {
+    const doc: import('../model.ts').Graph = {
+      name: 'Split',
+      definitions: [
+        {
+          name: 'splitNumber',
+          context: 'js',
+          category: 'compute',
+          inputs: [{ name: 'value', type: 'number' }],
+          outputs: [
+            { name: 'whole', type: 'number' },
+            { name: 'fraction', type: 'number' },
+          ],
+        },
+      ],
+      nodes: [
+        {
+          name: 'Split',
+          type: 'compute:splitNumber',
+          props: [prop('value', 7.25)],
+        },
+        { name: 'Difference', type: 'math:subtract' },
+      ],
+      edges: [
+        {
+          src: { node: 'Split', port: 'whole' },
+          dst: { node: 'Difference', port: 'a' },
+        },
+        {
+          src: { node: 'Split', port: 'fraction' },
+          dst: { node: 'Difference', port: 'b' },
+        },
+      ],
+    };
+    expect(evaluate(doc).output).toBe(6.75);
+    expect(evaluate(doc, {}, 'Split', [], 'fraction').output).toBe(0.25);
+    expect(
+      stepPorts(doc, doc.nodes[0]!).outputs.map(({ name }) => name)
+    ).toEqual(['whole', 'fraction']);
   });
   it('adds cards in free space both before and after deleting a card', () => {
     const store = createWorkspaceStore({ extensions: [graph] });

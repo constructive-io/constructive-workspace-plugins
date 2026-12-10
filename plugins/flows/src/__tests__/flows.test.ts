@@ -168,3 +168,119 @@ it('starts an execution with the chosen step’s output port', async () => {
     input: { graphId: 'imported', outputNode: 'Subtotal', outputPort: 'sum' },
   });
 });
+
+it('requests value for an opaque output step without a local signature or outgoing wires', async () => {
+  const request = vi.fn(
+    async (_api: string, document: string, _variables: unknown) =>
+      document.includes('databaseImportGraphJson')
+        ? { databaseImportGraphJson: { result: 'imported' } }
+        : { databaseStartExecution: { result: 'execution' } }
+  );
+  const service = createComputeAdapter({
+    request: async <Data>(...args: Parameters<typeof request>) =>
+      (await request(...args)) as Data,
+  });
+  await service.start(
+    {
+      id: 'opaque',
+      name: 'Opaque',
+      databaseId: 'local',
+      graphId: null,
+      definitionsCommitId: null,
+    },
+    {
+      name: 'Opaque',
+      nodes: [{ name: 'Server output', type: 'remote:opaque' }],
+      edges: [],
+    },
+    {},
+    'Server output',
+    new AbortController().signal
+  );
+  expect(request.mock.calls.at(-1)?.[2]).toMatchObject({
+    input: { outputNode: 'Server output', outputPort: 'value' },
+  });
+});
+
+it('round-trips graph definitions and sends the selected non-default output to Compute', async () => {
+  const graph = {
+    name: 'Split',
+    context: 'function',
+    definitions: [
+      {
+        context: 'function',
+        category: 'compute',
+        name: 'split',
+        outputs: [
+          { name: 'whole', type: 'number' },
+          { name: 'fraction', type: 'number' },
+        ],
+      },
+    ],
+    nodes: [{ name: 'Split', type: 'compute:split' }],
+    edges: [],
+  };
+  let savedGraph: unknown;
+  const request = vi.fn(
+    async (_api: string, document: string, variables: unknown) => {
+      if (document.includes('createDatabaseGraphObject')) {
+        savedGraph = (
+          variables as { input: { databaseGraphObject: { data: unknown } } }
+        ).input.databaseGraphObject.data;
+        return {
+          createDatabaseGraphObject: { databaseGraphObject: { id: 'tree' } },
+        };
+      }
+      if (document.includes('createDatabaseGraphCommit'))
+        return {
+          createDatabaseGraphCommit: { databaseGraphCommit: { id: 'saved' } },
+        };
+      if (document.includes('createDatabaseGraphRef'))
+        return {
+          createDatabaseGraphRef: { databaseGraphRef: { id: 'draft' } },
+        };
+      if (document.includes('databaseGraphRefs'))
+        return { databaseGraphRefs: { nodes: [] } };
+      if (document.includes('databaseGraphCommits'))
+        return { databaseGraphCommits: { nodes: [{ treeId: 'tree' }] } };
+      if (document.includes('databaseGraphObjects'))
+        return { databaseGraphObjects: { nodes: [{ data: savedGraph }] } };
+      if (document.includes('databaseReadFunctionGraph'))
+        return { databaseReadFunctionGraph: JSON.stringify(graph) };
+      if (document.includes('databaseImportGraphJson'))
+        return { databaseImportGraphJson: { result: 'imported' } };
+      if (document.includes('databaseStartExecution'))
+        return { databaseStartExecution: { result: 'execution' } };
+      throw new Error(document);
+    }
+  );
+  const service = createComputeAdapter({
+    request: async <Data>(...args: Parameters<typeof request>) =>
+      (await request(...args)) as Data,
+  });
+  const flow = {
+    id: 'split',
+    name: 'Split',
+    databaseId: 'local',
+    graphId: 'graph',
+    definitionsCommitId: 'definitions',
+  };
+  const { signal } = new AbortController();
+  const opened = await service.open(flow, null, signal);
+  expect(opened.graph).toEqual(graph);
+  const version = await service.save(flow, opened.graph, null, signal);
+  expect(savedGraph).toEqual(graph);
+  const restored = await service.open(flow, version.id, signal);
+  expect(restored.graph).toEqual(graph);
+  await service.start(flow, restored.graph, {}, 'Split', signal, 'fraction');
+  expect(
+    request.mock.calls.find(([, document]) =>
+      document.includes('databaseImportGraphJson')
+    )?.[2]
+  ).toMatchObject({
+    input: { graphJson: graph, definitionsCommitId: 'definitions' },
+  });
+  expect(request.mock.calls.at(-1)?.[2]).toMatchObject({
+    input: { outputNode: 'Split', outputPort: 'fraction' },
+  });
+});

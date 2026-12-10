@@ -23,5 +23,6 @@ export default defineExtension({
 
 export * from './commands.ts';
 export * from './model.ts';
+export * from './definitions.ts';
 export { GraphCanvas } from './canvas.tsx';
 export { FollowBar } from './follow-bar.tsx';
