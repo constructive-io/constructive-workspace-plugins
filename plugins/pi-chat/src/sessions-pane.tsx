@@ -1,0 +1,66 @@
+import { useSyncExternalStore } from 'react';
+import { Button } from '@constructive-io/ui/button';
+import { RiChat3Line, RiAddLine } from '@remixicon/react';
+import { findPane, type PaneProps } from '@constructive-workspace/core';
+import type { PiChatContext } from './pane.tsx';
+import type { PiChatSummary } from './model.ts';
+
+const none: PiChatSummary[] = [];
+const empty = () => none;
+const noop = () => () => {};
+
+export default function SessionsPane({ store }: PaneProps) {
+  const service = store.services.piChat;
+  const sessions = useSyncExternalStore(
+    service?.subscribe ?? noop,
+    service?.listSessions ?? empty,
+    empty
+  );
+  const active = useSyncExternalStore(
+    store.subscribe,
+    () =>
+      (
+        findPane(store.getState(), 'pi-chat-transcript')?.context as
+          PiChatContext | undefined
+      )?.sessionId
+  );
+  function select(id: string) {
+    void store.run('pi-chat.select', { session: id });
+  }
+  return (
+    <nav
+      aria-label="Pi sessions"
+      className="min-h-0 flex-1 space-y-4 overflow-auto p-3"
+    >
+      <Button
+        size="sm"
+        variant="outline"
+        className="w-full justify-start"
+        disabled={!service}
+        onClick={() => {
+          if (service) select(service.createSession().id);
+        }}
+      >
+        <RiAddLine aria-hidden /> New chat
+      </Button>
+      <div>
+        <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">
+          Recent sessions
+        </p>
+        {sessions.map(({ id, title }) => (
+          <Button
+            key={id}
+            size="sm"
+            variant={active === id ? 'secondary' : 'ghost'}
+            aria-current={active === id ? 'true' : undefined}
+            className="w-full justify-start"
+            onClick={() => select(id)}
+          >
+            <RiChat3Line aria-hidden />{' '}
+            <span className="min-w-0 truncate">{title}</span>
+          </Button>
+        ))}
+      </div>
+    </nav>
+  );
+}

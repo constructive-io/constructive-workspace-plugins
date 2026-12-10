@@ -16,6 +16,9 @@ import flows from '@constructive-workspace/plugin-flows';
 import inspector from '@constructive-workspace/plugin-inspector';
 import notes from '@constructive-workspace/plugin-notes';
 import parameters from '@constructive-workspace/plugin-parameters';
+import piChat from '@constructive-workspace/plugin-pi-chat';
+import { createBrowserPiChat } from '@constructive-workspace/plugin-pi-chat/browser';
+import { createDemoPiChat } from '@constructive-workspace/plugin-pi-chat/demo';
 import runLog from '@constructive-workspace/plugin-run-log';
 import vim3d from '@constructive-workspace/plugin-vim3d';
 import { StrictMode } from 'react';
@@ -43,13 +46,19 @@ const { store, dispose } = createConstructiveWorkspace({
     flowGraph,
     flows,
     parameters,
+    piChat,
     runLog,
     vim3d,
     cityBuilder,
   ],
   frame: 'terminal.drawer',
   layout: 'demo.flows',
-  services: { flows: createDemoFlows() },
+  services: {
+    flows: createDemoFlows(),
+    piChat: import.meta.env.PI_CHAT_LIVE
+      ? createBrowserPiChat('/__pi-chat')
+      : createDemoPiChat(),
+  },
 });
 
 for (const id of ['order-flow', 'revenue-flow']) {

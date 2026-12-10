@@ -12,6 +12,18 @@ export default defineExtension({
   id: 'demo',
   apiVersion: API_VERSION,
   layouts: {
+    'pi-chat': {
+      title: 'Pi Harness Chat',
+      build: () =>
+        row(
+          pane('pi-chat.sessions', { size: flex(1) }),
+          pane('pi-chat.chat', {
+            id: 'pi-chat-transcript',
+            size: flex(4),
+            context: { sessionId: 'welcome' },
+          })
+        ),
+    },
     flows: {
       title: 'Flow Studio',
       build: () =>

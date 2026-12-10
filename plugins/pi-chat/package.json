@@ -1,0 +1,43 @@
+{
+  "name": "@constructive-workspace/plugin-pi-chat",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
+    "./demo": "./src/demo.ts",
+    "./node": {
+      "node": "./src/node.ts"
+    }
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@constructive-workspace/core": "*",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace",
+    "jsdom": "^26.1.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "dependencies": {
+    "@agentic-kit/pi": "0.33.7",
+    "@constructive-io/ui": "^0.17.2",
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@remixicon/react": "^4.8.0",
+    "motion": "^13.5.1",
+    "react-markdown": "^10.1.0"
+  }
+}
