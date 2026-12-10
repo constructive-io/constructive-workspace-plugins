@@ -6,7 +6,7 @@ import {
 } from '@constructive-workspace/core';
 import { describe, expect, it } from 'vitest';
 
-import { canvasSize, revealOffset } from '../canvas.tsx';
+import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
 import { pinOptions } from '../follow-bar.tsx';
 import graph, {
   cardWidth,
@@ -26,6 +26,46 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  const edgeDrag = {
+    startPointer: { x: 50, y: 120 },
+    startScroll: { x: 0, y: 100 },
+    extent: { width: 490, height: 260 },
+    start: { x: 30, y: 210 },
+    cardHeight: 40,
+  };
+
+  it('keeps the canvas extent when dragging the outermost card inward from the scroll limit', () => {
+    const inward = dragFrame(
+      edgeDrag,
+      { x: 50, y: 90 },
+      { x: 0, y: 100 },
+      88,
+      10
+    );
+    expect(inward.position).toEqual({ x: 30, y: 180 });
+    expect(inward.extent).toEqual({ width: 490, height: 260 });
+  });
+
+  it('includes mid-drag scrolling in the card position and keeps any newly exposed extent', () => {
+    const outward = dragFrame(
+      edgeDrag,
+      { x: 50, y: 140 },
+      { x: 0, y: 100 },
+      88,
+      10
+    );
+    expect(outward.extent.height).toBe(280);
+    const afterScroll = dragFrame(
+      { ...edgeDrag, extent: outward.extent },
+      { x: 50, y: 106 },
+      { x: 0, y: 120 },
+      88,
+      10
+    );
+    expect(afterScroll.position).toEqual({ x: 30, y: 216 });
+    expect(afterScroll.extent.height).toBe(280);
+  });
+
   it.each([false, true])(
     'fits the example with preview strips inside the compact canvas (multiply: %s)',
     (multiply) => {

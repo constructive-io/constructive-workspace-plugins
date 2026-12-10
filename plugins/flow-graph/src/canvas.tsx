@@ -38,13 +38,21 @@ const bend = (from: Point, to: Point) => {
   return `M ${from.x} ${from.y} C ${from.x + tangent} ${from.y}, ${to.x - tangent} ${to.y}, ${to.x} ${to.y}`;
 };
 type Point = { x: number; y: number };
-type CardDrag = {
-  name: string;
-  pointer: Point;
-  scroll: Point;
-  origin: Point;
+const scrollPoint = (viewport: HTMLDivElement): Point => ({
+  x: viewport.scrollLeft,
+  y: viewport.scrollTop,
+});
+type DragLayout = {
+  startPointer: Point;
+  startScroll: Point;
   extent: { width: number; height: number };
   start: Point;
+  cardHeight: number;
+};
+type CardDrag = DragLayout & {
+  name: string;
+  origin: Point;
+  pointer: Point;
   position: Point;
 };
 
@@ -60,6 +68,42 @@ export function canvasSize(
     boardHeight = Math.max(boardHeight, y + height + padding);
   }
   return { width: boardWidth, height: boardHeight };
+}
+
+export function dragFrame(
+  drag: DragLayout,
+  pointer: Point,
+  scroll: Point,
+  width: number,
+  padding: number
+) {
+  const position = {
+    x: Math.max(
+      0,
+      drag.start.x +
+        (pointer.x - drag.startPointer.x) +
+        (scroll.x - drag.startScroll.x)
+    ),
+    y: Math.max(
+      0,
+      drag.start.y +
+        (pointer.y - drag.startPointer.y) +
+        (scroll.y - drag.startScroll.y)
+    ),
+  };
+  const needed = canvasSize(
+    [{ ...position, height: drag.cardHeight }],
+    width,
+    padding
+  );
+  return {
+    pointer,
+    position,
+    extent: {
+      width: Math.max(drag.extent.width, needed.width),
+      height: Math.max(drag.extent.height, needed.height),
+    },
+  };
 }
 
 export function revealOffset(start: number, end: number, viewport: number) {
@@ -163,14 +207,9 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       : null;
   const wireStart = source && anchor(source, true);
   const centered = scope.compact && scope.nodes.length > 0;
+  const padding = scope.compact ? subnetCard.inset : 14;
   const boardOrigin = drag?.origin ?? (centered ? pinnedBoard : null);
-  const board =
-    drag?.extent ??
-    canvasSize(
-      steps.values(),
-      width,
-      scope.compact ? subnetCard.inset : undefined
-    );
+  const board = drag?.extent ?? canvasSize(steps.values(), width, padding);
   const act = (run: () => unknown) => {
     try {
       run();
@@ -194,13 +233,15 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       name = `${label} ${count}`;
     return name;
   };
-  const dragPosition = (event: PointerEvent, drag: CardDrag) => ({
-    x: Math.max(0, drag.start.x + event.clientX - drag.pointer.x),
-    y: Math.max(0, drag.start.y + event.clientY - drag.pointer.y),
-  });
+  const frame = (drag: CardDrag, pointer: Point, scroll: Point) =>
+    dragFrame(drag, pointer, scroll, width, padding);
   const finish = (event: PointerEvent, node: Step) => {
     if (drag?.name !== node.name) return;
-    const position = dragPosition(event, drag);
+    const { position } = frame(
+      drag,
+      { x: event.clientX, y: event.clientY },
+      scrollPoint(viewportRef.current!)
+    );
     if (
       Math.abs(position.x - drag.start.x) +
         Math.abs(position.y - drag.start.y) >
@@ -405,12 +446,14 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         style={drag ? { overflowAnchor: 'none' } : undefined}
         onScroll={(event) => {
           if (!drag) return;
-          const viewport = event.currentTarget;
-          if (
-            viewport.scrollLeft !== drag.scroll.x ||
-            viewport.scrollTop !== drag.scroll.y
-          )
-            viewport.scrollTo(drag.scroll.x, drag.scroll.y);
+          const scroll = scrollPoint(event.currentTarget);
+          setDrag(
+            (current) =>
+              current && {
+                ...current,
+                ...frame(current, current.pointer, scroll),
+              }
+          );
         }}
       >
         <div
@@ -511,20 +554,19 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                       const boardRect =
                         boardRef.current!.getBoundingClientRect();
                       const view = viewport.getBoundingClientRect();
-                      const scroll = {
-                        x: viewport.scrollLeft,
-                        y: viewport.scrollTop,
-                      };
+                      const scroll = scrollPoint(viewport);
                       const origin = {
                         x: boardRect.left - view.left + scroll.x,
                         y: boardRect.top - view.top + scroll.y,
                       };
                       const start = { x: at.x, y: at.y };
+                      const pointer = { x: event.clientX, y: event.clientY };
                       event.currentTarget.setPointerCapture(event.pointerId);
                       setDrag({
                         name: node.name,
-                        pointer: { x: event.clientX, y: event.clientY },
-                        scroll,
+                        pointer,
+                        startPointer: pointer,
+                        startScroll: scroll,
                         origin,
                         extent: {
                           width: Math.max(
@@ -537,15 +579,21 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                           ),
                         },
                         start,
+                        cardHeight: at.height,
                         position: start,
                       });
                     }}
                     onPointerMove={(event) => {
-                      if (drag?.name === node.name)
-                        setDrag({
-                          ...drag,
-                          position: dragPosition(event, drag),
-                        });
+                      if (drag?.name !== node.name) return;
+                      const pointer = { x: event.clientX, y: event.clientY };
+                      const scroll = scrollPoint(viewportRef.current!);
+                      setDrag(
+                        (current) =>
+                          current && {
+                            ...current,
+                            ...frame(current, pointer, scroll),
+                          }
+                      );
                     }}
                     onPointerUp={(event) => finish(event, node)}
                     onPointerCancel={() => setDrag(null)}
