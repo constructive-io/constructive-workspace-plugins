@@ -35,7 +35,7 @@ export function createDemoFlows(): FlowAdapter {
   ]);
   type Snapshot = Awaited<ReturnType<FlowAdapter['save']>> & { graph: Graph };
   const versions = new Map<string, Snapshot[]>();
-  const runs = new Map<string, Run>();
+  const runs = new Map<string, { result: Run; readyAt: number }>();
   return {
     async list() {
       return demoCatalog;
@@ -70,6 +70,14 @@ export function createDemoFlows(): FlowAdapter {
     },
     async start(_flow, graph, inputs, output) {
       const id = crypto.randomUUID();
+      const pending: Run = {
+        id,
+        kind: 'compute',
+        status: 'running',
+        message: 'Demo Compute run',
+        output: null,
+        values: {},
+      };
       let run: Run;
       try {
         run = {
@@ -89,19 +97,36 @@ export function createDemoFlows(): FlowAdapter {
           values: {},
         };
       }
-      runs.set(id, run);
-      return run;
+      runs.set(id, { result: run, readyAt: Date.now() + 12_000 });
+      return pending;
     },
     async status(id) {
       const run = runs.get(id);
       if (!run) throw new Error('No execution with that ID.');
-      return run;
+      return Date.now() >= run.readyAt
+        ? run.result
+        : {
+            id,
+            status: 'running',
+            message: run.result.message,
+            output: null,
+            values: {},
+          };
     },
     async cancel(id) {
       const run = runs.get(id);
       if (!run) throw new Error('No execution with that ID.');
-      if (['queued', 'running'].includes(run.status))
-        runs.set(id, { ...run, status: 'cancelled' });
+      if (Date.now() < run.readyAt)
+        runs.set(id, {
+          readyAt: 0,
+          result: {
+            id,
+            status: 'cancelled',
+            message: 'Demo Compute run',
+            output: null,
+            values: {},
+          },
+        });
     },
   };
 }
