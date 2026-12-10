@@ -7,11 +7,13 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
+import { boxHits, copySteps, toGraphPoint } from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
 import { wrapSubnet } from '../subnets.ts';
 import graph, {
   cardWidth,
   evaluate,
+  executionSteps,
   flowPane,
   graphCommands,
   inspectedInputs,
@@ -27,6 +29,101 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('uses board coordinates for box selection, wire endpoints and drags when zoomed', () => {
+    const origin = { x: 44, y: 35 };
+    expect(toGraphPoint({ x: 244, y: 115 }, origin, 2)).toEqual({
+      x: 100,
+      y: 40,
+    });
+    const cards = new Map([
+      ['first', { x: 14, y: 14, height: 50 }],
+      ['second', { x: 180, y: 14, height: 60 }],
+    ]);
+    expect(
+      boxHits(
+        cards,
+        toGraphPoint({ x: 364, y: 165 }, origin, 2),
+        toGraphPoint({ x: 64, y: 49 }, origin, 2),
+        126
+      )
+    ).toEqual(['first']);
+    expect(
+      dragFrame(
+        {
+          startPointer: { x: 60, y: 70 },
+          startScroll: { x: 10, y: 10 },
+          extent: { width: 300, height: 300 },
+          start: { x: 20, y: 30 },
+          cardHeight: 70,
+        },
+        { x: 100, y: 74 },
+        { x: 10, y: 42 },
+        126,
+        10,
+        2
+      ).position
+    ).toEqual({ x: 40, y: 48 });
+  });
+
+  it('pastes only internal wires, then removes or restores the group as one edit', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const doc = () => flowPane(store.getState(), id).context.graph;
+    const original = doc();
+    const fragment = copySteps(original, ['Units', 'Subtotal']);
+    store.run(graphCommands.paste, { id, fragment });
+    const added = doc().edges.slice(original.edges.length);
+    expect(added).toEqual([
+      {
+        src: { node: 'Units 2', port: 'value' },
+        dst: { node: 'Subtotal 2', port: 'a' },
+      },
+    ]);
+    store.run(graphCommands.removeMany, {
+      id,
+      nodes: ['Units 2', 'Subtotal 2'],
+    });
+    expect(doc()).toEqual(original);
+    store.run('workspace.undo');
+    expect(doc().edges.slice(original.edges.length)).toEqual(added);
+    store.run('workspace.undo');
+    expect(doc()).toEqual(original);
+    store.run('workspace.redo');
+    expect(doc().edges.slice(original.edges.length)).toEqual(added);
+  });
+
+  it('auto-layout orders connected nodes and is one workspace undo step', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const doc = () => flowPane(store.getState(), id).context.graph;
+    store.run(graphCommands.move, { id, node: 'Units', x: 700, y: 800 });
+    const previous = doc();
+    store.run(graphCommands.arrange, { id });
+    const layout = stepLayout(doc());
+    const byName = new Map(
+      doc().nodes.map(({ name }, i) => [name, layout[i]!])
+    );
+    for (const { src, dst } of doc().edges) {
+      expect(
+        byName.get(dst.node)!.x - byName.get(src.node)!.x - cardWidth(doc())
+      ).toBeGreaterThanOrEqual(40);
+    }
+    store.run('workspace.undo');
+    expect(doc()).toEqual(previous);
+  });
+
+  it('shows Compute node states without confusing a local preview or nested names', () => {
+    const base = { status: 'running', message: '', output: null, values: {} };
+    const step = { id: 'step', name: 'Units', status: 'running', error: null };
+    const runs = [
+      { ...base, id: 'preview', status: 'completed' },
+      { ...base, id: 'execution', kind: 'compute' as const, steps: [step] },
+    ];
+    expect(executionSteps(runs, []).get('Units')).toEqual(step);
+    expect(executionSteps(runs, ['Group']).size).toBe(0);
+  });
   const edgeDrag = {
     startPointer: { x: 50, y: 120 },
     startScroll: { x: 0, y: 100 },

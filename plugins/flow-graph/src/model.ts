@@ -38,6 +38,12 @@ const finishedRuns = new Set([
 ]);
 export const isLiveExecution = (run: Run) =>
   run.kind === 'compute' && !finishedRuns.has(run.status);
+export function executionSteps(runs: Run[], path: string[]) {
+  const execution = !path.length
+    ? runs.find(({ kind }) => kind === 'compute')
+    : undefined;
+  return new Map(execution?.steps?.map((step) => [step.name, step]));
+}
 export type FlowContext = JsonObject & {
   graph: Graph;
   scope: string[];
@@ -60,7 +66,7 @@ export const stepCard = {
   row: 18,
   result: 20,
 };
-const columnGap = 40;
+export const columnGap = 40;
 const grid = { origin: 28, columns: 3, minRowHeight: 105, gap: 8 };
 const subnetWidth = 88;
 export const subnetCard = {

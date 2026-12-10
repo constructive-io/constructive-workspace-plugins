@@ -100,6 +100,12 @@ export function createDemoFlows(): FlowAdapter {
         message: 'Demo Compute run',
         output: null,
         values: {},
+        steps: graph.nodes.map(({ name }) => ({
+          id: name,
+          name,
+          status: 'queued',
+          error: null,
+        })),
       };
       let run: Run;
       try {
@@ -110,6 +116,12 @@ export function createDemoFlows(): FlowAdapter {
           message: 'Demo Compute run',
           ...evaluate(graph, { ...inputs }, output, [], port),
         };
+        run.steps = pending.steps?.map((step) => ({
+          ...step,
+          status: Object.hasOwn(run.values, step.name)
+            ? 'completed'
+            : 'skipped',
+        }));
       } catch (error) {
         run = {
           id,
@@ -134,6 +146,10 @@ export function createDemoFlows(): FlowAdapter {
             message: run.result.message,
             output: null,
             values: {},
+            steps: run.result.steps?.map((step) => ({
+              ...step,
+              status: 'queued',
+            })),
           };
     },
     async cancel(id) {

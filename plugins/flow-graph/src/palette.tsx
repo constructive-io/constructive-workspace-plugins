@@ -24,9 +24,13 @@ const categories: Record<string, string> = {
 
 export function NodePalette({
   definitions,
+  anchor,
+  onClose,
   onAdd,
 }: {
   definitions: NodeDefinition[];
+  anchor?: { x: number; y: number };
+  onClose?: () => void;
   onAdd: (type: string, label: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -56,21 +60,42 @@ export function NodePalette({
     group.push(item);
     matches.set(category, group);
   }
+  const add = (item: NodeDefinition) => {
+    onAdd(definitionType(item), item.label ?? item.name);
+    setOpen(false);
+    setQuery('');
+    onClose?.();
+  };
   return (
     <Popover
-      open={open}
+      open={anchor ? true : open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) setQuery('');
+        if (!next) {
+          setQuery('');
+          onClose?.();
+        }
       }}
     >
-      <PopoverTrigger
-        render={<Button size="xs" variant="outline" aria-label="Add a step" />}
-      >
-        + Add step
-      </PopoverTrigger>
+      {anchor ? (
+        <PopoverTrigger
+          aria-hidden
+          tabIndex={-1}
+          className="pointer-events-none fixed size-px opacity-0"
+          style={{ left: anchor.x, top: anchor.y }}
+        />
+      ) : (
+        <PopoverTrigger
+          render={
+            <Button size="xs" variant="outline" aria-label="Add a step" />
+          }
+        >
+          + Add step
+        </PopoverTrigger>
+      )}
       <PopoverContent
-        align="end"
+        align={anchor ? 'start' : 'end'}
+        finalFocus={anchor ? false : undefined}
         initialFocus={search}
         aria-label="Node palette"
         className={`${popoverSurfaceClass} w-64 gap-1 p-2`}
@@ -83,6 +108,12 @@ export function NodePalette({
           placeholder="Search node types…"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            const first = matches.values().next().value?.[0];
+            if (event.key !== 'Enter' || !first) return;
+            event.preventDefault();
+            add(first);
+          }}
         />
         <div className="max-h-64 space-y-2 overflow-y-auto py-1">
           {[...matches].map(([category, entries]) => (
@@ -98,11 +129,7 @@ export function NodePalette({
                     size="xs"
                     variant="ghost"
                     className="w-full justify-between gap-2"
-                    onClick={() => {
-                      onAdd(type, item.label ?? item.name);
-                      setOpen(false);
-                      setQuery('');
-                    }}
+                    onClick={() => add(item)}
                   >
                     <span className="min-w-0 truncate">
                       {item.label ?? item.name}

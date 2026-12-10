@@ -5,19 +5,56 @@ import {
   panesIn,
   type PaneProps,
 } from '@constructive-workspace/core';
-import { useCommandRun } from '@constructive-workspace/core/react';
-import { GraphCanvas } from '@constructive-workspace/plugin-flow-graph';
-import { useState } from 'react';
+import {
+  useCommandRun,
+  useWorkspace,
+} from '@constructive-workspace/core/react';
+import {
+  GraphCanvas,
+  isLiveExecution,
+} from '@constructive-workspace/plugin-flow-graph';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { scheduleAutosave } from './autosave.ts';
 import { flowCommands, type EditorContext } from './commands.ts';
 
 export default function Editor(props: PaneProps<EditorContext>) {
   const { pane, store } = props;
   const save = useCommandRun(flowCommands.save);
   const run = useCommandRun(flowCommands.run);
+  const refresh = useCommandRun(flowCommands.refresh);
   const [inputs, setInputs] = useState('{}');
   const [output, setOutput] = useState('');
   const [port, setPort] = useState('');
   const [error, setError] = useState('');
+  const autosave = useWorkspace(
+    (state) => state.transient.flows?.[pane.id] === true
+  );
+  const attempted = useRef<EditorContext['graph'] | null>(null);
+  const autosaveDraft = useEffectEvent(() => {
+    attempted.current = pane.context.graph;
+    save.run({ id: pane.id });
+  });
+  const { source, graph, savedGraph } = pane.context;
+  useEffect(() => {
+    if (!autosave) attempted.current = null;
+    if (!source || !autosave || save.pending || attempted.current === graph)
+      return;
+    return scheduleAutosave(graph, savedGraph, autosaveDraft);
+  }, [source, autosave, graph, savedGraph, save.pending]);
+  const execution = pane.context.runs.find(({ kind }) => kind === 'compute');
+  const liveId =
+    execution && isLiveExecution(execution) ? execution.id : undefined;
+  const refreshExecution = useEffectEvent((id: string) =>
+    refresh.run({ id: pane.id, run: id })
+  );
+  useEffect(() => {
+    if (!liveId || refresh.pending) return;
+    const timer = setTimeout(
+      () => refreshExecution(liveId),
+      refresh.error ? 5000 : 1500
+    );
+    return () => clearTimeout(timer);
+  }, [liveId, refresh.pending, refresh.error]);
   const open = (kind: string) => {
     const existing = panesIn(store.getState().content).find(
       (item) =>
@@ -70,6 +107,19 @@ export default function Editor(props: PaneProps<EditorContext>) {
           >
             Save draft
           </Button>
+          <label className="inline-flex items-center gap-1.5 px-1.5 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={autosave}
+              onChange={(event) =>
+                store.run(flowCommands.autosave, {
+                  id: pane.id,
+                  enabled: event.target.checked,
+                })
+              }
+            />
+            Autosave
+          </label>
           <Button
             size="xs"
             variant="ghost"
@@ -116,9 +166,12 @@ export default function Editor(props: PaneProps<EditorContext>) {
             Run on Compute
           </Button>
         </div>
-        {(error || save.error || run.error) && (
+        {(error || save.error || run.error || (liveId && refresh.error)) && (
           <p role="alert" className="text-xs text-destructive">
-            {error || save.error?.message || run.error?.message}
+            {error ||
+              save.error?.message ||
+              run.error?.message ||
+              refresh.error?.message}
           </p>
         )}
         {!error && !save.error && !run.error && (save.output || run.output) && (

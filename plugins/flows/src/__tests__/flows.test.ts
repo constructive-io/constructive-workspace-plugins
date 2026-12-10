@@ -10,12 +10,36 @@ import graph, {
   prop,
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
+import { scheduleAutosave } from '../autosave.ts';
 import flows, {
   createComputeAdapter,
   flowCommands,
   type EditorContext,
   type FlowAdapter,
 } from '../index.ts';
+
+it('debounces graph edits for one second and ignores an unchanged snapshot', () => {
+  vi.useFakeTimers();
+  try {
+    const saved = makeExample('Orders', 10, 20).graph;
+    const save = vi.fn();
+    expect(scheduleAutosave(saved, saved, save)).toBeUndefined();
+    const cancel = scheduleAutosave(
+      { ...saved, name: 'First edit' },
+      saved,
+      save
+    );
+    vi.advanceTimersByTime(800);
+    cancel?.();
+    scheduleAutosave({ ...saved, name: 'Second edit' }, saved, save);
+    vi.advanceTimersByTime(999);
+    expect(save).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(save).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('routes generated Compute documents through the Constructive service', async () => {
   const request = vi.fn(async (_name: string, document: string) =>
@@ -79,11 +103,14 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     date: '2026-01-01',
     parent: null,
   };
+  const branch = { ...version, id: 'new-draft', parent: 'older' };
   const service: FlowAdapter = {
     list: vi.fn(async () => [flow]),
     open: vi.fn(async (_flow, id) => ({ graph: doc, version: id })),
     versions: vi.fn(async () => []),
-    save: vi.fn(async () => version),
+    save: vi.fn(async (_flow, _graph, parent) =>
+      parent === 'older' ? branch : version
+    ),
     start: vi.fn(async () => run),
     status: vi.fn(async () => ({ ...run, status: 'cancelled' })),
     cancel: vi.fn(async () => {}),
@@ -136,6 +163,28 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
   expect(flowPane(store.getState(), editor).context.runs[0]?.status).toBe(
     'cancelled'
   );
+  store.run(flowCommands.autosave, { id: editor, enabled: true });
+  await store.run(flowCommands.restore, { version: 'older', id: editor });
+  expect(store.getState().transient.flows?.[editor]).toBe(true);
+  const snapshot = flowPane(store.getState(), editor).context as EditorContext;
+  expect(snapshot.savedGraph).toBe(snapshot.graph);
+  store.run(graphCommands.add, {
+    id: editor,
+    name: 'Another number',
+    type: 'data:number',
+  });
+  const edited = flowPane(store.getState(), editor).context as EditorContext;
+  expect(edited.graph).not.toBe(edited.savedGraph);
+  await store.run(flowCommands.save, { id: editor });
+  expect(service.save).toHaveBeenLastCalledWith(
+    flow,
+    edited.graph,
+    'older',
+    expect.any(AbortSignal)
+  );
+  const saved = flowPane(store.getState(), editor).context as EditorContext;
+  expect(saved.version).toBe(branch.id);
+  expect(saved.savedGraph).toBe(edited.graph);
 });
 
 it('starts an execution with the chosen step’s output port', async () => {

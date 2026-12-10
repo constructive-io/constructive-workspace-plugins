@@ -33,6 +33,7 @@ export type EditorContext = FlowContext & {
   source: FlowSummary | null;
   version: string | null;
   versions: Version[];
+  savedGraph?: FlowContext['graph'];
 };
 
 const adapter = (store: WorkspaceStore) =>
@@ -87,6 +88,7 @@ const open = defineCommand({
       ...snapshot,
       source: item,
       versions,
+      savedGraph: snapshot.graph,
       scope: [],
       runs: [],
     };
@@ -113,14 +115,25 @@ const save = defineCommand({
     signal.throwIfAborted();
     store.update(
       (state) =>
-        updatePane<EditorContext>(state, target.id, (pane) => ({
-          ...pane,
-          context: {
-            ...pane.context,
-            version: saved.id,
-            versions: [saved, ...pane.context.versions],
-          },
-        })),
+        updatePane<EditorContext>(state, target.id, (pane) => {
+          const current = pane.context;
+          const sameBase =
+            current.version === target.context.version &&
+            current.savedGraph === target.context.savedGraph;
+          return {
+            ...pane,
+            context: {
+              ...current,
+              ...(sameBase
+                ? { version: saved.id, savedGraph: target.context.graph }
+                : {}),
+              versions: [
+                saved,
+                ...current.versions.filter(({ id }) => id !== saved.id),
+              ],
+            },
+          };
+        }),
       { history: false }
     );
     return `Saved ${target.context.graph.name}.`;
@@ -136,11 +149,34 @@ const restore = defineCommand({
     store.update((state) =>
       updatePane<EditorContext>(state, target.id, (pane) => ({
         ...pane,
-        context: { ...pane.context, ...snapshot, scope: [] },
+        context: {
+          ...pane.context,
+          ...snapshot,
+          savedGraph: snapshot.graph,
+          scope: [],
+        },
       }))
     );
     if (findPane(store.getState(), target.id))
       store.run('workspace.select', { id: target.id, items: [] });
+  },
+});
+const autosave = defineCommand({
+  title: 'Toggle Compute draft autosave',
+  args: { id: flowId, enabled: arg.boolean() },
+  history: false,
+  run(store, { id, enabled }) {
+    const target = editor(store, id);
+    store.update(
+      (state) => ({
+        ...state,
+        transient: {
+          ...state.transient,
+          flows: { ...state.transient.flows, [target.id]: enabled },
+        },
+      }),
+      { history: false }
+    );
   },
 });
 const run = defineCommand({
@@ -223,6 +259,7 @@ export const flowCommands = {
   open,
   save,
   restore,
+  autosave,
   run,
   refresh,
   cancel,

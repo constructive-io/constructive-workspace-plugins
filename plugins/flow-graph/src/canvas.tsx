@@ -1,15 +1,31 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
-import type { PaneProps } from '@constructive-workspace/core';
+import type { PaneProps, WorkspaceStore } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
 
 import { graphCommands, isFlow } from './commands.ts';
 import { nodeDefinition } from './definitions.ts';
+import {
+  boxHits,
+  copySteps,
+  toGraphPoint,
+  type GraphFragment,
+  type Point,
+} from './editing.ts';
 import { NodePalette } from './palette.tsx';
 import {
   cardWidth,
+  executionSteps,
   inputName,
   nodeLabel,
   outputName,
@@ -38,7 +54,8 @@ const bend = (from: Point, to: Point) => {
   const tangent = Math.max(0, (to.x - from.x) * 0.45);
   return `M ${from.x} ${from.y} C ${from.x + tangent} ${from.y}, ${to.x - tangent} ${to.y}, ${to.x} ${to.y}`;
 };
-type Point = { x: number; y: number };
+const origin = { x: 0, y: 0 };
+const clipboards = new WeakMap<WorkspaceStore, GraphFragment>();
 const scrollPoint = (viewport: HTMLDivElement): Point => ({
   x: viewport.scrollLeft,
   y: viewport.scrollTop,
@@ -76,20 +93,19 @@ export function dragFrame(
   pointer: Point,
   scroll: Point,
   width: number,
-  padding: number
+  padding: number,
+  zoom = 1
 ) {
   const position = {
     x: Math.max(
       0,
       drag.start.x +
-        (pointer.x - drag.startPointer.x) +
-        (scroll.x - drag.startScroll.x)
+        (pointer.x - drag.startPointer.x + scroll.x - drag.startScroll.x) / zoom
     ),
     y: Math.max(
       0,
       drag.start.y +
-        (pointer.y - drag.startPointer.y) +
-        (scroll.y - drag.startScroll.y)
+        (pointer.y - drag.startPointer.y + scroll.y - drag.startScroll.y) / zoom
     ),
   };
   const needed = canvasSize(
@@ -130,6 +146,20 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const suppressClick = useRef(false);
   const [pinnedBoard, setPinnedBoard] = useState<Point | null>(null);
   const [drag, setDrag] = useState<CardDrag | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<Point>(origin);
+  const [fitted, setFitted] = useState(false);
+  const [quick, setQuick] = useState<{ screen: Point; at: Point } | null>(null);
+  const [box, setBox] = useState<{ from: Point; to: Point } | null>(null);
+  const cursor = useRef<Point | null>(null);
+  const leaveCanvas = useRef(false);
+  const zoomAnchor = useRef<{ screen: Point; at: Point } | null>(null);
+  const space = useRef(false);
+  const background = useRef<
+    | { mode: 'pan'; start: Point; pan: Point }
+    | { mode: 'box'; start: Point; from: Point; extend: boolean }
+    | null
+  >(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLDivElement>(null);
@@ -142,7 +172,52 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   useLayoutEffect(() => {
     setPinnedBoard(null);
     setDrag(null);
+    setZoom(1);
+    setPan(origin);
+    setFitted(false);
+    setQuick(null);
+    setBox(null);
+    background.current = null;
+    zoomAnchor.current = null;
+    cursor.current = null;
+    leaveCanvas.current = false;
+    viewportRef.current?.scrollTo(0, 0);
   }, [process]);
+  const graphPoint = (client: Point) => {
+    const rect = boardRef.current!.getBoundingClientRect();
+    return toGraphPoint(client, { x: rect.left, y: rect.top }, zoom);
+  };
+  const zoomAt = (value: number, screen: Point) => {
+    const next = Math.max(0.2, Math.min(2.5, value));
+    if (next === zoom || drag || background.current || gesture.current) return;
+    zoomAnchor.current = { screen, at: graphPoint(screen) };
+    setPinnedBoard(null);
+    setZoom(next);
+  };
+  useLayoutEffect(() => {
+    const anchor = zoomAnchor.current;
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!anchor || !rect) return;
+    zoomAnchor.current = null;
+    const dx = anchor.screen.x - rect.left - anchor.at.x * zoom;
+    const dy = anchor.screen.y - rect.top - anchor.at.y * zoom;
+    setPan((value) => ({ x: value.x + dx, y: value.y + dy }));
+  }, [zoom]);
+  const wheelZoom = useEffectEvent((event: WheelEvent) => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    zoomAt(zoom * Math.exp(-event.deltaY * 0.008), {
+      x: event.clientX,
+      y: event.clientY,
+    });
+  });
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const handle = (event: WheelEvent) => wheelZoom(event);
+    viewport.addEventListener('wheel', handle, { passive: false });
+    return () => viewport.removeEventListener('wheel', handle);
+  }, [flowId]);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const selected = selectedRef.current;
@@ -168,6 +243,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   if (!flow || !scope) return null;
   const { id, context } = flow;
   const { graph, scope: path } = context;
+  const runSteps = executionSteps(context.runs, path);
   const layout = stepLayout(scope);
   const width = cardWidth(scope);
   const steps = new Map(
@@ -207,10 +283,32 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       ? wireFrom.port
       : null;
   const wireStart = source && anchor(source, true);
-  const centered = scope.compact && scope.nodes.length > 0;
+  const centered = (scope.compact || fitted) && scope.nodes.length > 0;
   const padding = scope.compact ? subnetCard.inset : canvasPadding;
   const boardOrigin = drag?.origin ?? (centered ? pinnedBoard : null);
   const board = drag?.extent ?? canvasSize(steps.values(), width, padding);
+  const fit = () => {
+    const viewport = viewportRef.current!;
+    const { width: w, height: h } = canvasSize(steps.values(), width, padding);
+    zoomAnchor.current = null;
+    viewport.scrollTo(0, 0);
+    setPan(origin);
+    setPinnedBoard(null);
+    setFitted(true);
+    setZoom(
+      Math.min(
+        1,
+        Math.max(1, viewport.clientWidth - 16) / w,
+        Math.max(1, viewport.clientHeight - 16) / h
+      )
+    );
+  };
+  const arrange = () => {
+    store.run(graphCommands.arrange, { id });
+    setPinnedBoard(null);
+    setPan(origin);
+    viewportRef.current?.scrollTo(0, 0);
+  };
   const act = (run: () => unknown) => {
     try {
       run();
@@ -228,6 +326,174 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           : [...selection, name]
         : [name],
     });
+  const selectedNames = selection.filter((name) => steps.has(name));
+  const removeSelection = () => {
+    store.run(graphCommands.removeMany, { id, nodes: selectedNames });
+    store.run('workspace.select', { id, items: [] });
+  };
+  const paste = (fragment: GraphFragment) => {
+    store.run(graphCommands.paste, { id, fragment });
+    const name = store.getState().selection[id]?.[0];
+    if (name) reveal.current = { id, name };
+  };
+  const insert = (type: string, label: string, at?: Point) => {
+    const name = nextName(label);
+    act(() => {
+      store.run(graphCommands.add, { id, name, type, ...at });
+      reveal.current = { id, name };
+      select(name);
+    });
+  };
+  const quickInsert = () => {
+    const view = viewportRef.current!.getBoundingClientRect();
+    const screen =
+      cursor.current &&
+      cursor.current.x >= view.left &&
+      cursor.current.x < view.right &&
+      cursor.current.y >= view.top &&
+      cursor.current.y < view.bottom
+        ? cursor.current
+        : { x: view.left + view.width / 2, y: view.top + view.height / 2 };
+    setQuick({ screen, at: graphPoint(screen) });
+  };
+  const keyboard = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      (event.target as HTMLElement).closest(
+        'input, textarea, select, [contenteditable]'
+      )
+    )
+      return;
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    let action: (() => unknown) | undefined;
+    if (mod && key === 'z')
+      action = () =>
+        store.run(event.shiftKey ? 'workspace.redo' : 'workspace.undo');
+    else if (mod && key === 'y') action = () => store.run('workspace.redo');
+    else if (mod && key === 'a')
+      action = () =>
+        store.run('workspace.select', { id, items: [...steps.keys()] });
+    else if (mod && key === 'c' && selectedNames.length)
+      action = () => {
+        clipboards.set(store, copySteps(scope, selectedNames));
+      };
+    else if (mod && key === 'v' && clipboards.has(store))
+      action = () => paste(clipboards.get(store)!);
+    else if (mod && key === 'd' && selectedNames.length)
+      action = () => paste(copySteps(scope, selectedNames));
+    else if ((key === 'delete' || key === 'backspace') && selectedNames.length)
+      action = removeSelection;
+    else if (
+      key === 'tab' &&
+      !event.shiftKey &&
+      !mod &&
+      event.target === event.currentTarget
+    ) {
+      if (leaveCanvas.current) leaveCanvas.current = false;
+      else action = quickInsert;
+    } else if (key === ' ' && event.target === event.currentTarget)
+      action = () => {
+        space.current = true;
+      };
+    else if (key === 'f' && !mod) action = fit;
+    else if (!mod && ['+', '=', '-'].includes(key))
+      action = () => {
+        const rect = viewportRef.current!.getBoundingClientRect();
+        zoomAt(zoom * (key === '-' ? 1 / 1.2 : 1.2), {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        });
+      };
+    else if (key === 'l' && !mod) action = arrange;
+    else if (key === 'escape')
+      action = () => {
+        cancelWire();
+        store.run('workspace.select', { id, items: [] });
+      };
+    else if (key === 'u' && path.length && !mod)
+      action = () =>
+        store.run(graphCommands.scope, { id, depth: path.length - 1 });
+    else if (
+      key === 'enter' &&
+      active?.nodes &&
+      event.target === event.currentTarget
+    )
+      action = () => store.run(graphCommands.scope, { id, group: active.name });
+    if (!action) return;
+    event.preventDefault();
+    event.stopPropagation();
+    act(action);
+  };
+  const onBackgroundDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || drag || gesture.current) return;
+    const screen = { x: event.clientX, y: event.clientY };
+    const panning =
+      event.button === 1 ||
+      (event.button === 0 &&
+        (space.current ||
+          event.altKey ||
+          (event.pointerType === 'touch' &&
+            !(event.target as HTMLElement).closest('[data-graph-card]'))));
+    if (
+      !panning &&
+      (event.button !== 0 ||
+        (event.target as HTMLElement).closest('[data-graph-card]'))
+    )
+      return;
+    background.current = panning
+      ? { mode: 'pan', start: screen, pan }
+      : {
+          mode: 'box',
+          start: screen,
+          from: graphPoint(screen),
+          extend: event.shiftKey,
+        };
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const onBackgroundMove = (event: PointerEvent<HTMLDivElement>) => {
+    const screen = { x: event.clientX, y: event.clientY };
+    cursor.current = screen;
+    const current = background.current;
+    if (!current) return;
+    if (current.mode === 'pan') {
+      setPan({
+        x: current.pan.x + screen.x - current.start.x,
+        y: current.pan.y + screen.y - current.start.y,
+      });
+    } else if (
+      Math.hypot(screen.x - current.start.x, screen.y - current.start.y) > 3
+    ) {
+      const view = event.currentTarget.getBoundingClientRect();
+      setBox({
+        from: current.start,
+        to: {
+          x: Math.max(view.left, Math.min(screen.x, view.right)),
+          y: Math.max(view.top, Math.min(screen.y, view.bottom)),
+        },
+      });
+    }
+  };
+  const onBackgroundUp = (event: PointerEvent<HTMLDivElement>) => {
+    const current = background.current;
+    background.current = null;
+    setBox(null);
+    if (current?.mode !== 'box') return;
+    const screen = { x: event.clientX, y: event.clientY };
+    const items =
+      Math.hypot(screen.x - current.start.x, screen.y - current.start.y) > 3
+        ? boxHits(steps, current.from, graphPoint(screen), width)
+        : [];
+    act(() =>
+      store.run('workspace.select', {
+        id,
+        items: current.extend
+          ? [...new Set([...selectedNames, ...items])]
+          : items,
+      })
+    );
+  };
   const nextName = (label: string) => {
     let name = label;
     for (let count = 2; scope.nodes.some((node) => node.name === name); count++)
@@ -235,7 +501,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     return name;
   };
   const frame = (drag: CardDrag, pointer: Point, scroll: Point) =>
-    dragFrame(drag, pointer, scroll, width, padding);
+    dragFrame(drag, pointer, scroll, width, padding, zoom);
   const finish = (event: PointerEvent, node: Step) => {
     if (drag?.name !== node.name) return;
     const { position } = frame(
@@ -246,7 +512,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     if (
       Math.abs(position.x - drag.start.x) +
         Math.abs(position.y - drag.start.y) >
-      3
+      3 / zoom
     )
       act(() => {
         store.run(graphCommands.move, {
@@ -291,7 +557,13 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         aria-pressed={selected}
         title={`${port.name} · ${port.type}`}
         onPointerDown={(event) => {
-          if (event.button !== 0 || !event.isPrimary) return;
+          if (
+            event.button !== 0 ||
+            !event.isPrimary ||
+            space.current ||
+            event.altKey
+          )
+            return;
           suppressClick.current = false;
           gesture.current = {
             x: event.clientX,
@@ -316,11 +588,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             return;
           start.dragged = true;
           setWireFrom({ port: output, process });
-          const bounds = board.getBoundingClientRect();
-          setWireEnd({
-            x: event.clientX - bounds.left,
-            y: event.clientY - bounds.top,
-          });
+          setWireEnd(graphPoint({ x: event.clientX, y: event.clientY }));
         }}
         onPointerUp={(event) => {
           if (!gesture.current?.dragged) {
@@ -378,17 +646,28 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           </Badge>
         </div>
         <div className="flex max-w-full flex-wrap items-center gap-1.5">
-          <NodePalette
-            definitions={graph.definitions ?? []}
-            onAdd={(type, label) => {
-              const name = nextName(label);
-              act(() => {
-                store.run(graphCommands.add, { id, name, type });
-                reveal.current = { id, name };
-                select(name);
-              });
-            }}
-          />
+          <NodePalette definitions={graph.definitions ?? []} onAdd={insert} />
+          {quick && (
+            <NodePalette
+              definitions={graph.definitions ?? []}
+              anchor={quick.screen}
+              onClose={() => {
+                setQuick(null);
+                leaveCanvas.current = true;
+                viewportRef.current?.focus({ preventScroll: true });
+              }}
+              onAdd={(type, label) => insert(type, label, quick.at)}
+            />
+          )}
+          <Button
+            size="xs"
+            variant="ghost"
+            aria-label="Fit graph to view"
+            title="Fit to view (F) · Ctrl/⌘ + scroll to zoom"
+            onClick={fit}
+          >
+            Fit{zoom !== 1 ? ` ${Math.round(zoom * 100)}%` : ''}
+          </Button>
           <Button
             size="xs"
             variant="secondary"
@@ -443,8 +722,26 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       )}
       <div
         ref={viewportRef}
-        className={`min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] ${centered ? 'flex flex-col' : ''} ${scope.compact ? '' : '[scrollbar-gutter:stable] [scrollbar-width:thin]'}`}
+        tabIndex={0}
+        role="region"
+        aria-label="Graph canvas"
+        title="Drag to box-select · Space or middle-button drag to pan · Tab to add a step"
+        className={`min-h-0 flex-1 touch-none overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ring ${centered ? 'flex flex-col' : ''} ${scope.compact ? '' : '[scrollbar-gutter:stable] [scrollbar-width:thin]'}`}
         style={drag ? { overflowAnchor: 'none' } : undefined}
+        onKeyDown={keyboard}
+        onKeyUp={(event) => {
+          if (event.key === ' ') space.current = false;
+        }}
+        onBlur={() => {
+          space.current = false;
+        }}
+        onPointerDown={onBackgroundDown}
+        onPointerMove={onBackgroundMove}
+        onPointerUp={onBackgroundUp}
+        onPointerCancel={() => {
+          background.current = null;
+          setBox(null);
+        }}
         onScroll={(event) => {
           if (!drag) return;
           const scroll = scrollPoint(event.currentTarget);
@@ -458,237 +755,275 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         }}
       >
         <div
-          ref={boardRef}
           className={`relative mx-auto ${centered ? 'my-auto shrink-0' : 'min-h-full'}`}
-          style={
-            boardOrigin
-              ? {
-                  ...board,
-                  marginLeft: boardOrigin.x,
-                  marginTop: boardOrigin.y,
-                  marginBottom: 0,
-                  overflow: drag ? 'clip' : undefined,
-                }
-              : board
-          }
+          style={{
+            width: board.width * zoom,
+            height: board.height * zoom,
+            left: pan.x,
+            top: pan.y,
+            overflow: 'clip',
+            overflowClipMargin: '10px',
+            ...(boardOrigin && {
+              marginLeft: boardOrigin.x,
+              marginTop: boardOrigin.y,
+              marginBottom: 0,
+            }),
+          }}
         >
-          <svg
-            aria-hidden="true"
-            width={board.width}
-            height={board.height}
-            className="pointer-events-none absolute inset-0 text-muted-foreground"
+          <div
+            ref={boardRef}
+            className="absolute inset-0 origin-top-left"
+            style={{ ...board, transform: `scale(${zoom})` }}
           >
-            {scope.edges.map(({ src, dst }, index) => {
-              const a = anchor(src, true);
-              const b = anchor(dst, false);
-              if (!a || !b) return null;
-              return (
+            <svg
+              aria-hidden="true"
+              width={board.width}
+              height={board.height}
+              className="pointer-events-none absolute inset-0 text-muted-foreground"
+            >
+              {scope.edges.map(({ src, dst }, index) => {
+                const a = anchor(src, true);
+                const b = anchor(dst, false);
+                if (!a || !b) return null;
+                return (
+                  <path
+                    key={index}
+                    d={bend(a, b)}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                );
+              })}
+              {wireStart && wireEnd && (
                 <path
-                  key={index}
-                  d={bend(a, b)}
+                  d={bend(wireStart, wireEnd)}
+                  className="text-info-foreground"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.5"
+                  strokeWidth="2"
+                  strokeDasharray="4 3"
                 />
+              )}
+            </svg>
+            {scope.nodes.length === 0 && (
+              <div className="absolute left-7 top-7 text-sm text-muted-foreground">
+                Add a step to begin this graph.
+              </div>
+            )}
+            {scope.nodes.map((node) => {
+              const at = steps.get(node.name)!;
+              const selected = selection.includes(node.name);
+              const { ports, result } = at;
+              const execution = runSteps.get(node.name);
+              const boundary =
+                inputName(node) !== undefined || outputName(node) !== undefined;
+              const title =
+                node.meta?.promotion === true
+                  ? `In · ${inputName(node)}`
+                  : node.name;
+              const boundaryName = boundary
+                ? title.replace(/^(In|Out) · /, '')
+                : title;
+              return (
+                <div
+                  key={node.name}
+                  data-graph-card=""
+                  ref={active?.name === node.name ? selectedRef : undefined}
+                  className={`absolute rounded-lg bg-card shadow-sm ring-1 ${selected ? 'z-1 ring-info-foreground' : 'ring-border'}`}
+                  style={{ left: at.x, top: at.y, width }}
+                >
+                  <div
+                    className="relative flex items-center rounded-t-lg border-b border-dashed border-border bg-muted"
+                    style={{ height: header }}
+                  >
+                    <Button
+                      type="button"
+                      aria-pressed={selected}
+                      aria-label={`Select ${node.name}`}
+                      aria-description={
+                        execution ? `Compute: ${execution.status}` : undefined
+                      }
+                      variant="ghost"
+                      className={`h-full w-full min-w-0 flex-1 cursor-grab touch-none select-none rounded-t-lg rounded-b-none px-1.5 text-left active:cursor-grabbing ${boundary || scope.compact || node.type.startsWith('asset:') ? 'flex-col items-start justify-center gap-0' : 'justify-between gap-0.5'}`}
+                      onClick={(event) => {
+                        if (event.detail)
+                          viewportRef.current?.focus({ preventScroll: true });
+                        select(node.name, event.shiftKey);
+                      }}
+                      onDoubleClick={() =>
+                        node.nodes &&
+                        act(() => {
+                          cancelWire();
+                          store.run(graphCommands.scope, {
+                            id,
+                            group: node.name,
+                          });
+                        })
+                      }
+                      onPointerDown={(event) => {
+                        if (event.button !== 0 || space.current || event.altKey)
+                          return;
+                        const viewport = viewportRef.current!;
+                        const boardRect =
+                          boardRef.current!.getBoundingClientRect();
+                        const view = viewport.getBoundingClientRect();
+                        const scroll = scrollPoint(viewport);
+                        const origin = {
+                          x: boardRect.left - view.left + scroll.x - pan.x,
+                          y: boardRect.top - view.top + scroll.y - pan.y,
+                        };
+                        const start = { x: at.x, y: at.y };
+                        const pointer = { x: event.clientX, y: event.clientY };
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        setDrag({
+                          name: node.name,
+                          pointer,
+                          startPointer: pointer,
+                          startScroll: scroll,
+                          origin,
+                          extent: {
+                            width: Math.max(
+                              board.width,
+                              (viewport.clientWidth - origin.x) / zoom
+                            ),
+                            height: Math.max(
+                              board.height,
+                              (viewport.clientHeight - origin.y) / zoom
+                            ),
+                          },
+                          start,
+                          cardHeight: at.height,
+                          position: start,
+                        });
+                      }}
+                      onPointerMove={(event) => {
+                        if (drag?.name !== node.name) return;
+                        const pointer = { x: event.clientX, y: event.clientY };
+                        const scroll = scrollPoint(viewportRef.current!);
+                        setDrag(
+                          (current) =>
+                            current && {
+                              ...current,
+                              ...frame(current, pointer, scroll),
+                            }
+                        );
+                      }}
+                      onPointerUp={(event) => finish(event, node)}
+                      onPointerCancel={() => setDrag(null)}
+                    >
+                      <span
+                        className="max-w-full truncate text-xs leading-none font-semibold"
+                        title={node.name}
+                      >
+                        {boundaryName}
+                      </span>
+                      {execution && (
+                        <span
+                          aria-hidden="true"
+                          title={
+                            execution.error || `Compute: ${execution.status}`
+                          }
+                          className={`absolute top-0.5 right-0.5 size-1.5 rounded-full ${execution.error || execution.status === 'failed' ? 'bg-destructive' : execution.status === 'completed' ? 'bg-success-foreground' : execution.status === 'running' ? 'bg-info-foreground' : execution.status === 'queued' ? 'bg-warning-foreground' : 'bg-muted-foreground'}`}
+                        />
+                      )}
+                      {boundary ? (
+                        <span className="text-2xs leading-none font-normal text-muted-foreground">
+                          {inputName(node) !== undefined ? 'In' : 'Out'}
+                        </span>
+                      ) : (
+                        <span
+                          className={`shrink-0 truncate text-2xs leading-none font-normal text-muted-foreground ${scope.compact || node.type.startsWith('asset:') ? 'max-w-full' : 'max-w-[48%]'}`}
+                          title={node.type}
+                        >
+                          {node.nodes ||
+                          nodeDefinition(node.type, graph.definitions)?.graph
+                            ? 'Subnet'
+                            : nodeLabel(scope, node.type)}
+                        </span>
+                      )}
+                    </Button>
+                    {ports.outputs[0] && outputHandle(node, ports.outputs[0])}
+                  </div>
+                  {Array.from({ length: portRows(ports) }, (_, index) => {
+                    const input = ports.inputs[index];
+                    const output = ports.outputs[index + 1];
+                    return (
+                      <div
+                        key={index}
+                        className="relative flex items-center justify-between gap-1 px-2 text-2xs text-muted-foreground"
+                        style={{ height: row }}
+                      >
+                        {input && (
+                          <>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="xs"
+                              className="absolute top-1/2 left-0 z-10 size-5 -translate-1/2 rounded-full p-0 hover:bg-transparent"
+                              aria-label={`Input ${node.name}.${input.name} (${input.type})`}
+                              title={`${input.name} · ${input.type}`}
+                              data-flow-input={input.name}
+                              data-flow-node={node.name}
+                              onClick={() =>
+                                source
+                                  ? connect(source, {
+                                      node: node.name,
+                                      port: input.name,
+                                    })
+                                  : select(node.name)
+                              }
+                            >
+                              <span
+                                className={`size-2.5 rounded-full ring-2 ring-card ${portColors[input.type]} ${source && source.node !== node.name ? 'outline-1 outline-offset-2 outline-ring/50' : ''}`}
+                              />
+                            </Button>
+                            <span className="truncate" title={input.name}>
+                              {input.name}
+                            </span>
+                          </>
+                        )}
+                        {output && (
+                          <>
+                            <span
+                              className="ml-auto truncate"
+                              title={output.name}
+                            >
+                              {output.name}
+                            </span>
+                            {outputHandle(node, output)}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {result !== undefined && (
+                    <div
+                      className="flex items-center rounded-b-lg bg-info/10 px-2 font-mono text-2xs text-info-foreground"
+                      style={{ height: resultHeight }}
+                    >
+                      <span className="truncate" title={JSON.stringify(result)}>
+                        {JSON.stringify(result)}
+                      </span>
+                    </div>
+                  )}
+                </div>
               );
             })}
-            {wireStart && wireEnd && (
-              <path
-                d={bend(wireStart, wireEnd)}
-                className="text-info-foreground"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeDasharray="4 3"
-              />
-            )}
-          </svg>
-          {scope.nodes.length === 0 && (
-            <div className="absolute left-7 top-7 text-sm text-muted-foreground">
-              Add a step to begin this graph.
-            </div>
-          )}
-          {scope.nodes.map((node) => {
-            const at = steps.get(node.name)!;
-            const selected = selection.includes(node.name);
-            const { ports, result } = at;
-            const boundary =
-              inputName(node) !== undefined || outputName(node) !== undefined;
-            const title =
-              node.meta?.promotion === true
-                ? `In · ${inputName(node)}`
-                : node.name;
-            const boundaryName = boundary
-              ? title.replace(/^(In|Out) · /, '')
-              : title;
-            return (
-              <div
-                key={node.name}
-                ref={active?.name === node.name ? selectedRef : undefined}
-                className={`absolute rounded-lg bg-card shadow-sm ring-1 ${selected ? 'z-1 ring-info-foreground' : 'ring-border'}`}
-                style={{ left: at.x, top: at.y, width }}
-              >
-                <div
-                  className="relative flex items-center rounded-t-lg border-b border-dashed border-border bg-muted"
-                  style={{ height: header }}
-                >
-                  <Button
-                    type="button"
-                    aria-pressed={selected}
-                    aria-label={`Select ${node.name}`}
-                    variant="ghost"
-                    className={`h-full w-full min-w-0 flex-1 cursor-grab touch-none select-none rounded-t-lg rounded-b-none px-1.5 text-left active:cursor-grabbing ${boundary || scope.compact || node.type.startsWith('asset:') ? 'flex-col items-start justify-center gap-0' : 'justify-between gap-0.5'}`}
-                    onClick={(event) => select(node.name, event.shiftKey)}
-                    onDoubleClick={() =>
-                      node.nodes &&
-                      act(() => {
-                        cancelWire();
-                        store.run(graphCommands.scope, {
-                          id,
-                          group: node.name,
-                        });
-                      })
-                    }
-                    onPointerDown={(event) => {
-                      if (event.button !== 0) return;
-                      const viewport = viewportRef.current!;
-                      const boardRect =
-                        boardRef.current!.getBoundingClientRect();
-                      const view = viewport.getBoundingClientRect();
-                      const scroll = scrollPoint(viewport);
-                      const origin = {
-                        x: boardRect.left - view.left + scroll.x,
-                        y: boardRect.top - view.top + scroll.y,
-                      };
-                      const start = { x: at.x, y: at.y };
-                      const pointer = { x: event.clientX, y: event.clientY };
-                      event.currentTarget.setPointerCapture(event.pointerId);
-                      setDrag({
-                        name: node.name,
-                        pointer,
-                        startPointer: pointer,
-                        startScroll: scroll,
-                        origin,
-                        extent: {
-                          width: Math.max(
-                            boardRect.width,
-                            viewport.clientWidth - origin.x
-                          ),
-                          height: Math.max(
-                            boardRect.height,
-                            viewport.clientHeight - origin.y
-                          ),
-                        },
-                        start,
-                        cardHeight: at.height,
-                        position: start,
-                      });
-                    }}
-                    onPointerMove={(event) => {
-                      if (drag?.name !== node.name) return;
-                      const pointer = { x: event.clientX, y: event.clientY };
-                      const scroll = scrollPoint(viewportRef.current!);
-                      setDrag(
-                        (current) =>
-                          current && {
-                            ...current,
-                            ...frame(current, pointer, scroll),
-                          }
-                      );
-                    }}
-                    onPointerUp={(event) => finish(event, node)}
-                    onPointerCancel={() => setDrag(null)}
-                  >
-                    <span
-                      className="max-w-full truncate text-xs leading-none font-semibold"
-                      title={node.name}
-                    >
-                      {boundaryName}
-                    </span>
-                    {boundary ? (
-                      <span className="text-2xs leading-none font-normal text-muted-foreground">
-                        {inputName(node) !== undefined ? 'In' : 'Out'}
-                      </span>
-                    ) : (
-                      <span
-                        className={`shrink-0 truncate text-2xs leading-none font-normal text-muted-foreground ${scope.compact || node.type.startsWith('asset:') ? 'max-w-full' : 'max-w-[48%]'}`}
-                        title={node.type}
-                      >
-                        {node.nodes ||
-                        nodeDefinition(node.type, graph.definitions)?.graph
-                          ? 'Subnet'
-                          : nodeLabel(scope, node.type)}
-                      </span>
-                    )}
-                  </Button>
-                  {ports.outputs[0] && outputHandle(node, ports.outputs[0])}
-                </div>
-                {Array.from({ length: portRows(ports) }, (_, index) => {
-                  const input = ports.inputs[index];
-                  const output = ports.outputs[index + 1];
-                  return (
-                    <div
-                      key={index}
-                      className="relative flex items-center justify-between gap-1 px-2 text-2xs text-muted-foreground"
-                      style={{ height: row }}
-                    >
-                      {input && (
-                        <>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            className="absolute top-1/2 left-0 z-10 size-5 -translate-1/2 rounded-full p-0 hover:bg-transparent"
-                            aria-label={`Input ${node.name}.${input.name} (${input.type})`}
-                            title={`${input.name} · ${input.type}`}
-                            data-flow-input={input.name}
-                            data-flow-node={node.name}
-                            onClick={() =>
-                              source
-                                ? connect(source, {
-                                    node: node.name,
-                                    port: input.name,
-                                  })
-                                : select(node.name)
-                            }
-                          >
-                            <span
-                              className={`size-2.5 rounded-full ring-2 ring-card ${portColors[input.type]} ${source && source.node !== node.name ? 'outline-1 outline-offset-2 outline-ring/50' : ''}`}
-                            />
-                          </Button>
-                          <span className="truncate" title={input.name}>
-                            {input.name}
-                          </span>
-                        </>
-                      )}
-                      {output && (
-                        <>
-                          <span
-                            className="ml-auto truncate"
-                            title={output.name}
-                          >
-                            {output.name}
-                          </span>
-                          {outputHandle(node, output)}
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-                {result !== undefined && (
-                  <div
-                    className="flex items-center rounded-b-lg bg-info/10 px-2 font-mono text-2xs text-info-foreground"
-                    style={{ height: resultHeight }}
-                  >
-                    <span className="truncate" title={JSON.stringify(result)}>
-                      {JSON.stringify(result)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          </div>
         </div>
+        {box && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed z-20 border border-info-foreground bg-info/30"
+            style={{
+              left: Math.min(box.from.x, box.to.x),
+              top: Math.min(box.from.y, box.to.y),
+              width: Math.abs(box.to.x - box.from.x),
+              height: Math.abs(box.to.y - box.from.y),
+            }}
+          />
+        )}
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-1.5 border-t border-border px-3 py-1">
         {naming && (
@@ -814,11 +1149,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
               size="xs"
               variant="ghost"
               className="ml-auto text-muted-foreground"
-              onClick={() =>
-                act(() =>
-                  store.run(graphCommands.remove, { id, node: active.name })
-                )
-              }
+              onClick={() => act(() => removeSelection())}
             >
               Remove
             </Button>
@@ -833,6 +1164,16 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           <span className="text-xs text-muted-foreground">
             Select a step to inspect its parameters.
           </span>
+        )}
+        {scope.nodes.length > 1 && (
+          <Button
+            size="xs"
+            variant="ghost"
+            title="Auto-layout from inputs to outputs (L)"
+            onClick={() => act(arrange)}
+          >
+            Auto-layout
+          </Button>
         )}
       </div>
     </section>
