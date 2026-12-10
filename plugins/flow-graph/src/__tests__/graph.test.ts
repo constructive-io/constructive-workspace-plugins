@@ -1,0 +1,95 @@
+import {
+  createWorkspaceStore,
+  leaderOf,
+  runLine,
+} from '@constructive-workspace/core';
+import { describe, expect, it } from 'vitest';
+
+import graph, {
+  evaluate,
+  flowPane,
+  graphCommands,
+  makeExample,
+  scopeOf,
+} from '../index.ts';
+
+describe('flow graph processes', () => {
+  it('targets the right process when a pinned follower is focused and an active process differs', async () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const first = store.getState().active!;
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const second = store.getState().active!;
+    store.run('workspace.open', { kind: 'graph.canvas', follow: first });
+    expect(leaderOf(store.getState(), store.getState().focus!)?.id).toBe(first);
+    expect(store.getState().active).toBe(second);
+    await runLine(store, 'graph.set Units value 44');
+    expect(
+      evaluate(flowPane(store.getState(), first).context.graph).output
+    ).toBe(52);
+    expect(
+      evaluate(flowPane(store.getState(), second).context.graph).output
+    ).toBe(32);
+    store.undo();
+    expect(
+      evaluate(flowPane(store.getState(), first).context.graph).output
+    ).toBe(32);
+  });
+
+  it('promotes an inner parameter and runs with its group override', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.add, { id, name: 'Pricing', type: 'graph:subnet' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.add, {
+      id,
+      name: 'Line total',
+      type: 'data:number',
+    });
+    store.run(graphCommands.promote, {
+      id,
+      node: 'Line total',
+      parameter: 'value',
+      name: 'total',
+    });
+    store.run(graphCommands.scope, { id });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Pricing',
+      parameter: 'total',
+      value: 72,
+    });
+    const doc = flowPane(store.getState(), id).context;
+    expect(scopeOf(doc.graph, ['Pricing']).edges).toHaveLength(1);
+    expect(evaluate(doc.graph, {}, 'Pricing').output).toBe(72);
+  });
+
+  it('refuses wired values and records failed previews for this process only', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    expect(() =>
+      store.run(graphCommands.set, {
+        id,
+        node: 'Subtotal',
+        parameter: 'a',
+        value: 100,
+      })
+    ).toThrow('Disconnect');
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Subtotal',
+      output: 'sum',
+      to: 'Units',
+      input: 'value',
+    });
+    expect(() => store.run(graphCommands.run, { id })).toThrow('Cycle');
+    expect(flowPane(store.getState(), id).context.runs[0]?.status).toBe(
+      'failed'
+    );
+    expect(evaluate(makeExample('Revenue', 12, 18, true).graph).output).toBe(
+      216
+    );
+  });
+});

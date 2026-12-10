@@ -1,0 +1,112 @@
+import { createWorkspaceStore } from '@constructive-workspace/core';
+import graph, {
+  flowPane,
+  makeExample,
+} from '@constructive-workspace/plugin-flow-graph';
+import { expect, it, vi } from 'vitest';
+import flows, {
+  createComputeAdapter,
+  flowCommands,
+  type EditorContext,
+  type FlowAdapter,
+} from '../index.ts';
+
+it('routes generated Compute documents through the Constructive service', async () => {
+  const request = vi.fn(async (_name: string, document: string) =>
+    document.includes('databaseGraphStores')
+      ? {
+          databaseGraphStores: {
+            nodes: [{ id: 'store', databaseId: 'db', name: 'Orders' }],
+          },
+        }
+      : {
+          databaseFunctionGraphs: {
+            nodes: [
+              { id: 'graph', storeId: 'store', definitionsCommitId: null },
+            ],
+          },
+        }
+  );
+  const service = createComputeAdapter({
+    request: async <Data>(...args: Parameters<typeof request>) =>
+      (await request(...args)) as Data,
+  });
+  await expect(service.list(new AbortController().signal)).resolves.toEqual([
+    {
+      id: 'store',
+      databaseId: 'db',
+      name: 'Orders',
+      graphId: 'graph',
+      definitionsCommitId: null,
+    },
+  ]);
+  expect(request.mock.calls.map(([api]) => api)).toEqual([
+    'compute',
+    'compute',
+  ]);
+});
+
+it('opens, saves, restores, and cancels executions through the injected adapter', async () => {
+  const flow = {
+    id: 'orders',
+    name: 'Orders',
+    databaseId: 'local',
+    graphId: null,
+    definitionsCommitId: null,
+  };
+  const doc = makeExample('Orders', 10, 20).graph;
+  const run = {
+    id: 'execution',
+    status: 'queued',
+    message: 'Execution',
+    output: null,
+    values: {},
+  };
+  const version = {
+    id: 'first',
+    message: 'First version',
+    date: '2026-01-01',
+    parent: null,
+  };
+  const service: FlowAdapter = {
+    list: vi.fn(async () => [flow]),
+    open: vi.fn(async (_flow, id) => ({ graph: doc, version: id })),
+    versions: vi.fn(async () => []),
+    save: vi.fn(async () => version),
+    start: vi.fn(async () => run),
+    status: vi.fn(async () => ({ ...run, status: 'cancelled' })),
+    cancel: vi.fn(async () => {}),
+  };
+  const store = createWorkspaceStore({
+    extensions: [graph, flows],
+    services: { flows: service },
+  });
+  store.run('workspace.open', { kind: 'flows.catalog' });
+  const catalog = store.getState().active!;
+  await store.run(flowCommands.catalog, { id: catalog });
+  await store.run(flowCommands.open, { id: catalog, flow: flow.id });
+  const editor = store.getState().active!;
+  await store.run(flowCommands.save, { id: editor });
+  expect(
+    (flowPane(store.getState(), editor).context as EditorContext).versions
+  ).toEqual([version]);
+  await store.run(flowCommands.restore, { version: version.id, id: editor });
+  expect(service.open).toHaveBeenLastCalledWith(
+    flow,
+    version.id,
+    expect.any(AbortSignal)
+  );
+  await store.run(flowCommands.run, { id: editor, inputs: { count: 2 } });
+  expect(service.start).toHaveBeenCalledWith(
+    flow,
+    doc,
+    { count: 2 },
+    undefined,
+    expect.any(AbortSignal)
+  );
+  await store.run(flowCommands.cancel, { id: editor, run: run.id });
+  expect(service.cancel).toHaveBeenCalledWith(run.id, expect.any(AbortSignal));
+  expect(flowPane(store.getState(), editor).context.runs[0]?.status).toBe(
+    'cancelled'
+  );
+});

@@ -1,0 +1,103 @@
+import { Button } from '@constructive-io/ui/button';
+import { Input } from '@constructive-io/ui/input';
+import { openPane, type PaneProps } from '@constructive-workspace/core';
+import { useCommandRun } from '@constructive-workspace/core/react';
+import { GraphCanvas } from '@constructive-workspace/plugin-flow-graph';
+import { useState } from 'react';
+import { flowCommands, type EditorContext } from './commands.ts';
+
+export default function Editor(props: PaneProps<EditorContext>) {
+  const { pane, store } = props;
+  const save = useCommandRun(flowCommands.save);
+  const run = useCommandRun(flowCommands.run);
+  const [inputs, setInputs] = useState('{}');
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
+  const open = (kind: string) =>
+    openPane(store, kind, {
+      from: pane.id,
+      direction: 'row',
+      follow: { pane: pane.id },
+    });
+  const start = () => {
+    try {
+      const values = JSON.parse(inputs);
+      if (!values || typeof values !== 'object' || Array.isArray(values))
+        throw new Error('Run inputs must be a JSON object.');
+      setError('');
+      run.run({
+        id: pane.id,
+        inputs: values,
+        output: output.trim() || undefined,
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+  if (!pane.context.source)
+    return (
+      <div className="p-3 text-sm text-muted-foreground">
+        Open a flow from the Flow Catalog.
+      </div>
+    );
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="grid gap-2 border-b border-border px-3 py-2">
+        <div className="flex flex-wrap gap-1.5">
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={save.pending}
+            onClick={() => save.run({ id: pane.id })}
+          >
+            Save draft
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => open('flows.versions')}
+          >
+            Versions
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => open('flows.executions')}
+          >
+            Executions
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Input
+            aria-label="Run inputs as JSON"
+            placeholder="Run inputs as JSON"
+            value={inputs}
+            onChange={(event) => setInputs(event.target.value)}
+            className="h-7 min-w-24 flex-1 font-mono"
+          />
+          <Input
+            aria-label="Output step"
+            placeholder="Output step"
+            value={output}
+            onChange={(event) => setOutput(event.target.value)}
+            className="h-7 min-w-20 flex-1"
+          />
+          <Button size="xs" disabled={run.pending} onClick={start}>
+            Run on Compute
+          </Button>
+        </div>
+        {(error || save.error || run.error) && (
+          <p role="alert" className="text-xs text-destructive">
+            {error || save.error?.message || run.error?.message}
+          </p>
+        )}
+        {!error && !save.error && !run.error && (save.output || run.output) && (
+          <p className="break-all text-xs text-muted-foreground">
+            {save.output || run.output}
+          </p>
+        )}
+      </div>
+      <GraphCanvas {...props} />
+    </div>
+  );
+}
