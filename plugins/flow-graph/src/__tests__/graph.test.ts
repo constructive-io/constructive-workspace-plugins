@@ -11,9 +11,33 @@ import graph, {
   graphCommands,
   makeExample,
   scopeOf,
+  stepCard,
+  stepPosition,
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('adds cards in free space both before and after deleting a card', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const add = (name: string) => {
+      store.run(graphCommands.add, { id, type: 'data:number', name });
+      const points = flowPane(store.getState(), id).context.graph.nodes.map(
+        stepPosition
+      );
+      const next = points.pop()!;
+      expect(
+        points.every(
+          ({ x, y }) =>
+            Math.abs(x - next.x) >= stepCard.width ||
+            Math.abs(y - next.y) >= stepCard.height
+        )
+      ).toBe(true);
+    };
+    add('New step');
+    store.run(graphCommands.remove, { id, node: 'Units' });
+    add('Another step');
+  });
   it('targets the right process when a pinned follower is focused and an active process differs', async () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

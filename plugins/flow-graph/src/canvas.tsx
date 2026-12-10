@@ -17,24 +17,18 @@ import {
   GROUP,
   localTypes,
   scopeOf,
+  stepCard,
+  stepPosition,
   typeInfo,
   type FlowContext,
   type Step,
 } from './model.ts';
 
-const width = 140;
-const height = 76;
+const { width, height } = stepCard;
 const catalog = [
   ...Object.entries(localTypes).map(([value, { label }]) => ({ value, label })),
   { value: GROUP, label: 'Group' },
 ];
-const position = (node: Step, index: number) => ({
-  x: typeof node.meta?.x === 'number' ? node.meta.x : 28 + (index % 3) * 173,
-  y:
-    typeof node.meta?.y === 'number'
-      ? node.meta.y
-      : 28 + Math.floor(index / 3) * 105,
-});
 
 export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { leader, selection } = useFollowed(pane.id);
@@ -55,7 +49,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const source = scope.nodes.find((step) => step.name === wireFrom);
   const points = new Map(
     scope.nodes.map((node, index) => {
-      const { x, y } = position(node, index);
+      const { x, y } = stepPosition(node, index);
       return [
         node.name,
         node.name === drag?.name
@@ -86,7 +80,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     if (drag?.name !== node.name) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    const { x, y } = position(node, scope.nodes.indexOf(node));
+    const { x, y } = stepPosition(node, scope.nodes.indexOf(node));
     if (Math.abs(dx) + Math.abs(dy) > 3)
       act(() =>
         store.run(graphCommands.move, {

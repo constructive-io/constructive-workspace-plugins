@@ -31,6 +31,32 @@ export type Scope = { nodes: Step[]; edges: Wire[] };
 export const GRAPH_KIND = 'graph.canvas';
 export const EDITOR_KIND = 'flows.editor';
 export const GROUP = 'graph:subnet';
+export const stepCard = { width: 140, height: 76 };
+const gridPoint = (index: number) => ({
+  x: 28 + (index % 3) * 173,
+  y: 28 + Math.floor(index / 3) * 105,
+});
+export function stepPosition(node: Step, index: number) {
+  const fallback = gridPoint(index);
+  return {
+    x: typeof node.meta?.x === 'number' ? node.meta.x : fallback.x,
+    y: typeof node.meta?.y === 'number' ? node.meta.y : fallback.y,
+  };
+}
+export function freeStepPosition(nodes: Step[]) {
+  const occupied = nodes.map(stepPosition);
+  for (let index = 0; ; index++) {
+    const point = gridPoint(index);
+    if (
+      occupied.every(
+        ({ x, y }) =>
+          Math.abs(x - point.x) >= stepCard.width + 8 ||
+          Math.abs(y - point.y) >= stepCard.height + 8
+      )
+    )
+      return point;
+  }
+}
 export const localTypes = {
   'data:number': { label: 'Number', inputs: ['value'], output: 'value' },
   'math:add': { label: 'Add', inputs: ['a', 'b'], output: 'sum' },

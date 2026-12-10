@@ -15,6 +15,7 @@ import {
   GROUP,
   editScope,
   evaluate,
+  freeStepPosition,
   prop,
   scopeOf,
   setProp,
@@ -73,10 +74,7 @@ const add = defineCommand({
     edit(store, id, (scope) => {
       if (!name.trim() || scope.nodes.some((node) => node.name === name))
         throw new Error('Choose a unique, non-empty step name.');
-      const meta = {
-        x: 28 + (scope.nodes.length % 3) * 173,
-        y: 28 + Math.floor(scope.nodes.length / 3) * 105,
-      };
+      const meta = freeStepPosition(scope.nodes);
       const step: Step =
         type === GROUP
           ? { name, type, meta, nodes: [], edges: [] }
@@ -239,6 +237,7 @@ const promote = defineCommand({
           {
             name: input,
             type: 'graph:input',
+            meta: freeStepPosition(scope.nodes),
             props: [prop('portName', name), prop('value', item.value)],
           },
           ...scope.nodes,
