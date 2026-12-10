@@ -86,4 +86,45 @@ describe('Notes pane', () => {
     expect(saved()).toBeUndefined();
     expect(textarea.value).toBe('');
   });
+
+  it('keeps native undo and redo local until an edit ends', () => {
+    const { textarea } = mountNotes();
+    const workspaceKey = vi.fn();
+    window.addEventListener('keydown', workspaceKey);
+
+    function press(key: string, modifiers: KeyboardEventInit) {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...modifiers,
+      });
+      textarea.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+
+    try {
+      act(() => textarea.focus());
+      press('z', { ctrlKey: true });
+      expect(workspaceKey).toHaveBeenCalledTimes(1);
+
+      typeText(textarea, 'Draft');
+      press('z', { ctrlKey: true });
+      expect(workspaceKey).toHaveBeenCalledTimes(1);
+
+      // Native undo may return to the saved value, but redo still belongs here.
+      typeText(textarea, '');
+      press('Z', { metaKey: true, shiftKey: true });
+      expect(workspaceKey).toHaveBeenCalledTimes(1);
+      press('k', { ctrlKey: true });
+      expect(workspaceKey).toHaveBeenCalledTimes(2);
+
+      act(() => textarea.blur());
+      act(() => textarea.focus());
+      press('z', { metaKey: true });
+      expect(workspaceKey).toHaveBeenCalledTimes(3);
+    } finally {
+      window.removeEventListener('keydown', workspaceKey);
+    }
+  });
 });
