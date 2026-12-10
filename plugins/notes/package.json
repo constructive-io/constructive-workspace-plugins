@@ -44,7 +44,7 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5e39ccc43ebf8aadf0517038cea41ff2b087c853&path:/packages/workspace",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#2a86429e9847646519a3b9e10e32ff580facdfee&path:/packages/workspace",
     "jsdom": "^26.1.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
