@@ -79,12 +79,20 @@ export const resetBuilding = defineCommand({
   title: 'Reset building parameters',
   args: { id: idArg },
   run(store, { id }) {
-    store.update((state) =>
-      updatePane(state, buildingPane(state, id).id, (pane) => ({
+    store.update((state) => {
+      const { id: target, context } = buildingPane(state, id);
+      const building = normalizeBuilding(context);
+      if (
+        Object.entries(DEFAULT_BUILDING).every(
+          ([name, value]) => building[name as keyof BuildingSpec] === value
+        )
+      )
+        return state;
+      return updatePane(state, target, (pane) => ({
         ...pane,
         context: DEFAULT_BUILDING,
-      }))
-    );
+      }));
+    });
   },
 });
 

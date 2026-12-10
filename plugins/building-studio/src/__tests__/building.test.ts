@@ -148,6 +148,18 @@ describe('Building Studio workspace', () => {
     expect(context('tower-a')?.floors).toBe(8);
   });
 
+  it('preserves redo when resetting a building already at defaults', () => {
+    const store = createStore();
+    store.run('building.set', { id: 'tower-a', floors: 9 });
+    store.undo();
+    const defaults = store.getState();
+    store.run('building.reset', { id: 'tower-a' });
+    expect(store.getState()).toBe(defaults);
+    expect(store.canRedo()).toBe(true);
+    store.redo();
+    expect(findPane(store.getState(), 'tower-a')?.context.floors).toBe(9);
+  });
+
   it('tracks active plans and routes commands from a focused, pinned follower to its leader', () => {
     const store = createStore();
     const followerIds = ['params', 'massing', 'schedule'];
