@@ -11,6 +11,7 @@ import {
 import { WorkspaceProvider } from '@constructive-workspace/core/react';
 
 import studio from '../index.ts';
+import { orderedFacades } from '../massing-order.ts';
 import MassingPane from '../massing-pane.tsx';
 import {
   DEFAULT_BUILDING,
@@ -108,6 +109,17 @@ describe('building model', () => {
       expect(summary(pitched).height).toBeCloseTo(7.5);
       expect(roofOf({ ...pitched, plan: 'l' })).toBe('flat');
     }
+  });
+});
+
+describe('isometric facade order', () => {
+  it('draws the recessed wall of a deep U before the nearer exterior wall', () => {
+    const building = normalizeBuilding({ plan: 'u', width: 6, depth: 18 });
+    const sides = walls(footprint(building));
+    const ordered = orderedFacades(sides, [1, 1]).map(({ index }) => index);
+    expect([...ordered].sort()).toEqual([1, 2, 4, 5, 6]);
+    expect(ordered.indexOf(5)).toBeLessThan(ordered.indexOf(1));
+    expect(orderedFacades([], [1, 1])).toEqual([]);
   });
 });
 

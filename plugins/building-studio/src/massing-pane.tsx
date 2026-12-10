@@ -6,6 +6,7 @@ import { useFollowed } from '@constructive-workspace/core/react';
 
 import { PLAN_KIND } from './commands.ts';
 import { FollowBar, NoBuilding } from './follow-bar.tsx';
+import { orderedFacades } from './massing-order.ts';
 import {
   EAVES,
   SILL,
@@ -109,17 +110,7 @@ function Massing({ building: b }: { building: BuildingSpec }) {
   };
   const polygon = (points: Vertex[]) =>
     points.map((p) => project(p).join(',')).join(' ');
-  const depth = ([x, z]: Point) => dx * x + dz * z;
-  const facades = sides
-    .map((wall, index) => ({ wall, index }))
-    .filter(({ wall }) => depth(wall.out) > 0)
-    .sort(
-      (a, b) =>
-        depth(a.wall.from) +
-        depth(a.wall.to) -
-        depth(b.wall.from) -
-        depth(b.wall.to)
-    );
+  const facades = orderedFacades(sides, VIEWS[view]);
   const ground = outline.map((p) => atHeight(p, 0));
   const roof = roofFaces(b, outline, elevation);
   const limits = [...ground, ...roof.flat()].map(project);
