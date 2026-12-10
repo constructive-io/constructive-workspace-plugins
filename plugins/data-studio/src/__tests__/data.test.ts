@@ -1,0 +1,96 @@
+import {
+  createWorkspaceStore,
+  findPane,
+  panesIn,
+  runLine,
+} from '@constructive-workspace/core';
+import { describe, expect, it } from 'vitest';
+
+import data from '../index.ts';
+
+describe('Data Studio', () => {
+  const studio = () =>
+    createWorkspaceStore({ extensions: [data], layout: 'data.studio' });
+
+  it('opens both layouts and displays sample SQL and console alongside the reference panes', async () => {
+    const store = studio();
+    expect(panesIn(store.getState().content).map(({ kind }) => kind)).toEqual([
+      'data.tables',
+      'data.table',
+      'data.record',
+      'data.console',
+      'data.schema',
+      'data.sql',
+    ]);
+    await runLine(store, 'layout data.compare');
+    expect(findPane(store.getState(), 'paid')?.context).toEqual({
+      table: 'orders',
+      filters: { status: 'paid' },
+    });
+    expect(findPane(store.getState(), 'pending')?.context).toEqual({
+      table: 'orders',
+      filters: { status: 'pending' },
+    });
+  });
+
+  it('keeps filters in undoable, serializable pane context', async () => {
+    const store = studio();
+    await runLine(store, 'where status paid --target orders');
+    const state = JSON.parse(JSON.stringify(store.getState()));
+    const restored = createWorkspaceStore({ extensions: [data], state });
+    expect(findPane(restored.getState(), 'orders')?.context.filters).toEqual({
+      status: 'paid',
+    });
+    await runLine(store, 'unfilter --target orders');
+    expect(findPane(store.getState(), 'orders')?.context.filters).toEqual({});
+    store.undo();
+    expect(findPane(store.getState(), 'orders')?.context.filters).toEqual({
+      status: 'paid',
+    });
+    await expect(
+      runLine(store, 'where unknown value --target orders')
+    ).rejects.toThrow('has no column');
+  });
+
+  it('reuses unnamed tables and responds to named splits and relationship navigation', async () => {
+    const store = studio();
+    await runLine(store, 'table orders');
+    expect(
+      panesIn(store.getState().content).filter(
+        ({ kind }) => kind === 'data.table'
+      )
+    ).toHaveLength(1);
+    await runLine(
+      store,
+      'table orders --where status=paid --name paid --side left'
+    );
+    expect(findPane(store.getState(), 'paid')?.context.filters).toEqual({
+      status: 'paid',
+    });
+    await runLine(store, 'row customers 1');
+    await runLine(store, 'describe products');
+    expect(findPane(store.getState(), 'record')?.context).toEqual({
+      table: 'customers',
+      record: '1',
+    });
+    expect(findPane(store.getState(), 'schema')?.context).toEqual({
+      table: 'products',
+    });
+    expect(
+      panesIn(store.getState().content).filter(
+        ({ kind }) => kind === 'data.record'
+      )
+    ).toHaveLength(1);
+  });
+
+  it('prints table names and filtered rows as text', async () => {
+    const store = studio();
+    expect(await runLine(store, 'tables')).toBe('customers\nproducts\norders');
+    const output = await runLine(
+      store,
+      'data.select orders --where status=pending'
+    );
+    expect(output).toContain('1003');
+    expect(output).not.toContain('1002');
+  });
+});

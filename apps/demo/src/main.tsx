@@ -9,6 +9,7 @@ import assetStudio from '@constructive-workspace/plugin-asset-studio';
 import buildingStudio from '@constructive-workspace/plugin-building-studio';
 import cityBuilder from '@constructive-workspace/plugin-city-builder';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
+import dataStudio from '@constructive-workspace/plugin-data-studio';
 import flowGraph, {
   graphCommands,
 } from '@constructive-workspace/plugin-flow-graph';
@@ -17,12 +18,14 @@ import inspector from '@constructive-workspace/plugin-inspector';
 import notes from '@constructive-workspace/plugin-notes';
 import parameters from '@constructive-workspace/plugin-parameters';
 import runLog from '@constructive-workspace/plugin-run-log';
+import storage from '@constructive-workspace/plugin-storage';
 import vim3d from '@constructive-workspace/plugin-vim3d';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import demo from './demo.ts';
 import { createDemoFlows } from './demo-flows.ts';
+import { createDemoStorage } from './demo-storage.ts';
 
 const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 const updateTheme = () =>
@@ -46,10 +49,12 @@ const { store, dispose } = createConstructiveWorkspace({
     runLog,
     vim3d,
     cityBuilder,
+    dataStudio,
+    storage,
   ],
   frame: 'terminal.drawer',
   layout: 'demo.flows',
-  services: { flows: createDemoFlows() },
+  services: { flows: createDemoFlows(), storageDemo: createDemoStorage() },
 });
 
 for (const id of ['order-flow', 'revenue-flow']) {

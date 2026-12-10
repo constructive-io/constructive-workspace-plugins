@@ -61,6 +61,9 @@ importers:
       '@constructive-workspace/plugin-constructive':
         specifier: workspace:*
         version: link:../../plugins/constructive
+      '@constructive-workspace/plugin-data-studio':
+        specifier: workspace:*
+        version: link:../../plugins/data-studio
       '@constructive-workspace/plugin-flow-graph':
         specifier: workspace:*
         version: link:../../plugins/flow-graph
@@ -79,6 +82,9 @@ importers:
       '@constructive-workspace/plugin-run-log':
         specifier: workspace:*
         version: link:../../plugins/run-log
+      '@constructive-workspace/plugin-storage':
+        specifier: workspace:*
+        version: link:../../plugins/storage
       '@constructive-workspace/plugin-vim3d':
         specifier: workspace:*
         version: link:../../plugins/vim3d
@@ -193,6 +199,25 @@ importers:
         specifier: ^19.2.6
         version: 19.3.1(react@19.3.1)
 
+  plugins/data-studio:
+    dependencies:
+      '@constructive-io/ui':
+        specifier: ^0.17.2
+        version: 0.17.2(9a6b7d1cc0b7327496c2f1650a303c36)
+      motion:
+        specifier: ^13.5.1
+        version: 13.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    devDependencies:
+      '@constructive-workspace/core':
+        specifier: github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/packages/workspace(react@19.3.1)
+      react:
+        specifier: ^19.2.6
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.6
+        version: 19.3.1(react@19.3.1)
+
   plugins/flow-graph:
     dependencies:
       '@constructive-io/ui':
@@ -294,6 +319,28 @@ importers:
       react:
         specifier: ^19.2.6
         version: 19.3.1
+
+  plugins/storage:
+    dependencies:
+      '@constructive-io/ui':
+        specifier: ^0.17.2
+        version: 0.17.2(9a6b7d1cc0b7327496c2f1650a303c36)
+      '@constructive-workspace/plugin-constructive':
+        specifier: workspace:*
+        version: link:../constructive
+      motion:
+        specifier: ^13.5.1
+        version: 13.5.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    devDependencies:
+      '@constructive-workspace/core':
+        specifier: github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/packages/workspace(react@19.3.1)
+      react:
+        specifier: ^19.2.6
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.6
+        version: 19.3.1(react@19.3.1)
 
   plugins/vim3d:
     dependencies:
