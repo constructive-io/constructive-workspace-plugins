@@ -10,6 +10,7 @@ import {
   type WorkspaceStore,
 } from '@constructive-workspace/core';
 import { nodeDefinition } from './definitions.ts';
+import { arrangeSteps, pasteSteps, type GraphFragment } from './editing.ts';
 import {
   demoteParameter,
   inlineSubnet,
@@ -20,6 +21,7 @@ import {
   EDITOR_KIND,
   GRAPH_KIND,
   GROUP,
+  declaredPortType,
   editScope,
   evaluate,
   freeStepPosition,
@@ -82,8 +84,14 @@ function find(scope: Scope, name: string) {
 
 const add = defineCommand({
   title: 'Add a step',
-  args: { type: arg.string(), name: arg.string(), id: flowId },
-  run(store, { id, type, name }) {
+  args: {
+    type: arg.string(),
+    name: arg.string(),
+    id: flowId,
+    x: arg.number().optional(),
+    y: arg.number().optional(),
+  },
+  run(store, { id, type, name, x, y }) {
     edit(store, id, (scope) => {
       if (!name.trim() || scope.nodes.some((node) => node.name === name))
         throw new Error('Choose a unique, non-empty step name.');
@@ -122,10 +130,59 @@ const add = defineCommand({
         ...scope,
         nodes: [
           ...scope.nodes,
-          { ...step, meta: freeStepPosition(scope, step) },
+          {
+            ...step,
+            meta: freeStepPosition(scope, step, {
+              preferred:
+                x !== undefined && y !== undefined
+                  ? { x: Math.max(0, x), y: Math.max(0, y) }
+                  : undefined,
+            }),
+          },
         ],
       };
     });
+  },
+});
+const removeMany = defineCommand({
+  title: 'Remove selected steps',
+  args: { id: flowId, nodes: arg.array(arg.string()) },
+  run(store, { id, nodes }) {
+    if (!nodes.length) return;
+    const names = new Set(nodes);
+    edit(store, id, (scope) => ({
+      ...scope,
+      nodes: scope.nodes.filter(({ name }) => !names.has(name)),
+      edges: scope.edges.filter(
+        ({ src, dst }) => !names.has(src.node) && !names.has(dst.node)
+      ),
+    }));
+  },
+});
+const paste = defineCommand({
+  title: 'Paste steps',
+  internal: true,
+  args: { id: flowId, fragment: arg.json<GraphFragment>() },
+  run(store, { id, fragment }) {
+    if (!fragment.nodes.length) return;
+    const target = flowPane(store.getState(), id);
+    let items: string[] = [];
+    editGraph(store, target.id, (graph, path, scope) => {
+      const result = pasteSteps(scope, fragment);
+      items = result.names;
+      const edited = editScope(graph, path, () => result.scope);
+      return result.scope.definitions
+        ? { ...edited, definitions: result.scope.definitions }
+        : edited;
+    });
+    store.run('workspace.select', { id: target.id, items });
+  },
+});
+const arrange = defineCommand({
+  title: 'Auto-layout the flow',
+  args: { id: flowId, nodes: arg.array(arg.string()).optional() },
+  run(store, { id, nodes }) {
+    edit(store, id, (scope) => arrangeSteps(scope, nodes));
   },
 });
 const remove = defineCommand({
@@ -169,9 +226,28 @@ const connect = defineCommand({
   },
   run(store, { id, from, output, to, input }) {
     edit(store, id, (scope) => {
-      find(scope, from);
-      find(scope, to);
+      const source = find(scope, from);
+      const target = find(scope, to);
       if (from === to) throw new Error('Connect two different steps.');
+      const out = declaredPortType(
+        source,
+        output,
+        scope.definitions,
+        'outputs'
+      );
+      const into = declaredPortType(target, input, scope.definitions);
+      if (
+        out &&
+        into &&
+        out !== into &&
+        out !== 'any' &&
+        out !== 'json' &&
+        into !== 'any' &&
+        into !== 'json'
+      )
+        throw new Error(
+          `Cannot connect ${from}.${output} (${out}) to ${to}.${input} (${into}).`
+        );
       return {
         ...scope,
         edges: [
@@ -500,6 +576,9 @@ const clear = defineCommand({
 export const graphCommands = {
   add,
   remove,
+  removeMany,
+  paste,
+  arrange,
   move,
   connect,
   disconnect,

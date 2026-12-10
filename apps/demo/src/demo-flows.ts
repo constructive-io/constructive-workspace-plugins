@@ -5,9 +5,11 @@ import type {
 import {
   evaluate,
   makeExample,
+  nodeDefinition,
   type Graph,
   type NodeDefinition,
   type Run,
+  type Step,
 } from '@constructive-workspace/plugin-flow-graph';
 
 export const demoCatalog: FlowSummary[] = [
@@ -93,6 +95,34 @@ export function createDemoFlows(): FlowAdapter {
     },
     async start(_flow, graph, inputs, output, _signal, port) {
       const id = crypto.randomUUID();
+      const collect = (
+        nodes: Step[],
+        path: string[] = [],
+        seen: string[] = []
+      ): NonNullable<Run['steps']> =>
+        nodes.flatMap(({ name, type, nodes: children }) => {
+          const additional =
+            children ??
+            (!seen.includes(type)
+              ? nodeDefinition(type, graph.definitions)?.graph?.nodes
+              : undefined);
+          return [
+            {
+              id: JSON.stringify([...path, name]),
+              name,
+              path,
+              status: 'queued',
+              error: null,
+            },
+            ...(additional
+              ? collect(
+                  additional,
+                  [...path, name],
+                  children ? seen : [...seen, type]
+                )
+              : []),
+          ];
+        });
       const pending: Run = {
         id,
         kind: 'compute',
@@ -100,6 +130,7 @@ export function createDemoFlows(): FlowAdapter {
         message: 'Demo Compute run',
         output: null,
         values: {},
+        steps: collect(graph.nodes),
       };
       let run: Run;
       try {
@@ -110,6 +141,12 @@ export function createDemoFlows(): FlowAdapter {
           message: 'Demo Compute run',
           ...evaluate(graph, { ...inputs }, output, [], port),
         };
+        run.steps = pending.steps?.map((step) => ({
+          ...step,
+          status: Object.hasOwn(run.values, step.path?.[0] ?? step.name)
+            ? 'completed'
+            : 'skipped',
+        }));
       } catch (error) {
         run = {
           id,
@@ -134,6 +171,10 @@ export function createDemoFlows(): FlowAdapter {
             message: run.result.message,
             output: null,
             values: {},
+            steps: run.result.steps?.map((step) => ({
+              ...step,
+              status: 'queued',
+            })),
           };
     },
     async cancel(id) {

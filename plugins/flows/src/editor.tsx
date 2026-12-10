@@ -1,23 +1,80 @@
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  popoverSurfaceClass,
+} from '@constructive-io/ui/popover';
+import {
   openPane,
   panesIn,
   type PaneProps,
 } from '@constructive-workspace/core';
-import { useCommandRun } from '@constructive-workspace/core/react';
-import { GraphCanvas } from '@constructive-workspace/plugin-flow-graph';
-import { useState } from 'react';
-import { flowCommands, type EditorContext } from './commands.ts';
+import {
+  useCommandRun,
+  useWorkspace,
+} from '@constructive-workspace/core/react';
+import {
+  flowPane,
+  GraphCanvas,
+  isLiveExecution,
+} from '@constructive-workspace/plugin-flow-graph';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { scheduleAutosave } from './autosave.ts';
+import { pollExecution } from './poll.ts';
+import {
+  executionBanner,
+  flowCommands,
+  persistedDraft,
+  type EditorContext,
+} from './commands.ts';
 
 export default function Editor(props: PaneProps<EditorContext>) {
   const { pane, store } = props;
   const save = useCommandRun(flowCommands.save);
   const run = useCommandRun(flowCommands.run);
+  const [pollError, setPollError] = useState<Error | null>(null);
   const [inputs, setInputs] = useState('{}');
   const [output, setOutput] = useState('');
   const [port, setPort] = useState('');
   const [error, setError] = useState('');
+  const autosave = useWorkspace(
+    (state) => state.transient.flows?.[pane.id] === true
+  );
+  const attempted = useRef<EditorContext['graph'] | null>(null);
+  const autosaveDraft = useEffectEvent(() => {
+    attempted.current = pane.context.graph;
+    save.run({ id: pane.id });
+  });
+  const { source, graph } = pane.context;
+  const savedGraph =
+    useWorkspace((state) => persistedDraft(state, pane.id)?.graph) ??
+    pane.context.savedGraph;
+  useEffect(() => {
+    if (!autosave || graph === savedGraph) attempted.current = null;
+    if (!source || !autosave || save.pending || attempted.current === graph)
+      return;
+    return scheduleAutosave(graph, savedGraph, autosaveDraft);
+  }, [source, autosave, graph, savedGraph, save.pending]);
+  const execution = pane.context.runs.find(({ kind }) => kind === 'compute');
+  const liveId =
+    execution && isLiveExecution(execution) ? execution.id : undefined;
+  useEffect(() => {
+    if (!liveId) return;
+    return pollExecution(async (signal) => {
+      await store.run(
+        flowCommands.refresh,
+        { id: pane.id, run: liveId },
+        { signal }
+      );
+      if (signal.aborted) return false;
+      const result = flowPane(store.getState(), pane.id).context.runs.find(
+        ({ id }) => id === liveId
+      );
+      return !!result && isLiveExecution(result);
+    }, setPollError);
+  }, [liveId, pane.id, store]);
   const open = (kind: string) => {
     const existing = panesIn(store.getState().content).find(
       (item) =>
@@ -59,9 +116,9 @@ export default function Editor(props: PaneProps<EditorContext>) {
       </div>
     );
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
-      <div className="grid shrink-0 gap-2 border-b border-border px-3 py-2">
-        <div className="flex flex-wrap gap-1.5">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="grid shrink-0 gap-1.5 border-b border-border px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-1 [&>button]:px-2">
           <Button
             size="xs"
             variant="outline"
@@ -70,6 +127,19 @@ export default function Editor(props: PaneProps<EditorContext>) {
           >
             Save draft
           </Button>
+          <label className="inline-flex items-center gap-1.5 px-1.5 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={autosave}
+              onChange={(event) =>
+                store.run(flowCommands.autosave, {
+                  id: pane.id,
+                  enabled: event.target.checked,
+                })
+              }
+            />
+            Autosave
+          </label>
           <Button
             size="xs"
             variant="ghost"
@@ -84,46 +154,70 @@ export default function Editor(props: PaneProps<EditorContext>) {
           >
             Executions
           </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Input
-            aria-label="Run inputs as JSON"
-            placeholder="Run inputs as JSON"
-            value={inputs}
-            onChange={(event) => setInputs(event.target.value)}
-            className="h-7 min-w-0 flex-[1_1_8rem] font-mono"
-          />
-          <Input
-            aria-label="Output step"
-            placeholder="Output step"
-            value={output}
-            onChange={(event) => setOutput(event.target.value)}
-            className="h-7 min-w-0 flex-[1_1_7rem]"
-          />
-          <Input
-            aria-label="Output port"
-            placeholder="Output port"
-            value={port}
-            onChange={(event) => setPort(event.target.value)}
-            className="h-7 min-w-0 flex-[1_1_6rem]"
-          />
+          <Popover>
+            <PopoverTrigger render={<Button size="xs" variant="ghost" />}>
+              Run options
+            </PopoverTrigger>
+            <PopoverContent
+              side="right"
+              align="start"
+              aria-label="Run options"
+              className={`${popoverSurfaceClass} w-64 gap-2 p-3`}
+            >
+              <label className="grid gap-1 text-xs">
+                Run inputs as JSON
+                <Input
+                  value={inputs}
+                  onChange={(event) => setInputs(event.target.value)}
+                  className="h-7 font-mono"
+                />
+              </label>
+              <label className="grid gap-1 text-xs">
+                Output step
+                <Input
+                  placeholder="Default"
+                  value={output}
+                  onChange={(event) => setOutput(event.target.value)}
+                  className="h-7"
+                />
+              </label>
+              <label className="grid gap-1 text-xs">
+                Output port
+                <Input
+                  placeholder="Default"
+                  value={port}
+                  onChange={(event) => setPort(event.target.value)}
+                  className="h-7"
+                />
+              </label>
+            </PopoverContent>
+          </Popover>
           <Button
             size="xs"
             variant="secondary"
+            aria-label="Run on Compute"
             disabled={run.pending}
             onClick={start}
           >
-            Run on Compute
+            Run
           </Button>
         </div>
-        {(error || save.error || run.error) && (
+        {(error || save.error || run.error || (liveId && pollError)) && (
           <p role="alert" className="text-xs text-destructive">
-            {error || save.error?.message || run.error?.message}
+            {error ||
+              save.error?.message ||
+              run.error?.message ||
+              (liveId && pollError?.message)}
           </p>
         )}
-        {!error && !save.error && !run.error && (save.output || run.output) && (
+        {!error && !save.error && !run.error && save.output && (
           <p className="break-all text-xs text-muted-foreground">
-            {save.output || run.output}
+            {save.output}
+          </p>
+        )}
+        {execution && (
+          <p className="break-all text-xs text-muted-foreground">
+            {executionBanner(execution)}
           </p>
         )}
       </div>

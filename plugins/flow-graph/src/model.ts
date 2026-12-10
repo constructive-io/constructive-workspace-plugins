@@ -22,7 +22,13 @@ export type Run = {
   id: string;
   scope?: string[];
   kind?: 'compute';
-  steps?: { id: string; name: string; status: string; error: string | null }[];
+  steps?: {
+    id: string;
+    name: string;
+    status: string;
+    error: string | null;
+    path?: string[];
+  }[];
   status: string;
   output: Json;
   message: string;
@@ -38,6 +44,18 @@ const finishedRuns = new Set([
 ]);
 export const isLiveExecution = (run: Run) =>
   run.kind === 'compute' && !finishedRuns.has(run.status);
+export function executionSteps(runs: Run[], path: string[]) {
+  const execution = runs.find(({ kind }) => kind === 'compute');
+  return new Map(
+    execution?.steps
+      ?.filter(
+        (step) =>
+          (step.path?.length ?? 0) === path.length &&
+          path.every((segment, i) => step.path?.[i] === segment)
+      )
+      .map((step) => [step.name, step])
+  );
+}
 export type FlowContext = JsonObject & {
   graph: Graph;
   scope: string[];
@@ -60,7 +78,7 @@ export const stepCard = {
   row: 18,
   result: 20,
 };
-const columnGap = 40;
+export const columnGap = 40;
 const grid = { origin: 28, columns: 3, minRowHeight: 105, gap: 8 };
 const subnetWidth = 88;
 export const subnetCard = {
@@ -182,10 +200,30 @@ export function freeStepPosition(
   }
 }
 export const localTypes = {
-  'data:number': { label: 'Number', inputs: ['value'], output: 'value' },
-  'math:add': { label: 'Add', inputs: ['a', 'b'], output: 'sum' },
-  'math:multiply': { label: 'Multiply', inputs: ['a', 'b'], output: 'product' },
-  'data:output': { label: 'Output', inputs: ['value'], output: 'value' },
+  'data:number': {
+    label: 'Number',
+    inputs: ['value'],
+    inputType: 'number',
+    output: 'value',
+  },
+  'math:add': {
+    label: 'Add',
+    inputs: ['a', 'b'],
+    inputType: 'number',
+    output: 'sum',
+  },
+  'math:multiply': {
+    label: 'Multiply',
+    inputs: ['a', 'b'],
+    inputType: 'number',
+    output: 'product',
+  },
+  'data:output': {
+    label: 'Output',
+    inputs: ['value'],
+    inputType: 'any',
+    output: 'value',
+  },
 } as const;
 type ParameterMetadata = {
   label: string;
@@ -241,44 +279,69 @@ type PortKind = 'number' | 'string' | 'boolean' | 'json';
 const portKind = (type: Json | undefined): PortKind =>
   type === 'number' || type === 'string' || type === 'boolean' ? type : 'json';
 
+const boundaryValueType = (node: Step) =>
+  inputName(node) !== undefined ||
+  outputName(node) !== undefined ||
+  node.type === 'core:graphProp' ||
+  node.type === 'graph:prop'
+    ? (node.props?.find(({ name }) => name === 'dataType')?.value ?? 'any')
+    : undefined;
+
+const graphPropertyType = (node: Step) =>
+  node.props?.find(({ name }) => name === 'dataType')?.value ??
+  node.props?.find(({ name }) => name === 'value')?.type ??
+  node.props?.find(({ name }) => name === 'default')?.type;
+
+export function declaredPortType(
+  step: Step,
+  port: string,
+  definitions: Scope['definitions'],
+  direction: 'inputs' | 'outputs' = 'inputs'
+) {
+  const definition = nodeDefinition(step.type, definitions);
+  const info = typeInfo(step.type);
+  if (direction === 'outputs') {
+    const child = (step.nodes ?? definition?.graph?.nodes)?.find(
+      (node) => outputName(node) === port
+    );
+    return (
+      (port === 'value' &&
+      (step.type === 'graph:prop' || step.type === 'core:graphProp')
+        ? graphPropertyType(step)
+        : undefined) ??
+      (port === 'value' ? boundaryValueType(step) : undefined) ??
+      definition?.outputs?.find(({ name }) => name === port)?.type ??
+      (child && boundaryValueType(child)) ??
+      (info?.output === port && step.type !== 'data:output'
+        ? 'number'
+        : undefined)
+    );
+  }
+  const child = (step.nodes ?? definition?.graph?.nodes)?.find(
+    (node) => inputName(node) === port
+  );
+  return (
+    (port === 'value' ? boundaryValueType(step) : undefined) ??
+    definition?.inputs?.find(({ name }) => name === port)?.type ??
+    (child && boundaryValueType(child)) ??
+    (info?.inputs.some((name) => name === port) ? info.inputType : undefined)
+  );
+}
+
 export function stepPorts(scope: Scope, node: Step) {
   const info = typeInfo(node.type);
   const definition = nodeDefinition(node.type, scope.definitions);
   const properties = node.props ?? [];
   const boundaryType =
-    inputName(node) !== undefined ||
-    outputName(node) !== undefined ||
-    node.type === 'core:graphProp' ||
     node.type === 'graph:prop'
-      ? (properties.find(({ name }) => name === 'dataType')?.value ??
-        properties.find(({ name }) => name === 'value' || name === 'default')
-          ?.type)
-      : undefined;
-  const childInputs = (node.nodes ?? []).flatMap((child) => {
-    const name = inputName(child);
-    return name === undefined
-      ? []
-      : [
-          {
-            name,
-            type: portKind(
-              child.props?.find((prop) => prop.name === 'dataType')?.value ??
-                child.props?.find((prop) => prop.name === 'value')?.type
-            ),
-          },
-        ];
-  });
-  const typeOf = (name: string) =>
-    (boundaryType !== undefined && name === 'value'
-      ? portKind(boundaryType)
-      : undefined) ??
-    childInputs.find((port) => port.name === name)?.type ??
-    (definition?.inputs?.some((item) => item.name === name)
-      ? portKind(definition.inputs.find((item) => item.name === name)?.type)
-      : undefined) ??
-    (info && node.type !== 'data:output'
-      ? 'number'
-      : portKind(properties.find((prop) => prop.name === name)?.type));
+      ? graphPropertyType(node)
+      : boundaryValueType(node);
+  const childInputs = (node.nodes ?? definition?.graph?.nodes ?? []).flatMap(
+    (child) => {
+      const name = inputName(child);
+      return name === undefined ? [] : [name];
+    }
+  );
   const inputNames = new Set([
     ...(info?.inputs ??
       definition?.inputs?.map(({ name }) => name) ??
@@ -288,7 +351,7 @@ export function stepPorts(scope: Scope, node: Step) {
         ? []
         : properties.map((prop) => prop.name))),
     ...(node.type === 'graph:output' ? ['value'] : []),
-    ...childInputs.map((port) => port.name),
+    ...childInputs,
     ...scope.edges
       .filter(({ dst }) => dst.node === node.name)
       .map(({ dst }) => dst.port),
@@ -322,7 +385,13 @@ export function stepPorts(scope: Scope, node: Step) {
       .map(({ src }) => src.port),
   ]);
   return {
-    inputs: [...inputNames].map((name) => ({ name, type: typeOf(name) })),
+    inputs: [...inputNames].map((name) => ({
+      name,
+      type: portKind(
+        declaredPortType(node, name, scope.definitions) ??
+          properties.find((prop) => prop.name === name)?.type
+      ),
+    })),
     outputs: [...outputNames].map((name) => ({
       name,
       type:
@@ -427,6 +496,49 @@ export const outputName = (node: Step) => {
   return typeof name === 'string' && name ? name : node.name;
 };
 
+type ValueFormat = 'json' | 'string' | 'number' | 'boolean';
+
+export function parseParameterDraft(
+  draft: string | null,
+  value: Json,
+  format?: ValueFormat
+) {
+  if (draft === null) return undefined;
+  const next = parseParameterValue(draft, value, format);
+  return JSON.stringify(next) !== JSON.stringify(value) ? next : undefined;
+}
+
+export function formatParameterValue(value: Json, format?: ValueFormat) {
+  if (format === 'string')
+    return typeof value === 'string'
+      ? value
+      : value === null
+        ? ''
+        : JSON.stringify(value);
+  return format !== 'json' && typeof value === 'string'
+    ? value
+    : JSON.stringify(value);
+}
+
+export function parseParameterValue(
+  text: string,
+  value: Json,
+  format?: ValueFormat
+): Json {
+  if (format === 'string' || (!format && typeof value === 'string'))
+    return text;
+  if (format === 'number' || (!format && typeof value === 'number')) {
+    const number = Number(text);
+    if (!text.trim() || !Number.isFinite(number))
+      throw new Error('Enter a finite number.');
+    return number;
+  }
+  const parsed = JSON.parse(text) as Json;
+  if (format === 'boolean' && typeof parsed !== 'boolean')
+    throw new Error('Enter true or false.');
+  return parsed;
+}
+
 export function inspectedInputs(scope: Scope, node: Step) {
   const wires = new Map(
     scope.edges
@@ -438,27 +550,48 @@ export function inspectedInputs(scope: Scope, node: Step) {
   const defaults = new Map(
     definition?.props?.map((item) => [item.name, item.default])
   );
+  const boundaryDefaults = new Map(
+    (node.nodes ?? definition?.graph?.nodes ?? []).flatMap((child) => {
+      const name = inputName(child);
+      if (name === undefined) return [];
+      const value =
+        child.props?.find((prop) => prop.name === 'value')?.value ??
+        child.props?.find((prop) => prop.name === 'default')?.value;
+      return [[name, value] as const];
+    })
+  );
   const type = node.type === 'const:number' ? 'data:number' : node.type;
   const metadata = Object.hasOwn(parameters, type) ? parameters[type]! : {};
+  const ports = new Set(stepPorts(scope, node).inputs.map(({ name }) => name));
   return [
     ...new Set([
       ...Object.keys(metadata),
       ...defaults.keys(),
+      ...boundaryDefaults.keys(),
       ...properties.keys(),
       ...(definition?.inputs?.map(({ name }) => name) ?? []),
       ...wires.keys(),
     ]),
-  ].map((name) => ({
-    item:
-      properties.get(name) ??
-      prop(
-        name,
-        defaults.get(name) ??
-          parameterMetadata(node.type, name)?.default ??
-          null
-      ),
-    wire: wires.get(name),
-  }));
+  ].map((name) => {
+    const format: ValueFormat | undefined =
+      ports.has(name) ||
+      (name === 'value' && boundaryValueType(node) !== undefined)
+        ? portKind(declaredPortType(node, name, scope.definitions))
+        : undefined;
+    return {
+      item:
+        properties.get(name) ??
+        prop(
+          name,
+          defaults.get(name) ??
+            boundaryDefaults.get(name) ??
+            parameterMetadata(node.type, name)?.default ??
+            null
+        ),
+      wire: wires.get(name),
+      ...(format && { format }),
+    };
+  });
 }
 
 export function promotionName(

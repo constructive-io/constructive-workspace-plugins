@@ -10,12 +10,124 @@ import graph, {
   prop,
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
+import { scheduleAutosave } from '../autosave.ts';
+import { executionBanner, flowVersions, persistedDraft } from '../commands.ts';
+import { pollExecution } from '../poll.ts';
 import flows, {
   createComputeAdapter,
   flowCommands,
   type EditorContext,
   type FlowAdapter,
 } from '../index.ts';
+
+it('polls repeatedly even when refresh resolves immediately, until the run is terminal', async () => {
+  vi.useFakeTimers();
+  try {
+    const refresh = vi
+      .fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    const stop = pollExecution(refresh, vi.fn());
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(refresh).toHaveBeenCalledTimes(3);
+    stop();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('debounces graph edits for one second and ignores an unchanged snapshot', () => {
+  vi.useFakeTimers();
+  try {
+    const saved = makeExample('Orders', 10, 20).graph;
+    const save = vi.fn();
+    expect(scheduleAutosave(saved, saved, save)).toBeUndefined();
+    const cancel = scheduleAutosave(
+      { ...saved, name: 'First edit' },
+      saved,
+      save
+    );
+    vi.advanceTimersByTime(800);
+    cancel?.();
+    scheduleAutosave({ ...saved, name: 'Second edit' }, saved, save);
+    vi.advanceTimersByTime(999);
+    expect(save).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(save).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('follows child executions to map repeated step names to their subnet paths', async () => {
+  const calls: string[] = [];
+  const request = async <Data>(
+    _api: string,
+    document: string,
+    variables: unknown
+  ) => {
+    calls.push(document);
+    const args = variables as {
+      where?: {
+        id?: { equalTo?: string };
+        executionId?: { in?: string[] };
+        parentExecutionId?: { in?: string[] };
+      };
+    };
+    const parent = args.where?.parentExecutionId?.in?.[0];
+    const execution = args.where?.executionId?.in?.[0];
+    const data = execution
+      ? {
+          databaseFunctionGraphExecutionNodeStates: {
+            nodes: [
+              {
+                id: `${execution}-step`,
+                executionId: execution,
+                nodeName: 'Number',
+                status: 'running',
+                errorMessage: null,
+              },
+            ],
+          },
+        }
+      : {
+          databaseFunctionGraphExecutions: {
+            nodes:
+              parent === 'root'
+                ? [
+                    {
+                      id: 'child',
+                      parentExecutionId: 'root',
+                      parentNodeName: 'Outer',
+                      status: 'running',
+                    },
+                  ]
+                : parent === 'child'
+                  ? [
+                      {
+                        id: 'leaf',
+                        parentExecutionId: 'child',
+                        parentNodeName: 'Inner',
+                        status: 'running',
+                      },
+                    ]
+                  : parent === 'leaf'
+                    ? []
+                    : [{ status: 'running' }],
+          },
+        };
+    return data as Data;
+  };
+  const service = createComputeAdapter({ request });
+  const run = await service.status('root', new AbortController().signal);
+  expect(
+    run.steps?.filter(({ name }) => name === 'Number').map(({ path }) => path)
+  ).toEqual([[], ['Outer'], ['Outer', 'Inner']]);
+  expect(calls.some((document) => document.includes('parentExecutionId'))).toBe(
+    true
+  );
+});
 
 it('routes generated Compute documents through the Constructive service', async () => {
   const request = vi.fn(async (_name: string, document: string) =>
@@ -79,13 +191,18 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     date: '2026-01-01',
     parent: null,
   };
+  const branch = { ...version, id: 'new-draft', parent: 'older' };
   const service: FlowAdapter = {
     list: vi.fn(async () => [flow]),
     open: vi.fn(async (_flow, id) => ({ graph: doc, version: id })),
     versions: vi.fn(async () => []),
-    save: vi.fn(async () => version),
+    save: vi.fn(async (_flow, _graph, parent) =>
+      parent === 'older' ? branch : version
+    ),
     start: vi.fn(async () => run),
-    status: vi.fn(async () => ({ ...run, status: 'cancelled' })),
+    status: vi
+      .fn(async () => ({ ...run, status: 'cancelled' }))
+      .mockResolvedValueOnce({ ...run, status: 'completed' }),
     cancel: vi.fn(async () => {}),
   };
   const store = createWorkspaceStore({
@@ -104,7 +221,14 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
   expect(
     tabsOf(store.getState(), target)?.children.map(({ id }) => id)
   ).toEqual([target, editor]);
-  await store.run(flowCommands.save, { id: editor });
+  const controller = new AbortController();
+  const saveOnEditor = store.run(
+    flowCommands.save,
+    { id: editor },
+    { signal: controller.signal }
+  );
+  controller.abort();
+  await saveOnEditor;
   expect(
     (flowPane(store.getState(), editor).context as EditorContext).versions
   ).toEqual([version]);
@@ -126,16 +250,90 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     undefined,
     expect.any(AbortSignal)
   );
+  const banner = () =>
+    executionBanner(
+      flowPane(store.getState(), editor).context.runs.find(
+        ({ kind }) => kind === 'compute'
+      )!
+    );
   store.run(graphCommands.run, { id: editor });
   store.run(graphCommands.clear, { id: editor });
   expect(
     flowPane(store.getState(), editor).context.runs.map(({ id }) => id)
   ).toEqual([run.id]);
+  expect(banner()).toBe('Execution execution · queued');
+  await store.run(flowCommands.refresh, { id: editor, run: run.id });
+  expect(banner()).toBe('Execution execution · completed');
   await store.run(flowCommands.cancel, { id: editor, run: run.id });
   expect(service.cancel).toHaveBeenCalledWith(run.id, expect.any(AbortSignal));
   expect(flowPane(store.getState(), editor).context.runs[0]?.status).toBe(
     'cancelled'
   );
+  store.run(flowCommands.autosave, { id: editor, enabled: true });
+  await store.run(flowCommands.restore, { version: 'older', id: editor });
+  expect(store.getState().transient.flows?.[editor]).toBe(true);
+  const snapshot = flowPane(store.getState(), editor).context as EditorContext;
+  expect(snapshot.savedGraph).toBe(snapshot.graph);
+  store.run(graphCommands.add, {
+    id: editor,
+    name: 'Another number',
+    type: 'data:number',
+  });
+  const edited = flowPane(store.getState(), editor).context as EditorContext;
+  expect(edited.graph).not.toBe(edited.savedGraph);
+  await store.run(flowCommands.save, { id: editor });
+  expect(service.save).toHaveBeenLastCalledWith(
+    flow,
+    edited.graph,
+    'older',
+    expect.any(AbortSignal)
+  );
+  const saved = flowPane(store.getState(), editor).context as EditorContext;
+  expect(saved.version).toBe(branch.id);
+  expect(saved.savedGraph).toBe(edited.graph);
+  store.run('workspace.undo');
+  const undone = flowPane(store.getState(), editor).context as EditorContext;
+  expect(undone.graph).toBe(snapshot.graph);
+  expect(undone.savedGraph).toBe(undone.graph);
+  expect(undone.versions).not.toContainEqual(branch);
+  expect(flowVersions(store.getState(), undone)).toEqual([branch, version]);
+  const persisted = persistedDraft(store.getState(), editor)!;
+  expect(persisted.graph).toBe(edited.graph);
+  vi.useFakeTimers();
+  try {
+    scheduleAutosave(undone.graph, persisted.graph, () => {
+      void store.run(flowCommands.save, { id: editor });
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(service.save).toHaveBeenLastCalledWith(
+      flow,
+      snapshot.graph,
+      branch.id,
+      expect.any(AbortSignal)
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+  await store.run('workspace.close', { id: editor });
+  await store.run(flowCommands.open, { id: catalog, flow: flow.id });
+  expect(store.getState().active).toBe(editor);
+  await store.run(flowCommands.save, { id: editor });
+  expect(service.save).toHaveBeenLastCalledWith(
+    flow,
+    doc,
+    null,
+    expect.any(AbortSignal)
+  );
+  const beforeRestore = persistedDraft(store.getState(), editor)!;
+  await store.run(flowCommands.restore, { id: editor, version: 'older' });
+  expect(persistedDraft(store.getState(), editor)).toBeUndefined();
+  store.run('workspace.undo');
+  const afterUndo = flowPane(store.getState(), editor).context as EditorContext;
+  expect(persistedDraft(store.getState(), editor)).toBe(beforeRestore);
+  expect(afterUndo.graph).toBe(beforeRestore.graph);
+  expect(
+    scheduleAutosave(afterUndo.graph, beforeRestore.graph, vi.fn())
+  ).toBeUndefined();
 });
 
 it('starts an execution with the chosen step’s output port', async () => {
