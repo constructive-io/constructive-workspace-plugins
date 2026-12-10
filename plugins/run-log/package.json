@@ -2,9 +2,32 @@
   "name": "@constructive-workspace/plugin-run-log",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
+  "description": "Process-following execution and local preview run log for Flow Studio.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/run-log"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/run-log#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "flow-studio",
+    "run-log",
+    "executions"
+  ],
+  "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

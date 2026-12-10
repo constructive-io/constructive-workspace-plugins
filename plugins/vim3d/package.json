@@ -2,10 +2,32 @@
   "name": "@constructive-workspace/plugin-vim3d",
   "version": "0.0.0",
   "private": true,
-  "description": "A 3D viewport for the workspace: Vim3D scenes drawn with three.js.",
+  "description": "Standalone 3D scene viewport for Constructive Workspace powered by Vim3D and Three.js.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/vim3d"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/vim3d#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "vim3d",
+    "threejs",
+    "3d-viewport"
+  ],
   "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./viewport": "./src/viewport.tsx"
