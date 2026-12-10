@@ -74,12 +74,21 @@ export function recordOf(table: TableName, id: string) {
 
 export function asText(table: Table, filters?: Record<string, string>) {
   const keys = table.columns.map(({ key }) => key);
-  return [
-    keys.join('\t'),
-    ...rowsOf(table, filters).map((row) =>
-      keys.map((key) => row[key]).join('\t')
-    ),
-  ].join('\n');
+  const lines = [
+    keys,
+    ...rowsOf(table, filters).map((row) => keys.map((key) => String(row[key]))),
+  ];
+  const widths = keys.map((_, index) =>
+    Math.max(...lines.map((cells) => cells[index]!.length))
+  );
+  return lines
+    .map((cells) =>
+      cells
+        .map((cell, index) => cell.padEnd(widths[index]!))
+        .join('  ')
+        .trimEnd()
+    )
+    .join('\n');
 }
 
 export const sampleSql = `CREATE TABLE app.orders (

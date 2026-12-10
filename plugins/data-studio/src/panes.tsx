@@ -310,7 +310,7 @@ export function Console({ store }: PaneProps) {
     <div className="flex h-full min-h-0 flex-col gap-2 p-3">
       <pre
         aria-live="polite"
-        className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 font-mono text-xs"
+        className="min-h-0 flex-1 overflow-auto whitespace-pre rounded-md bg-muted/50 p-2 font-mono text-xs"
       >
         {output || 'Try data.show orders or help data.table.'}
       </pre>

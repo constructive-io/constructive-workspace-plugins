@@ -122,6 +122,10 @@ describe('Data Studio', () => {
     const output = await runLine(store, 'show orders --where status=pending');
     expect(output).toContain('1003');
     expect(output).not.toContain('1002');
+    expect(output.split('\n').slice(0, 2)).toEqual([
+      'id    customer_id  product_id  status   total',
+      '1003  2            11          pending  38',
+    ]);
   });
 
   it('leaves workspace select available by its short name', async () => {
