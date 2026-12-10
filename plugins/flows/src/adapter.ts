@@ -331,13 +331,15 @@ export function createComputeAdapter(
       if (output !== undefined && !node)
         throw new Error(`No output step named "${output}".`);
       const ports = node ? stepPorts(graph, node).outputs : [];
-      if (outputPort && !ports.some(({ name }) => name === outputPort))
+      if (
+        outputPort &&
+        (!node ||
+          (ports.length > 0 && !ports.some(({ name }) => name === outputPort)))
+      )
         throw new Error(
           `Unknown output port "${outputPort}" on "${output ?? 'no step'}".`
         );
-      if (node && !ports.length)
-        throw new Error(`No known output ports on "${node.name}".`);
-      const port = outputPort ?? ports[0]?.name;
+      const port = node ? (outputPort ?? ports[0]?.name ?? 'value') : undefined;
       const db = await client(signal);
       const imported = await db.mutation
         .databaseImportGraphJson(

@@ -169,6 +169,39 @@ it('starts an execution with the chosen step’s output port', async () => {
   });
 });
 
+it('requests value for an opaque output step without a local signature or outgoing wires', async () => {
+  const request = vi.fn(
+    async (_api: string, document: string, _variables: unknown) =>
+      document.includes('databaseImportGraphJson')
+        ? { databaseImportGraphJson: { result: 'imported' } }
+        : { databaseStartExecution: { result: 'execution' } }
+  );
+  const service = createComputeAdapter({
+    request: async <Data>(...args: Parameters<typeof request>) =>
+      (await request(...args)) as Data,
+  });
+  await service.start(
+    {
+      id: 'opaque',
+      name: 'Opaque',
+      databaseId: 'local',
+      graphId: null,
+      definitionsCommitId: null,
+    },
+    {
+      name: 'Opaque',
+      nodes: [{ name: 'Server output', type: 'remote:opaque' }],
+      edges: [],
+    },
+    {},
+    'Server output',
+    new AbortController().signal
+  );
+  expect(request.mock.calls.at(-1)?.[2]).toMatchObject({
+    input: { outputNode: 'Server output', outputPort: 'value' },
+  });
+});
+
 it('round-trips graph definitions and sends the selected non-default output to Compute', async () => {
   const graph = {
     name: 'Split',
