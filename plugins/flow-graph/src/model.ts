@@ -560,8 +560,7 @@ function evaluateScope(
     const port = requested ?? ports[0]?.name ?? 'value';
     const key = JSON.stringify([name, port]);
     if (cache.has(key)) return cache.get(key)!;
-    if (visiting.has(key) || visiting.has(JSON.stringify([name])))
-      throw new Error(`Cycle at "${name}".`);
+    if (visiting.has(key)) throw new Error(`Cycle at "${name}".`);
     visiting.add(key);
     const valueAt = (port: string) => at(node, port);
     const number = (port: string) => {
@@ -699,7 +698,6 @@ function evaluateScope(
   if (group !== undefined) {
     const node = nodes.get(group);
     if (!node?.nodes) throw new Error(`Group "${group}" no longer exists.`);
-    visiting.add(JSON.stringify([group]));
     return evaluateScope(
       {
         nodes: node.nodes,

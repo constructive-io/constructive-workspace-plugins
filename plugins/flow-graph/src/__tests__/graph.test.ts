@@ -451,6 +451,24 @@ describe('flow graph processes', () => {
     expect(evaluate(doc, {}, 'Result').output).toBe(32);
   });
 
+  it('previews a nested result that depends on a different output of the same subnet', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Result', 'Units'] });
+    store.run(graphCommands.wrap, { id, name: 'Wrapped' });
+    const doc = () => flowPane(store.getState(), id).context.graph;
+    expect(evaluate(doc(), {}, 'Result', ['Wrapped']).output).toBe(32);
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Wrapped',
+      output: 'Result_value',
+      to: 'Subtotal',
+      input: 'a',
+    });
+    expect(() => evaluate(doc(), {}, 'Result', ['Wrapped'])).toThrow('Cycle');
+  });
+
   it('forwards existing boundary ports through another layer of wrapping', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Boundaries', 1, 2);
