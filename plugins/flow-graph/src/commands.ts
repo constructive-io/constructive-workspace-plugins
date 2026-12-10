@@ -166,10 +166,13 @@ const paste = defineCommand({
     if (!fragment.nodes.length) return;
     const target = flowPane(store.getState(), id);
     let items: string[] = [];
-    edit(store, target.id, (scope) => {
+    editGraph(store, target.id, (graph, path, scope) => {
       const result = pasteSteps(scope, fragment);
       items = result.names;
-      return result.scope;
+      const edited = editScope(graph, path, () => result.scope);
+      return result.scope.definitions
+        ? { ...edited, definitions: result.scope.definitions }
+        : edited;
     });
     store.run('workspace.select', { id: target.id, items });
   },

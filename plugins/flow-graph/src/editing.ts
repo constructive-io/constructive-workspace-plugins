@@ -1,4 +1,9 @@
 import {
+  definitionType,
+  nodeDefinition,
+  type NodeDefinition,
+} from './definitions.ts';
+import {
   cardWidth,
   columnGap,
   inputName,
@@ -6,6 +11,7 @@ import {
   setProp,
   stepLayout,
   type Scope,
+  type Step,
 } from './model.ts';
 
 export type Point = { x: number; y: number };
@@ -38,7 +44,102 @@ export function quickPaletteAnchor(
         align: 'end' as const,
       };
 }
-export type GraphFragment = Pick<Scope, 'nodes' | 'edges'> & { pitch: number };
+export type GraphFragment = Pick<Scope, 'nodes' | 'edges'> & {
+  pitch: number;
+  definitions?: NodeDefinition[];
+};
+
+function visitTypes(nodes: readonly Step[], visit: (type: string) => void) {
+  for (const node of nodes) {
+    visit(node.type);
+    if (node.nodes) visitTypes(node.nodes, visit);
+  }
+}
+
+function usedDefinitions(nodes: Step[], definitions: NodeDefinition[] = []) {
+  const types = new Map(
+    definitions.map((item) => [definitionType(item), item])
+  );
+  const used = new Map<string, NodeDefinition>();
+  const visit = (type: string) => {
+    const item = types.get(type);
+    if (!item || used.has(type)) return;
+    used.set(type, item);
+    if (item.graph) visitTypes(item.graph.nodes, visit);
+  };
+  visitTypes(nodes, visit);
+  return [...used.values()];
+}
+
+function importDefinitions(scope: Scope, fragment: GraphFragment) {
+  const incoming = fragment.definitions ?? [];
+  if (!incoming.length)
+    return { nodes: fragment.nodes, definitions: scope.definitions };
+  const aliases = new Map<string, string>();
+  const taken = new Set(incoming.map(definitionType));
+  const rename = (item: NodeDefinition) => {
+    let name = item.name;
+    let type = definitionType(item);
+    for (
+      let n = 2;
+      taken.has(type) || nodeDefinition(type, scope.definitions);
+      n++
+    ) {
+      name = `${item.name}_${n}`;
+      type = definitionType({ ...item, name });
+    }
+    taken.add(type);
+    aliases.set(definitionType(item), name);
+  };
+  let changed: boolean;
+  do {
+    changed = false;
+    for (const item of incoming) {
+      const type = definitionType(item);
+      const existing = nodeDefinition(type, scope.definitions);
+      if (!existing || aliases.has(type)) continue;
+      let conflict = JSON.stringify(item) !== JSON.stringify(existing);
+      if (item.graph)
+        visitTypes(item.graph.nodes, (key) => {
+          conflict ||= aliases.has(key);
+        });
+      if (conflict) {
+        rename(item);
+        changed = true;
+      }
+    }
+  } while (changed);
+  const remap = (node: Step): Step => {
+    const alias = aliases.get(node.type);
+    const original = incoming.find(
+      (item) => definitionType(item) === node.type
+    );
+    return {
+      ...node,
+      ...(alias &&
+        original && { type: definitionType({ ...original, name: alias }) }),
+      ...(node.nodes && { nodes: node.nodes.map(remap) }),
+    };
+  };
+  const imported = incoming.flatMap((item) => {
+    const type = definitionType(item);
+    const alias = aliases.get(type);
+    if (!alias && nodeDefinition(type, scope.definitions)) return [];
+    return [
+      {
+        ...item,
+        ...(alias && { name: alias }),
+        ...(item.graph && {
+          graph: { ...item.graph, nodes: item.graph.nodes.map(remap) },
+        }),
+      },
+    ];
+  });
+  return {
+    nodes: fragment.nodes.map(remap),
+    definitions: [...(scope.definitions ?? []), ...imported],
+  };
+}
 
 export function toGraphPoint(
   pointer: Point,
@@ -71,13 +172,15 @@ export function copySteps(
 ): GraphFragment {
   const names = new Set(selected);
   const layout = stepLayout(scope);
+  const nodes = scope.nodes.flatMap((node, index) => {
+    if (!names.has(node.name)) return [];
+    const { x, y } = layout[index]!;
+    return [{ ...node, meta: { ...node.meta, x, y } }];
+  });
   return {
     pitch: cardWidth(scope) + columnGap,
-    nodes: scope.nodes.flatMap((node, index) => {
-      if (!names.has(node.name)) return [];
-      const { x, y } = layout[index]!;
-      return [{ ...node, meta: { ...node.meta, x, y } }];
-    }),
+    nodes,
+    definitions: usedDefinitions(nodes, scope.definitions),
     edges: scope.edges.filter(
       ({ src, dst }) => names.has(src.node) && names.has(dst.node)
     ),
@@ -94,6 +197,7 @@ export function pasteSteps(scope: Scope, fragment: GraphFragment) {
     ...fragment.nodes.map(({ meta }) => Number(meta?.x ?? 0))
   );
   const pasted = structuredClone(fragment);
+  const imported = importDefinitions(scope, pasted);
   const right = Math.max(
     0,
     ...stepLayout(scope).map(({ x }) => x + cardWidth(scope))
@@ -105,7 +209,7 @@ export function pasteSteps(scope: Scope, fragment: GraphFragment) {
     names.add(name);
     return name;
   };
-  const nodes = pasted.nodes.map((node) => {
+  const nodes = imported.nodes.map((node) => {
     const name = unique(node.name, usedNames);
     renamed.set(node.name, name);
     const input = inputName(node);
@@ -141,6 +245,7 @@ export function pasteSteps(scope: Scope, fragment: GraphFragment) {
   return {
     scope: {
       ...scope,
+      ...(imported.definitions && { definitions: imported.definitions }),
       nodes: [...scope.nodes, ...nodes],
       edges: [...scope.edges, ...edges],
     },

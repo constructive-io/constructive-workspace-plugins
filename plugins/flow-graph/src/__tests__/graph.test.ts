@@ -10,6 +10,7 @@ import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
 import {
   boxHits,
   copySteps,
+  pasteSteps,
   quickPaletteAnchor,
   toGraphPoint,
 } from '../editing.ts';
@@ -35,6 +36,53 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('imports a copied type and remaps transitive conflicts without overwriting the destination', () => {
+    const nested = {
+      context: 'js',
+      category: 'asset',
+      name: 'Inner',
+      graph: {
+        name: 'Inner',
+        nodes: [
+          { name: 'Number', type: 'data:number', props: [prop('value', 7)] },
+        ],
+        edges: [],
+      },
+    };
+    const outer = {
+      context: 'js',
+      category: 'asset',
+      name: 'Outer',
+      graph: {
+        name: 'Outer',
+        nodes: [{ name: 'Nested', type: 'asset:Inner' }],
+        edges: [],
+      },
+    };
+    const source = {
+      nodes: [{ name: 'Copied', type: 'asset:Outer' }],
+      edges: [],
+      definitions: [outer, nested],
+    };
+    const existing = {
+      ...nested,
+      graph: {
+        ...nested.graph,
+        nodes: [
+          { name: 'Number', type: 'data:number', props: [prop('value', 2)] },
+        ],
+      },
+    };
+    const dest = { nodes: [], edges: [], definitions: [outer, existing] };
+    const { scope } = pasteSteps(dest, copySteps(source, ['Copied']));
+    expect(scope.definitions?.slice(0, 2)).toEqual(dest.definitions);
+    expect(scope.nodes[0]?.type).toBe('asset:Outer_2');
+    expect(
+      scope.definitions?.find(({ name }) => name === 'Outer_2')?.graph?.nodes[0]
+        ?.type
+    ).toBe('asset:Inner_2');
+    expect(evaluate(scope, {}, 'Copied').output).toBe(7);
+  });
   it('lays out just the selected steps without moving disconnected neighbours', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });
