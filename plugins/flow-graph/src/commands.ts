@@ -22,7 +22,7 @@ import {
   promotionName,
   scopeOf,
   setProp,
-  stepPosition,
+  stepLayout,
   typeInfo,
   localTypes,
   type FlowContext,
@@ -246,17 +246,19 @@ const promote = defineCommand({
         type: 'graph:input',
         props: [prop('portName', alias), prop('value', item.value)],
       };
+      const inferred = stepLayout(inside);
       const nested = editScope(graph, path, (scope) => ({
         nodes: [
           { ...exposed, meta: freeStepPosition(scope, exposed) },
-          ...scope.nodes.map((step, index) =>
-            typeof step.meta?.x === 'number' && typeof step.meta.y === 'number'
-              ? step
-              : {
-                  ...step,
-                  meta: { ...step.meta, ...stepPosition(step, index) },
-                }
-          ),
+          ...scope.nodes.map((step, index) => {
+            if (
+              typeof step.meta?.x === 'number' &&
+              typeof step.meta.y === 'number'
+            )
+              return step;
+            const { x, y } = inferred[index]!;
+            return { ...step, meta: { ...step.meta, x, y } };
+          }),
         ],
         edges: [
           ...scope.edges,

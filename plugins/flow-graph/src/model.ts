@@ -49,31 +49,43 @@ export const stepCard = {
   row: 18,
   result: 20,
 };
-const gridPoint = (index: number) => ({
-  x: 28 + (index % 3) * 173,
-  y: 28 + Math.floor(index / 3) * 105,
-});
-export function stepPosition(node: Step, index: number) {
-  const fallback = gridPoint(index);
-  return {
-    x: typeof node.meta?.x === 'number' ? node.meta.x : fallback.x,
-    y: typeof node.meta?.y === 'number' ? node.meta.y : fallback.y,
-  };
+const grid = { origin: 28, columns: 3, width: 173, minRowHeight: 105, gap: 8 };
+const gridX = (index: number) =>
+  grid.origin + (index % grid.columns) * grid.width;
+
+export function stepLayout(scope: Scope) {
+  let rowY = grid.origin;
+  let rowHeight = grid.minRowHeight;
+  return scope.nodes.map((node, index) => {
+    if (index > 0 && index % grid.columns === 0) {
+      rowY += rowHeight;
+      rowHeight = grid.minRowHeight;
+    }
+    const ports = stepPorts(scope, node);
+    const height = stepHeight(ports, true);
+    rowHeight = Math.max(rowHeight, height + grid.gap);
+    return {
+      x: typeof node.meta?.x === 'number' ? node.meta.x : gridX(index),
+      y: typeof node.meta?.y === 'number' ? node.meta.y : rowY,
+      ports,
+      height,
+    };
+  });
 }
 export function freeStepPosition(scope: Scope, step: Step) {
   const height = stepHeight(stepPorts(scope, step), true);
-  const occupied = scope.nodes.map((node, index) => ({
-    ...stepPosition(node, index),
-    height: stepHeight(stepPorts(scope, node), true),
-  }));
+  const occupied = stepLayout(scope);
   for (let index = 0; ; index++) {
-    const point = gridPoint(index);
+    const point = {
+      x: gridX(index),
+      y: grid.origin + Math.floor(index / grid.columns) * grid.minRowHeight,
+    };
     if (
       occupied.every(
         ({ x, y, height: previousHeight }) =>
-          Math.abs(x - point.x) >= stepCard.width + 8 ||
-          point.y >= y + previousHeight + 8 ||
-          y >= point.y + height + 8
+          Math.abs(x - point.x) >= stepCard.width + grid.gap ||
+          point.y >= y + previousHeight + grid.gap ||
+          y >= point.y + height + grid.gap
       )
     )
       return point;

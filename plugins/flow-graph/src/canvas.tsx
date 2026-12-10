@@ -21,7 +21,7 @@ import {
   stepCard,
   stepHeight,
   stepPorts,
-  stepPosition,
+  stepLayout,
   typeInfo,
   type FlowContext,
   type Port,
@@ -105,14 +105,14 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { id, context } = flow;
   const { graph, scope: path } = context;
   const process = JSON.stringify([id, path]);
+  const layout = stepLayout(scope);
   const steps = new Map(
     scope.nodes.map((node, index) => {
-      const { x, y } = stepPosition(node, index);
+      const { x, y, ports } = layout[index]!;
       const point =
         node.name === drag?.name
           ? { x: Math.max(0, x + drag.dx), y: Math.max(0, y + drag.dy) }
           : { x, y };
-      const ports = stepPorts(scope, node);
       const result = previewValue(context.runs, path, node.name);
       return [
         node.name,
@@ -168,7 +168,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     if (drag?.name !== node.name) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    const { x, y } = stepPosition(node, scope.nodes.indexOf(node));
+    const { x, y } = layout[scope.nodes.indexOf(node)]!;
     if (Math.abs(dx) + Math.abs(dy) > 3)
       act(() =>
         store.run(graphCommands.move, {

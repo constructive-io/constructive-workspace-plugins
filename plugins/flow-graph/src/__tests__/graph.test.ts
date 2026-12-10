@@ -19,10 +19,31 @@ import graph, {
   scopeOf,
   stepCard,
   stepPorts,
-  stepPosition,
+  stepLayout,
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('positions each fallback row below the tallest card in the previous row', () => {
+    const scope = {
+      edges: [],
+      nodes: [
+        { name: 'First', type: 'data:number' },
+        {
+          name: 'Tall',
+          type: 'imported:task',
+          props: Array.from({ length: 6 }, (_, index) =>
+            prop(`input${index}`, 0)
+          ),
+        },
+        { name: 'Third', type: 'data:number' },
+        { name: 'Below', type: 'data:number' },
+      ],
+    };
+    const [first, tall, third, below] = stepLayout(scope);
+    expect(first!.x).toBe(below!.x);
+    expect([first!.y, third!.y]).toEqual([tall!.y, tall!.y]);
+    expect(below!.y).toBeGreaterThan(tall!.y + tall!.height);
+  });
   it('uses observed named outputs on unknown nodes without inventing a value port', () => {
     const node = { name: 'Source', type: 'imported:task' };
     const scope = {
@@ -167,9 +188,11 @@ describe('flow graph processes', () => {
     openPane(store, 'graph.canvas', { id: 'imported', context });
     store.run(graphCommands.scope, { id: 'imported', group: 'Imported' });
     const read = () =>
-      scopeOf(flowPane(store.getState(), 'imported').context.graph, [
-        'Imported',
-      ]).nodes.map(stepPosition);
+      stepLayout(
+        scopeOf(flowPane(store.getState(), 'imported').context.graph, [
+          'Imported',
+        ])
+      ).map(({ x, y }) => ({ x, y }));
     const before = read();
     store.run(graphCommands.promote, {
       id: 'imported',
@@ -267,9 +290,7 @@ describe('flow graph processes', () => {
     const id = store.getState().active!;
     const add = (name: string) => {
       store.run(graphCommands.add, { id, type: 'data:number', name });
-      const points = flowPane(store.getState(), id).context.graph.nodes.map(
-        stepPosition
-      );
+      const points = stepLayout(flowPane(store.getState(), id).context.graph);
       const next = points.pop()!;
       expect(
         points.every(
