@@ -11,7 +11,7 @@ Visual flow-based programming canvas, graph data model, scoped local evaluator, 
   - `graph.set` — Update step properties as undoable workspace edits.
   - `graph.scope` — Enter or exit nested subnet scopes (`graph:subnet`).
   - `graph.promote` — Promote subnet inputs to the enclosing group interface.
-  - `graph.run` / `graph.clear` — Evaluate the active scope locally and clear non-live run entries.
+  - `graph.run` / `graph.clear` — Evaluate the whole graph locally (node previews on the canvas evaluate in the current scope) and clear non-live run entries.
 
 ## How it works
 

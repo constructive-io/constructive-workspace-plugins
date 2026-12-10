@@ -9,11 +9,10 @@ Standalone 3D scene viewport for Constructive Workspace (V2), built on `@vim3d/c
 
 ## Reusable viewport export
 
-Other 3D plugins (such as [`@constructive-workspace/plugin-city-builder`](../city-builder/README.md)) can render compiled Vim3D scenes directly without duplicating Three.js setup:
+Other 3D plugins (such as [`@constructive-workspace/plugin-city-builder`](../city-builder/README.md)) can pass Vim3D scene source text directly to `Viewport`, which compiles and renders it internally without duplicating Three.js setup (use `compile` from the package root when you only need compiled geometry or diagnostics):
 
 ```tsx
-import { compile } from '@constructive-workspace/plugin-vim3d';
-import { Vim3dViewport } from '@constructive-workspace/plugin-vim3d/viewport';
+import { Viewport } from '@constructive-workspace/plugin-vim3d/viewport';
 ```
 
 3D rendering is intentionally kept in its own plugin, separate from the flow-based programming plugins.

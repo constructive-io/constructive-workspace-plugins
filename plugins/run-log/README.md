@@ -11,7 +11,7 @@ Process-following run and execution log for Flow Studio in Constructive Workspac
 `run-log.log` reads `runs` from its followed flow pane's JSON context via `useFollowed`:
 
 - **Follow active** or **pin** to a specific flow process (in the demo `demo.flows` layout, Run Log starts pinned to `revenue-flow` so you can watch its outputs while editing `order-flow`).
-- Shows run status badges, final outputs, intermediate step values, and per-step execution states for Compute runs.
+- Shows run status badges, final outputs, and intermediate step values (`run.values`); use `flows.executions` in [`plugin-flows`](../flows/README.md) to inspect per-step Compute execution states.
 - Provides a **Clear** action (`graph.clear`) that removes finished runs while preserving in-flight Compute executions.
 
 ## Install

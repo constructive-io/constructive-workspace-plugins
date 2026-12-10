@@ -11,9 +11,9 @@ Flow Catalog, Compute-backed flow editor, version history, and execution monitor
   - `flows.executions` (`Compute Executions`, internal) — Lists Compute executions for the followed flow with status refresh and cancellation.
 - **Commands (`flows.*`):**
   - `flows.catalog` — Refresh the flow catalog from the active `FlowAdapter`.
-  - `flows.open` — Open a flow (or specific version) into a `flows.editor` process pane.
+  - `flows.open` — Open a flow into a `flows.editor` process pane.
   - `flows.save` — Save the current flow graph as a new version.
-  - `flows.restore` — Restore an earlier version into the editor.
+  - `flows.restore` — Load a saved snapshot by `version` into the open editor.
   - `flows.run` / `flows.refresh` / `flows.cancel` — Start a Compute execution, poll its status, or request cancellation.
 
 ## Pluggable `FlowAdapter`

@@ -38,7 +38,7 @@ Every directory under `plugins/` is a standalone package that default-exports on
 
 | Plugin                                               | Package                                          | What it provides                                                                                                                                                                                                                      |
 | ---------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`plugins/vim3d`](plugins/vim3d)                     | `@constructive-workspace/plugin-vim3d`           | Standalone 3D viewport (`vim3d.scene`) powered by `@vim3d/core` and Three.js with orbit controls, `vim3d.source` command, and reusable `<Vim3dViewport>` ([README](plugins/vim3d/README.md))                                          |
+| [`plugins/vim3d`](plugins/vim3d)                     | `@constructive-workspace/plugin-vim3d`           | Standalone 3D viewport (`vim3d.scene`) powered by `@vim3d/core` and Three.js with orbit controls, `vim3d.source` command, and reusable `<Viewport>` ([README](plugins/vim3d/README.md))                                               |
 | [`plugins/building-studio`](plugins/building-studio) | `@constructive-workspace/plugin-building-studio` | Procedural floor plans (`building.plan`), process-following parameters (`building.parameters`), isometric massing (`building.massing`), and IFC quantity schedule (`building.schedule`) ([README](plugins/building-studio/README.md)) |
 | [`plugins/city-builder`](plugins/city-builder)       | `@constructive-workspace/plugin-city-builder`    | Procedural street plan (`city.plan`), parameter form (`city.parameters`), and live 3D city view (`city.view`, powered by `plugin-vim3d`) ([README](plugins/city-builder/README.md))                                                   |
 | [`plugins/asset-studio`](plugins/asset-studio)       | `@constructive-workspace/plugin-asset-studio`    | Digital Asset Library (`assets.library`), reusable `DrawerCard`, and process-following Asset Properties (`assets.inspector`) for attaching storage file references to processes ([README](plugins/asset-studio/README.md))            |
@@ -48,7 +48,7 @@ Every directory under `plugins/` is a standalone package that default-exports on
 | Plugin                                         | Package                                       | What it provides                                                                                                                                                                                             |
 | ---------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`plugins/constructive`](plugins/constructive) | `@constructive-workspace/plugin-constructive` | Named GraphQL APIs (`constructive.apis`), auth sign-in and deep links (`constructive.account`), `createConstructiveWorkspace`, and `constructiveOf(store)` client ([README](plugins/constructive/README.md)) |
-| [`plugins/inspector`](plugins/inspector)       | `@constructive-workspace/plugin-inspector`    | Live workspace layout tree, focus, and active-pane outline (`inspector.tree`) ([README](plugins/inspector/README.md))                                                                                        |
+| [`plugins/inspector`](plugins/inspector)       | `@constructive-workspace/plugin-inspector`    | Live workspace layout tree and focus outline (`inspector.tree`) ([README](plugins/inspector/README.md))                                                                                                      |
 | [`plugins/notes`](plugins/notes)               | `@constructive-workspace/plugin-notes`        | Minimal reference plugin: free-text notes pane (`notes.notes`) stored in pane context and `notes.page` layout ([README](plugins/notes/README.md))                                                            |
 
 ## How it all works
@@ -80,7 +80,7 @@ All durable workspace state lives in a single JSON-serializable `WorkspaceState`
 
 - **Layout tree (`content` and `frame`)** — A tree of `row`, `column`, `tabs`, and leaf `pane` nodes with flex sizing and optional preview/pinned tab flags.
 - **Pane context (`pane.context`)** — Every pane stores its own state as plain JSON inside the tree (for example, a flow's graph and run history, a building's footprint parameters, or a note's text). Derived views (drawings, 3D meshes, quantity schedules, local flow previews) are computed from that context.
-- **Focus & active process (`focus`, `active`)** — `focus` tracks whichever pane currently has keyboard/pointer focus; `active` tracks the last focused _targetable_ process pane so inspector and log panes know what to follow even while you interact with them.
+- **Focus, active, and target panes (`focus`, `active`, `target`)** — `focus` tracks whichever pane currently has keyboard/pointer focus; `active` is the most recent non-following pane (a pane without `follow`, regardless of `targetable`); `target` is the most recent targetable pane (`targetable !== false`). Commands and followers use these selectors so auxiliary panes know which process to operate on even while you interact with them.
 - **Commands & undo history** — State changes execute through typed `defineCommand` handlers (`arg.string()`, `arg.number()`, options providers, async abort signals). Every undoable command automatically integrates with workspace undo/redo, keyboard shortcuts, the command line (`runLine` / `complete`), and the command palette.
 
 ### Dynamic panes & process followers
@@ -89,7 +89,7 @@ The workspace treats panes as live, rearrangeable views over processes:
 
 - **Dynamic layouts** — Split panes into rows or columns, group panes into tabs (`open <kind> --tab`), open replaceable preview tabs (`--preview`), move panes between groups (`move`), or switch whole multi-pane workspaces with `layout <id>.<name>`.
 - **Drawers & Progressive Card Stack** — Plugins can push inline or slide-over detail surfaces using `@constructive-workspace/chrome/drawers` and `@constructive-workspace/chrome/progressive-card-stack` (bounded 4-role stack with full-width Position 1 & 2, 24 px / 6 px peeks, deterministic policy resolution, and state preservation).
-- **Active vs. pinned followers** — Targetable panes (`targetable !== false`, such as `graph.canvas`, `building.plan`, `city.plan`) act as independent processes. Auxiliary panes (`targetable: false`, such as `parameters.inspector`, `run-log.log`, `building.massing`, `assets.inspector`, `city.view`) declare a follower mode:
+- **Active vs. pinned followers** — Process panes (such as `graph.canvas`, `building.plan`, `city.plan`) have no `follow` setting and act as independent leaders. Auxiliary panes (typically marked `targetable: false`, such as `parameters.inspector`, `run-log.log`, `building.massing`, `assets.inspector`, `city.view`) become followers by setting `follow`:
   - **Follow active** (`follow: 'active'`): automatically tracks whichever compatible process pane is active.
   - **Pin to process** (`follow: { pane: '<id>' }`): stays locked to a specific process even while you click and edit another process side by side. If the pinned process closes, the workspace automatically returns the follower to active mode.
 
@@ -159,6 +159,7 @@ All plugins use [Constructive Blocks](https://constructive-io.github.io/blocks/)
      defineCommand,
      defineExtension,
      definePane,
+     findPane,
      updatePane,
    } from '@constructive-workspace/core';
 
@@ -180,10 +181,13 @@ All plugins use [Constructive Blocks](https://constructive-io.github.io/blocks/)
          args: { by: arg.number().optional() },
          run(store, { by = 1 }) {
            store.update((state) => {
-             if (!state.active) return state;
-             return updatePane<CounterContext>(state, state.active, (pane) => ({
-               ...pane,
-               context: { count: pane.context.count + by },
+             const pane = state.active
+               ? findPane(state, state.active)
+               : undefined;
+             if (!pane || pane.kind !== 'counter.view') return state;
+             return updatePane<CounterContext>(state, pane.id, (current) => ({
+               ...current,
+               context: { count: current.context.count + by },
              }));
            });
          },

@@ -10,13 +10,13 @@ Run `pnpm dev` from the repository root and enter `layout city.builder` in the w
 
 - **Panes:**
   - `city.plan` (`City Plan`) — Targetable process pane rendering a 2D procedural street and lot plan derived from `CitySpec` JSON context.
-  - `city.parameters` (`City Parameters`, `targetable: false`) — Low-border parameter form for blocks, block size, street width, lots per block, max floors, sprawl, coverage, parks, and seed.
+  - `city.parameters` (`City Parameters`, `targetable: false`) — Low-border parameter form for blocks, block size, street width, lots per side, max floors, sprawl, coverage, parks, and seed.
   - `city.view` (`City View`, `targetable: false`) — Live 3D Vim3D viewport compiling the followed city process into 3D massing.
 - **Layout:** `city.builder` (`City Builder`) — Opens `midtown` and `harbor` plans alongside `city.parameters` and `city.view`.
 - **Commands:**
   - `city.set [--id <pane>] [--blocks N] [--maxFloors N] ...` — Update city parameters (undoable).
   - `city.reset [--id <pane>]` — Reset a city process to default parameters (undoable).
-  - `city.report [--id <pane>]` — Print building count, park lots, tallest height, floor area, and site dimensions.
+  - `city.report [--id <pane>]` — Print building count, park lots, maximum floor count, floor area, and site dimensions.
 
 Click either plan to make it active, or pin `city.parameters` / `city.view` to a specific city process to compare designs side by side.
 
