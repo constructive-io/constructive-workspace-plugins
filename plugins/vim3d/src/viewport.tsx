@@ -5,7 +5,7 @@ import { Vim3DPlayer, Vim3DViewControls, type ViewState } from '@vim3d/threejs';
 import { RotateCcw } from 'lucide-react';
 import { WebGLRenderer } from 'three';
 
-import { compile } from './compile.ts';
+import { compile, describe } from './compile.ts';
 
 export type ViewportProps = {
   /** Vim3D scene text. A new text rebuilds the scene and keeps the view. */
@@ -59,13 +59,15 @@ export function Viewport({ text, label, className, children }: ViewportProps) {
           Math.max(1, Math.round(height * ratio)),
           false
         );
-        player?.renderFrame(0);
+        const frame = player?.renderFrame(0);
+        setFailure(
+          frame && 'diagnostics' in frame ? describe(frame.diagnostics) : ''
+        );
       };
       draw();
       if (view.current) current.setView(view.current);
       observer = new ResizeObserver(draw);
       observer.observe(element);
-      setFailure('');
     } catch (error) {
       setFailure(error instanceof Error ? error.message : String(error));
     }
