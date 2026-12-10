@@ -714,6 +714,33 @@ describe('flow graph processes', () => {
     });
   });
 
+  it.each(['graph:prop', 'core:graphProp'])(
+    'rejects replacing a numeric wire with a %s output declared as text',
+    (type) => {
+      const store = createWorkspaceStore({ extensions: [graph] });
+      const context = makeExample('Order', 24, 8);
+      context.graph.nodes.push({
+        name: 'Label',
+        type,
+        props: [{ name: 'value', type: 'string', value: 'shipping' }],
+      });
+      const id = 'graph-property-wire';
+      openPane(store, 'graph.canvas', { id, context });
+      expect(() =>
+        store.run(graphCommands.connect, {
+          id,
+          from: 'Label',
+          output: 'value',
+          to: 'Subtotal',
+          input: 'b',
+        })
+      ).toThrow('Cannot connect Label.value (string) to Subtotal.b (number).');
+      const graphAfter = flowPane(store.getState(), id).context.graph;
+      expect(graphAfter.edges).toEqual(context.graph.edges);
+      expect(evaluate(graphAfter, {}).output).toBe(32);
+    }
+  );
+
   it('keeps a graph property output available after disconnecting its last wire', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Property output', 24, 8);

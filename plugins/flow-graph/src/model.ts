@@ -287,6 +287,11 @@ const boundaryValueType = (node: Step) =>
     ? (node.props?.find(({ name }) => name === 'dataType')?.value ?? 'any')
     : undefined;
 
+const graphPropertyType = (node: Step) =>
+  node.props?.find(({ name }) => name === 'dataType')?.value ??
+  node.props?.find(({ name }) => name === 'value')?.type ??
+  node.props?.find(({ name }) => name === 'default')?.type;
+
 export function declaredPortType(
   step: Step,
   port: string,
@@ -300,6 +305,10 @@ export function declaredPortType(
       (node) => outputName(node) === port
     );
     return (
+      (port === 'value' &&
+      (step.type === 'graph:prop' || step.type === 'core:graphProp')
+        ? graphPropertyType(step)
+        : undefined) ??
       (port === 'value' ? boundaryValueType(step) : undefined) ??
       definition?.outputs?.find(({ name }) => name === port)?.type ??
       (child && boundaryValueType(child)) ??
@@ -325,9 +334,7 @@ export function stepPorts(scope: Scope, node: Step) {
   const properties = node.props ?? [];
   const boundaryType =
     node.type === 'graph:prop'
-      ? (properties.find(({ name }) => name === 'dataType')?.value ??
-        properties.find(({ name }) => name === 'value' || name === 'default')
-          ?.type)
+      ? graphPropertyType(node)
       : boundaryValueType(node);
   const childInputs = (node.nodes ?? definition?.graph?.nodes ?? []).flatMap(
     (child) => {
