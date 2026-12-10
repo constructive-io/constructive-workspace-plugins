@@ -9,7 +9,7 @@ import {
   type WorkspaceStore,
 } from '@constructive-workspace/core';
 
-export type NotesContext = { text: string };
+export type NotesContext = { text?: string };
 
 // Writes the text into the pane's context as one change, so one undo
 // brings back what was there before.
@@ -25,7 +25,7 @@ export function setText(store: WorkspaceStore, id: string, text: string) {
 // Typing stays in the component; the text goes into the workspace state
 // when the field is left, so undo steps are whole edits, not keystrokes.
 export default function Notes({ pane, store }: PaneProps<NotesContext>) {
-  const saved = pane.context.text;
+  const saved = pane.context.text ?? '';
   const [draft, setDraft] = useState(saved);
   useEffect(() => setDraft(saved), [saved]);
   return (
