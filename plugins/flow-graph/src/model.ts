@@ -445,6 +445,25 @@ export const outputName = (node: Step) => {
   return typeof name === 'string' && name ? name : node.name;
 };
 
+export function formatParameterValue(value: Json, jsonMode = false) {
+  return !jsonMode && typeof value === 'string' ? value : JSON.stringify(value);
+}
+
+export function parseParameterValue(
+  text: string,
+  value: Json,
+  jsonMode = false
+): Json {
+  if (!jsonMode && typeof value === 'string') return text;
+  if (!jsonMode && typeof value === 'number') {
+    const number = Number(text);
+    if (!text.trim() || !Number.isFinite(number))
+      throw new Error('Enter a finite number.');
+    return number;
+  }
+  return JSON.parse(text) as Json;
+}
+
 export function inspectedInputs(scope: Scope, node: Step) {
   const wires = new Map(
     scope.edges
@@ -463,7 +482,15 @@ export function inspectedInputs(scope: Scope, node: Step) {
       const value =
         child.props?.find((prop) => prop.name === 'value')?.value ??
         child.props?.find((prop) => prop.name === 'default')?.value;
-      return [[name, value] as const];
+      return [
+        [
+          name,
+          {
+            value,
+            type: child.props?.find((prop) => prop.name === 'dataType')?.value,
+          },
+        ] as const,
+      ];
     })
   );
   const type = node.type === 'const:number' ? 'data:number' : node.type;
@@ -483,11 +510,14 @@ export function inspectedInputs(scope: Scope, node: Step) {
       prop(
         name,
         defaults.get(name) ??
-          boundaryDefaults.get(name) ??
+          boundaryDefaults.get(name)?.value ??
           parameterMetadata(node.type, name)?.default ??
           null
       ),
     wire: wires.get(name),
+    ...((boundaryDefaults.get(name)?.type ??
+      definition?.inputs?.find((port) => port.name === name)?.type) ===
+      'any' && { jsonMode: true }),
   }));
 }
 

@@ -16,7 +16,7 @@ import {
   toGraphPoint,
 } from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
-import { hasInlineValueChanged, parseInlineValue } from '../inline-value.tsx';
+import { hasInlineValueChanged } from '../inline-value.tsx';
 import { wrapSubnet } from '../subnets.ts';
 import graph, {
   cardWidth,
@@ -25,6 +25,8 @@ import graph, {
   flowPane,
   graphCommands,
   inspectedInputs,
+  formatParameterValue,
+  parseParameterValue as parseInlineValue,
   makeExample,
   prop,
   previewValue,
@@ -37,6 +39,33 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('parses an any-typed subnet input as JSON even when its default is a string', () => {
+    const subnet = {
+      name: 'Subnet',
+      type: 'core:subnet',
+      nodes: [
+        {
+          name: 'Input',
+          type: 'core:graphInput',
+          props: [
+            prop('portName', 'value'),
+            prop('dataType', 'any'),
+            prop('default', 'yes'),
+          ],
+        },
+      ],
+    };
+    const field = inspectedInputs({ nodes: [subnet], edges: [] }, subnet)[0]!;
+    expect(formatParameterValue(field.item.value, field.jsonMode)).toBe(
+      '"yes"'
+    );
+    expect(parseInlineValue('false', field.item.value, field.jsonMode)).toBe(
+      false
+    );
+    expect(parseInlineValue('"false"', field.item.value, field.jsonMode)).toBe(
+      'false'
+    );
+  });
   it('distinguishes an inline JSON null from a string with the same display text', () => {
     const next = parseInlineValue('"null"', null);
     expect(next).toBe('null');

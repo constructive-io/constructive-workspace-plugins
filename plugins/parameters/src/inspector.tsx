@@ -15,6 +15,8 @@ import {
   FollowBar,
   graphCommands,
   inspectedInputs,
+  formatParameterValue,
+  parseParameterValue,
   isFlow,
   parameterMetadata,
   promotionName,
@@ -77,20 +79,21 @@ function Parameter({
   item,
   label,
   metadata,
+  jsonMode,
   onChange,
   className = '',
 }: {
   item: Property;
   label: string;
   metadata?: ReturnType<typeof parameterMetadata>;
+  jsonMode?: boolean;
   onChange: (value: Json) => void;
   className?: string;
 }) {
-  const format = (value: Json) =>
-    typeof value === 'string' ? value : JSON.stringify(value);
+  const format = (value: Json) => formatParameterValue(value, jsonMode);
   const [text, setText] = useState(format(item.value));
   const [error, setError] = useState('');
-  const choices = metadata?.choices;
+  const choices = jsonMode ? undefined : metadata?.choices;
   if (choices?.some(({ value }) => value === item.value))
     return (
       <div
@@ -111,7 +114,7 @@ function Parameter({
         ))}
       </div>
     );
-  if (typeof item.value === 'boolean')
+  if (!jsonMode && typeof item.value === 'boolean')
     return (
       <Switch
         aria-label={label}
@@ -121,18 +124,8 @@ function Parameter({
     );
   const commit = () => {
     try {
-      const value =
-        typeof item.value === 'string'
-          ? text
-          : typeof item.value === 'number'
-            ? Number(text)
-            : JSON.parse(text);
-      if (
-        typeof item.value === 'number' &&
-        (!text.trim() || !Number.isFinite(value))
-      )
-        throw new Error('Enter a finite number.');
-      if (format(item.value) !== format(value)) onChange(value);
+      const value = parseParameterValue(text, item.value, jsonMode);
+      if (JSON.stringify(item.value) !== JSON.stringify(value)) onChange(value);
       setError('');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Invalid value.');
@@ -144,7 +137,7 @@ function Parameter({
       <Input
         aria-label={label}
         aria-invalid={!!error}
-        type={typeof item.value === 'number' ? 'number' : 'text'}
+        type={!jsonMode && typeof item.value === 'number' ? 'number' : 'text'}
         step="any"
         size="sm"
         value={text}
@@ -208,11 +201,14 @@ export default function Inspector({ pane, store }: PaneProps) {
               <legend className="mb-2 flex w-full items-center gap-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground after:h-px after:flex-1 after:bg-border">
                 {section}
               </legend>
-              {fields.map(({ item, wire }) => {
+              {fields.map(({ item, wire, jsonMode }) => {
                 const metadata = parameterMetadata(node.type, item.name);
                 const label = metadata?.label ?? item.name;
                 const range =
-                  !wire && metadata?.range && typeof item.value === 'number'
+                  !jsonMode &&
+                  !wire &&
+                  metadata?.range &&
+                  typeof item.value === 'number'
                     ? metadata.range
                     : null;
                 const change = (value: Json) =>
@@ -283,6 +279,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                             item={item}
                             label={label}
                             metadata={metadata}
+                            jsonMode={jsonMode}
                             onChange={change}
                           />
                         )}
