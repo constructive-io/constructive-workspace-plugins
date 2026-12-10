@@ -26,27 +26,42 @@ import {
 function RangeParameter({
   label,
   range,
-  value,
+  item,
   onChange,
 }: {
   label: string;
   range: { min: number; max: number; step: number };
-  value: number;
-  onChange: (value: number) => void;
+  item: Property & { value: number };
+  onChange: (value: Json) => void;
 }) {
   const [draft, setDraft] = useState<number | null>(null);
+  const { min, max, step } = range;
+  const sliderValue = Math.min(
+    max,
+    Math.max(min, min + Math.round((item.value - min) / step) * step)
+  );
   return (
     <div className="grid gap-1">
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="font-medium">{label}</span>
-        <span className="font-mono tabular-nums text-muted-foreground">
-          {draft ?? value}
-        </span>
+        {draft === null ? (
+          <Parameter
+            key={item.value}
+            item={item}
+            label={`${label} (exact)`}
+            onChange={onChange}
+            className="h-6 w-24 max-w-full px-1.5 text-right text-xs"
+          />
+        ) : (
+          <span className="h-6 font-mono tabular-nums text-muted-foreground">
+            {draft}
+          </span>
+        )}
       </div>
       <Slider
         {...range}
         aria-label={label}
-        value={draft ?? value}
+        value={draft ?? sliderValue}
         onValueChange={(next) => setDraft(next as number)}
         onValueCommitted={(next) => {
           setDraft(null);
@@ -58,30 +73,18 @@ function RangeParameter({
   );
 }
 
-const fitsRange = (
-  item: Property,
-  range: { min: number; max: number; step: number }
-) => {
-  if (
-    typeof item.value !== 'number' ||
-    item.value < range.min ||
-    item.value > range.max
-  )
-    return false;
-  const ticks = (item.value - range.min) / range.step;
-  return Math.abs(ticks - Math.round(ticks)) < 1e-8;
-};
-
 function Parameter({
   item,
   label,
   metadata,
   onChange,
+  className = '',
 }: {
   item: Property;
   label: string;
-  metadata: ReturnType<typeof parameterMetadata>;
+  metadata?: ReturnType<typeof parameterMetadata>;
   onChange: (value: Json) => void;
+  className?: string;
 }) {
   const format = (value: Json) =>
     typeof value === 'string' ? value : JSON.stringify(value);
@@ -145,7 +148,7 @@ function Parameter({
         step="any"
         size="sm"
         value={text}
-        className="border-transparent bg-muted/50 font-mono shadow-none"
+        className={`border-transparent bg-muted/50 font-mono shadow-none ${className}`}
         onChange={(event) => setText(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
@@ -209,7 +212,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                 const metadata = parameterMetadata(node.type, item.name);
                 const label = metadata?.label ?? item.name;
                 const range =
-                  !wire && metadata?.range && fitsRange(item, metadata.range)
+                  !wire && metadata?.range && typeof item.value === 'number'
                     ? metadata.range
                     : null;
                 const change = (value: Json) =>
@@ -266,7 +269,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                             ])}
                             label={label}
                             range={range}
-                            value={item.value}
+                            item={{ ...item, value: item.value }}
                             onChange={change}
                           />
                         ) : (
