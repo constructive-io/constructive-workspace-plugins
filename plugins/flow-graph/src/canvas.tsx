@@ -15,6 +15,13 @@ import { useFollowed } from '@constructive-workspace/core/react';
 
 import { graphCommands, isFlow } from './commands.ts';
 import { nodeDefinition } from './definitions.ts';
+import { InlineValue } from './inline-value.tsx';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  popoverSurfaceClass,
+} from '@constructive-io/ui/popover';
 import {
   boxHits,
   copySteps,
@@ -27,6 +34,7 @@ import {
   cardWidth,
   executionSteps,
   inputName,
+  inspectedInputs,
   nodeLabel,
   outputName,
   portRows,
@@ -815,6 +823,21 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
               const at = steps.get(node.name)!;
               const selected = selection.includes(node.name);
               const { ports, result } = at;
+              const parameters = inspectedInputs(scope, node);
+              const updateValue = (
+                parameter: string,
+                value: Parameters<typeof InlineValue>[0]['value']
+              ) =>
+                store.run(graphCommands.set, {
+                  id,
+                  node: node.name,
+                  parameter,
+                  value,
+                });
+              const extra = parameters.filter(
+                ({ item, wire }) =>
+                  !wire && !ports.inputs.some(({ name }) => name === item.name)
+              );
               const execution = runSteps.get(node.name);
               const boundary =
                 inputName(node) !== undefined || outputName(node) !== undefined;
@@ -943,10 +966,51 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                         </span>
                       )}
                     </Button>
+                    {extra.length > 0 && selected && (
+                      <Popover>
+                        <PopoverTrigger
+                          render={
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              aria-label={`Edit ${node.name} parameters`}
+                              className="absolute right-2 top-0 h-4 px-1 text-2xs"
+                            />
+                          }
+                        >
+                          ···
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className={`${popoverSurfaceClass} w-40 gap-1 p-2`}
+                          align="end"
+                        >
+                          {extra.map(({ item }) => (
+                            <label
+                              key={item.name}
+                              className="flex min-w-0 justify-between gap-1 text-xs"
+                            >
+                              <span className="truncate" title={item.name}>
+                                {item.name}
+                              </span>
+                              <InlineValue
+                                label={`${node.name}: ${item.name}`}
+                                value={item.value}
+                                onChange={(value) =>
+                                  updateValue(item.name, value)
+                                }
+                              />
+                            </label>
+                          ))}
+                        </PopoverContent>
+                      </Popover>
+                    )}
                     {ports.outputs[0] && outputHandle(node, ports.outputs[0])}
                   </div>
                   {Array.from({ length: portRows(ports) }, (_, index) => {
                     const input = ports.inputs[index];
+                    const parameter =
+                      input &&
+                      parameters.find(({ item }) => item.name === input.name);
                     const output = ports.outputs[index + 1];
                     return (
                       <div
@@ -981,6 +1045,15 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                             <span className="truncate" title={input.name}>
                               {input.name}
                             </span>
+                            {parameter && !parameter.wire && (
+                              <InlineValue
+                                label={`${node.name}: ${input.name}`}
+                                value={parameter.item.value}
+                                onChange={(value) =>
+                                  updateValue(input.name, value)
+                                }
+                              />
+                            )}
                           </>
                         )}
                         {output && (

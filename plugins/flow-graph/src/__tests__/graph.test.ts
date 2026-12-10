@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
 import { boxHits, copySteps, toGraphPoint } from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
+import { parseInlineValue } from '../inline-value.tsx';
 import { wrapSubnet } from '../subnets.ts';
 import graph, {
   cardWidth,
@@ -29,6 +30,23 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('edits a decimal inline without changing a wired input', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const set = (node: string, parameter: string) =>
+      store.run(graphCommands.set, {
+        id,
+        node,
+        parameter,
+        value: parseInlineValue('-2.75', 0),
+      });
+    set('Units', 'value');
+    expect(() => set('Subtotal', 'a')).toThrow('Disconnect the input');
+    expect(evaluate(flowPane(store.getState(), id).context.graph).output).toBe(
+      5.25
+    );
+  });
   it('uses board coordinates for box selection, wire endpoints and drags when zoomed', () => {
     const origin = { x: 44, y: 35 };
     expect(toGraphPoint({ x: 244, y: 115 }, origin, 2)).toEqual({
