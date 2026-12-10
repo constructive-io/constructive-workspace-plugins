@@ -324,14 +324,17 @@ export async function servePiChat(
 
   if (request.headers['content-type'] !== 'application/json')
     return json(response, 415);
-  let body = '';
+  const chunks: Buffer[] = [];
+  let length = 0;
   for await (const chunk of request) {
-    body += String(chunk);
-    if (body.length > 32_000) return json(response, 413);
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    length += bytes.length;
+    if (length > 32_000) return json(response, 413);
+    chunks.push(bytes);
   }
   let data: Record<string, unknown>;
   try {
-    data = JSON.parse(body);
+    data = JSON.parse(Buffer.concat(chunks, length).toString('utf8'));
   } catch {
     return json(response, 400);
   }
