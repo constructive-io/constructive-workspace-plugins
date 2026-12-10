@@ -25,6 +25,7 @@
     "@constructive-workspace/plugin-inspector": "workspace:*",
     "@constructive-workspace/plugin-notes": "workspace:*",
     "@constructive-workspace/plugin-parameters": "workspace:*",
+    "@constructive-workspace/plugin-pi-chat": "workspace:*",
     "@constructive-workspace/plugin-run-log": "workspace:*",
     "@constructive-workspace/plugin-storage": "workspace:*",
     "@constructive-workspace/plugin-vim3d": "workspace:*",

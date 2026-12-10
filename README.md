@@ -13,8 +13,9 @@ pnpm dev
 
 Requires **Node.js 22.18+** and **pnpm 10**.
 
-`pnpm dev` launches the demo workspace host (`apps/demo`) with all 13 plugins loaded, opening **Flow Studio** by default. Open the command palette (`Ctrl/Cmd+K`) or terminal drawer (`Ctrl/Cmd+J`) and run any layout command to explore the other workspaces:
+`pnpm dev` launches the demo workspace host (`apps/demo`) with all available plugins loaded, opening **Flow Studio** by default. Open the command palette (`Ctrl/Cmd+K`) or terminal drawer (`Ctrl/Cmd+J`) and run any layout command to explore the other workspaces:
 
+- `layout demo.pi-chat` — **Pi Harness Chat** (session list and streaming chat; runs live on loopback with `DEEPSEEK_API_KEY`, otherwise uses a deterministic demo)
 - `layout demo.flows` — **Flow Studio** (two independent flow graphs, active Parameters inspector, Flow Catalog, and a pinned Run Log)
 - `layout building.studio` — **Building Studio** (two building floor plans with process-following parameters, isometric massing, and IFC schedule)
 - `layout city.builder` — **City Builder** (two procedural city plans with live parameters and a Vim3D 3D viewport)
@@ -54,6 +55,7 @@ Every directory under `plugins/` is a standalone package that default-exports on
 | [`plugins/storage`](plugins/storage)           | `@constructive-workspace/plugin-storage`      | Database bucket provisioning, file uploads and confirmation, and copyable storage references ([README](plugins/storage/README.md))                                                                           |
 | [`plugins/inspector`](plugins/inspector)       | `@constructive-workspace/plugin-inspector`    | Live workspace layout tree and focus outline (`inspector.tree`) ([README](plugins/inspector/README.md))                                                                                                      |
 | [`plugins/notes`](plugins/notes)               | `@constructive-workspace/plugin-notes`        | Minimal reference plugin: free-text notes pane (`notes.notes`) stored in pane context and `notes.page` layout ([README](plugins/notes/README.md))                                                            |
+| [`plugins/pi-chat`](plugins/pi-chat)           | `@constructive-workspace/plugin-pi-chat`      | Pi session list (`pi-chat.sessions`) and streaming chat (`pi-chat.chat`) with approvals, queuing, steering, and stop ([README](plugins/pi-chat/README.md))                                                |
 
 ## How it all works
 
