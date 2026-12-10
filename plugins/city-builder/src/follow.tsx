@@ -14,7 +14,7 @@ import {
 import type { PaneNode, PaneProps } from '@constructive-workspace/core';
 import { shallowEqual, useWorkspace } from '@constructive-workspace/core/react';
 
-import { cityPanes } from './commands.ts';
+import { PLAN_KIND, cityPanes } from './commands.ts';
 
 // The city this pane shows, as a quiet menu: follow the active plan or pin one.
 export function FollowLine({
@@ -55,7 +55,11 @@ export function FollowLine({
           className="-ml-2 h-8 w-auto max-w-full min-w-0 gap-1.5 border-transparent bg-transparent px-2 text-sm dark:bg-transparent font-medium shadow-none before:hidden hover:bg-muted/60 dark:hover:bg-muted/60"
         >
           <SelectValue>
-            {() => leader?.title ?? leader?.id ?? 'Choose a city'}
+            {() =>
+              leader?.kind === PLAN_KIND
+                ? (leader.title ?? leader.id)
+                : 'Choose a city'
+            }
           </SelectValue>
         </SelectTrigger>
         <SelectPopup alignItemWithTrigger={false}>
