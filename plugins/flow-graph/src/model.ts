@@ -54,10 +54,13 @@ const gridX = (index: number) =>
   grid.origin + (index % grid.columns) * grid.width;
 
 type CardRect = { x: number; y: number; height: number };
+const rightWithGap = ({ x }: CardRect) => x + stepCard.width + grid.gap;
+const bottomWithGap = ({ y, height }: CardRect) => y + height + grid.gap;
 const intersects = (a: CardRect, b: CardRect) =>
-  Math.abs(a.x - b.x) < stepCard.width + grid.gap &&
-  a.y < b.y + b.height + grid.gap &&
-  b.y < a.y + a.height + grid.gap;
+  a.x < rightWithGap(b) &&
+  b.x < rightWithGap(a) &&
+  a.y < bottomWithGap(b) &&
+  b.y < bottomWithGap(a);
 
 export function stepLayout(scope: Scope) {
   const cards = scope.nodes.map((node, index) => {
@@ -78,7 +81,7 @@ export function stepLayout(scope: Scope) {
     if (card.hasSavedX || card.y === undefined) continue;
     const rect = { x: card.x, y: card.y, height: card.height };
     for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
-      rect.x = hit.x + stepCard.width + grid.gap;
+      rect.x = rightWithGap(hit);
     card.x = rect.x;
     occupied.push(rect);
   }
@@ -94,7 +97,7 @@ export function stepLayout(scope: Scope) {
     if (y !== undefined) return { x, y, ports, height };
     const rect = { x, y: rowY, height };
     for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
-      rect.y = hit.y + hit.height + grid.gap;
+      rect.y = bottomWithGap(hit);
     occupied.push(rect);
     rowHeight = Math.max(rowHeight, rect.y - rowY + height + grid.gap);
     return { ...rect, ports };

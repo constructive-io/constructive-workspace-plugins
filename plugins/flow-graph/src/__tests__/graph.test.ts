@@ -24,6 +24,19 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('clears a fractional saved X without getting stuck on the gap boundary', () => {
+    const scope: Scope = {
+      edges: [],
+      nodes: [
+        { name: 'Saved Y', type: 'data:number', meta: { y: 28.5 } },
+        { name: 'Saved', type: 'data:number', meta: { x: 108.03, y: 28.5 } },
+      ],
+    };
+    expect(stepLayout(scope)).toMatchObject([
+      { x: 256.03, y: 28.5 },
+      { x: 108.03, y: 28.5 },
+    ]);
+  });
   it('keeps a graph property output available after disconnecting its last wire', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Property output', 24, 8);
