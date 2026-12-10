@@ -459,10 +459,12 @@ describe('flow graph processes', () => {
     store.run(graphCommands.wrap, { id, name: 'Wrapped' });
     const doc = () => flowPane(store.getState(), id).context.graph;
     expect(evaluate(doc(), {}, 'Result', ['Wrapped']).output).toBe(32);
+    const exportedResult = doc().edges.find(({ dst }) => dst.node === 'Result')!
+      .src.port;
     store.run(graphCommands.connect, {
       id,
       from: 'Wrapped',
-      output: 'Result_value',
+      output: exportedResult,
       to: 'Subtotal',
       input: 'a',
     });
