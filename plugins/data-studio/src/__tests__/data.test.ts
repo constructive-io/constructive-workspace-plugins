@@ -111,9 +111,15 @@ describe('Data Studio', () => {
     expect(await runLine(store, 'tables')).toBe('customers\nproducts\norders');
     const output = await runLine(
       store,
-      'data.select orders --where status=pending'
+      'show orders --where status=pending'
     );
     expect(output).toContain('1003');
     expect(output).not.toContain('1002');
+  });
+
+  it('leaves workspace select available by its short name', async () => {
+    const store = studio();
+    await runLine(store, 'select orders 1002');
+    expect(store.getState().selection.orders).toEqual(['1002']);
   });
 });

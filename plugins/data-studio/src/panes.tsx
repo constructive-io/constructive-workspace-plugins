@@ -304,7 +304,7 @@ export function Console({ store }: PaneProps) {
         aria-live="polite"
         className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-2 font-mono text-xs"
       >
-        {output || 'Try data.select orders or help data.table.'}
+        {output || 'Try data.show orders or help data.table.'}
       </pre>
       <form
         onSubmit={(event) => {

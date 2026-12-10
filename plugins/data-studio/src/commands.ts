@@ -201,7 +201,7 @@ export const describe = defineCommand({
   },
 });
 
-export const select = defineCommand({
+export const show = defineCommand({
   title: 'Print rows',
   history: false,
   args: { table: tableArg, where: arg.string().optional() },
