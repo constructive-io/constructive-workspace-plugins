@@ -31,12 +31,19 @@ export function piChatDevServer(): Plugin {
     }),
     configureServer(server) {
       if (!process.env.DEEPSEEK_API_KEY) return;
-      const sessions = new Map<string, ReturnType<typeof start>>();
-      const activeStreams = new Set<import('node:http').ServerResponse>();
+      type LiveSession = Awaited<ReturnType<typeof start>>;
+      const sessions = new Map<
+        string,
+        { ready: Promise<LiveSession>; live?: LiveSession }
+      >();
+      const activeRequests = new Map<
+        import('node:http').ServerResponse,
+        string
+      >();
       const root = mkdtemp(join(tmpdir(), 'workspace-pi-chat-'));
       async function start(id: string) {
         const pi = await loadPiRuntime();
-        const directory = join(await root, id);
+        const directory = await mkdtemp(join(await root, `${id}-`));
         const cwd = join(directory, 'sandbox');
         const agentDir = join(directory, 'agent');
         await Promise.all([
@@ -60,7 +67,7 @@ export function piChatDevServer(): Plugin {
         const model = models.find(({ id }) => id === 'deepseek-flash');
         if (!model) throw new Error('Pi could not find DeepSeek Flash.');
         const settingsManager = pi.SettingsManager.inMemory();
-        return createPiHarnessSession(
+        const live = await createPiHarnessSession(
           {
             runId: id,
             pi,
@@ -100,6 +107,16 @@ export function piChatDevServer(): Plugin {
               : (name === 'read' || name === 'edit') &&
                 input.path === 'README.md'
         );
+        return {
+          session: live.session,
+          async close() {
+            try {
+              await live.close();
+            } finally {
+              await rm(directory, { recursive: true, force: true });
+            }
+          },
+        };
       }
       server.middlewares.use(endpoint, (request, response) => {
         const id = request.url?.slice(1);
@@ -115,21 +132,42 @@ export function piChatDevServer(): Plugin {
           (!origin || origin === `http://${host}`) &&
           (request.method !== 'POST' || origin === `http://${host}`);
         const resolve = async () => {
-          let session = sessions.get(id);
-          if (!session) {
-            if (sessions.size >= 16) return;
-            session = start(id).catch((error) => {
+          const existing = sessions.get(id);
+          if (existing) {
+            sessions.delete(id);
+            sessions.set(id, existing);
+            return (await existing.ready).session;
+          }
+          let retire: Promise<void> | undefined;
+          if (sessions.size >= 16) {
+            const connected = new Set(activeRequests.values());
+            const candidate = [...sessions].find(
+              ([key, entry]) =>
+                !connected.has(key) &&
+                entry.live?.session.getSnapshot().status === 'idle'
+            );
+            if (!candidate) return;
+            sessions.delete(candidate[0]);
+            retire = candidate[1].live!.close().catch((error) => {
+              server.config.logger.error(
+                `Pi chat: could not close an idle session: ${error instanceof Error ? error.message : 'close failed'}`
+              );
+            });
+          }
+          const entry: { ready: Promise<LiveSession>; live?: LiveSession } = {
+            ready: (async () => {
+              await retire;
+              return (entry.live = await start(id));
+            })().catch((error) => {
               sessions.delete(id);
               throw error;
-            });
-            sessions.set(id, session);
-          }
-          return (await session).session;
+            }),
+          };
+          sessions.set(id, entry);
+          return (await entry.ready).session;
         };
-        if (request.method === 'GET') {
-          activeStreams.add(response);
-          response.on('close', () => activeStreams.delete(response));
-        }
+        activeRequests.set(response, id);
+        response.on('close', () => activeRequests.delete(response));
         void servePiChat(request, response, resolve, authorize).catch(
           (error) => {
             server.config.logger.error(
@@ -141,9 +179,9 @@ export function piChatDevServer(): Plugin {
         );
       });
       server.httpServer?.on('close', () => {
-        for (const response of activeStreams) response.destroy();
+        for (const response of activeRequests.keys()) response.destroy();
         void Promise.allSettled(
-          [...sessions.values()].map(async (session) => (await session).close())
+          [...sessions.values()].map(async ({ ready }) => (await ready).close())
         ).then(async () => {
           await rm(await root, { recursive: true, force: true });
         });
