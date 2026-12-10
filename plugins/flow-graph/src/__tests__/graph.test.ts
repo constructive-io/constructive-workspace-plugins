@@ -20,6 +20,7 @@ import graph, {
   scopeOf,
   stepCard,
   stepPorts,
+  subnetCard,
   type Scope,
   stepLayout,
 } from '../index.ts';
@@ -414,7 +415,11 @@ describe('flow graph processes', () => {
     ).toBeLessThan(
       outer[doc.nodes.findIndex(({ name }) => name === 'Pricing')]!.x
     );
-    const scope = scopeOf(doc, ['Pricing']);
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.promote, { id, node: 'Units', parameter: 'value' });
+    const scope = scopeOf(flowPane(store.getState(), id).context.graph, [
+      'Pricing',
+    ]);
     const cards = new Map(
       scope.nodes.map((node, index) => [node.name, stepLayout(scope)[index]!])
     );
@@ -428,13 +433,23 @@ describe('flow graph processes', () => {
       cards.get('Subtotal')!,
       output,
     ];
+    const promoted = cards.get('Input: value')!;
+    expect(promoted.x).toBe(input.x);
+    expect(
+      promoted.y + promoted.height <= input.y ||
+        input.y + input.height <= promoted.y
+    ).toBe(true);
     for (let i = 1; i < ordered.length; i++)
-      expect(ordered[i]!.x).toBeGreaterThan(
-        ordered[i - 1]!.x + cardWidth(scope)
-      );
-    expect(canvasSize(ordered, cardWidth(scope)).width).toBeLessThanOrEqual(
-      495
+      expect(
+        ordered[i]!.x - ordered[i - 1]!.x - cardWidth(scope)
+      ).toBeGreaterThanOrEqual(40);
+    const board = canvasSize(
+      [...ordered, promoted],
+      cardWidth(scope),
+      subnetCard.inset
     );
+    expect(board.width).toBeLessThanOrEqual(495);
+    expect(board.height).toBeLessThanOrEqual(154);
   });
 
   it('keeps the root result when wrapping it with a step that feeds another output', () => {

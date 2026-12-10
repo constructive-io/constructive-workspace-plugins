@@ -20,6 +20,7 @@ import {
   stepHeight,
   stepPorts,
   stepLayout,
+  subnetCard,
   type FlowContext,
   type Port,
   type Step,
@@ -40,13 +41,14 @@ type Point = { x: number; y: number };
 
 export function canvasSize(
   steps: Iterable<Point & { height: number }>,
-  width = defaultWidth
+  width = defaultWidth,
+  padding = 14
 ) {
   let boardWidth = width;
   let boardHeight = header;
   for (const { x, y, height } of steps) {
-    boardWidth = Math.max(boardWidth, x + width + 14);
-    boardHeight = Math.max(boardHeight, y + height + 14);
+    boardWidth = Math.max(boardWidth, x + width + padding);
+    boardHeight = Math.max(boardHeight, y + height + padding);
   }
   return { width: boardWidth, height: boardHeight };
 }
@@ -155,7 +157,12 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       ? wireFrom.port
       : null;
   const wireStart = source && anchor(source, true);
-  const board = canvasSize(steps.values(), width);
+  const centered = scope.compact && scope.nodes.length > 0;
+  const board = canvasSize(
+    steps.values(),
+    width,
+    scope.compact ? subnetCard.inset : undefined
+  );
   const act = (run: () => unknown) => {
     try {
       run();
@@ -380,11 +387,11 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       )}
       <div
         ref={viewportRef}
-        className="min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px]"
+        className={`min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] ${centered ? 'flex flex-col' : ''}`}
       >
         <div
           ref={boardRef}
-          className="relative mx-auto min-h-full"
+          className={`relative mx-auto ${centered ? 'my-auto shrink-0' : 'min-h-full'}`}
           style={board}
         >
           <svg

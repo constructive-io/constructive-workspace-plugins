@@ -61,7 +61,7 @@ export const stepCard = {
   result: 20,
 };
 const grid = { origin: 28, columns: 3, width: 173, minRowHeight: 105, gap: 8 };
-export const subnetCard = { width: 105, pitch: 121, inset: 10 };
+export const subnetCard = { width: 88, pitch: 128, inset: 10 };
 export const cardWidth = (scope: Scope) =>
   scope.compact ? subnetCard.width : stepCard.width;
 const gridX = (index: number, scope: Scope) =>

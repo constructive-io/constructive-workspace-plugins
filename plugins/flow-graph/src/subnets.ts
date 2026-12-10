@@ -38,7 +38,11 @@ const resultInput = (node: Step) =>
 
 function innerRanks(nodes: Step[], wires: Wire[]) {
   const ranks = new Map<string, number>();
-  const pending = new Set(nodes.map(({ name }) => name));
+  const pending = new Set<string>();
+  for (const node of nodes) {
+    if (inputName(node) !== undefined) ranks.set(node.name, 0);
+    else pending.add(node.name);
+  }
   while (pending.size) {
     const ready = [...pending].filter((name) =>
       wires.every(({ src, dst }) => dst.node !== name || !pending.has(src.node))
