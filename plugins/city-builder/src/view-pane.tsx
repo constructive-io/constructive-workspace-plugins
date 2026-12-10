@@ -30,7 +30,15 @@ export default function ViewPane({ pane, store }: PaneProps) {
           />
         </Viewport>
       ) : (
-        <NoCity />
+        <>
+          <FollowLine
+            pane={pane}
+            store={store}
+            leader={leader}
+            className="px-4 pt-2.5"
+          />
+          <NoCity />
+        </>
       )}
     </div>
   );
