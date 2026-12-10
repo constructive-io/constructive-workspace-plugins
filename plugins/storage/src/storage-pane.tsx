@@ -233,7 +233,7 @@ function Files({
     () => (signal: AbortSignal) => api.listFiles(databaseId, bucket.id, signal),
     [api, databaseId, bucket.id, version]
   );
-  const files = useLoad(loadFiles);
+  const files = useLoad(loadFiles, api);
 
   async function upload(file: File) {
     if (operation.current) return;
