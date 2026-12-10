@@ -9,6 +9,35 @@ import {
 } from './model.ts';
 
 export type Point = { x: number; y: number };
+export const paletteMime = 'application/x-constructive-node-type';
+export function quickPaletteAnchor(
+  point: Point,
+  cards: readonly {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }[],
+  screenWidth: number
+) {
+  const distance = ({ left, right, top, bottom }: (typeof cards)[number]) =>
+    Math.hypot(
+      Math.max(left - point.x, point.x - right, 0),
+      Math.max(top - point.y, point.y - bottom, 0)
+    );
+  const nearest = cards.reduce<(typeof cards)[number] | undefined>(
+    (best, card) => (!best || distance(card) < distance(best) ? card : best),
+    undefined
+  );
+  const right = Math.max(point.x, nearest?.right ?? point.x);
+  return right + 272 <= screenWidth
+    ? { x: right + 8, y: point.y, align: 'start' as const }
+    : {
+        x: Math.min(point.x, nearest?.left ?? point.x) - 8,
+        y: point.y,
+        align: 'end' as const,
+      };
+}
 export type GraphFragment = Pick<Scope, 'nodes' | 'edges'> & { pitch: number };
 
 export function toGraphPoint(

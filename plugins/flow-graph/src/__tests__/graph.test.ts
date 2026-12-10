@@ -7,7 +7,12 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
-import { boxHits, copySteps, toGraphPoint } from '../editing.ts';
+import {
+  boxHits,
+  copySteps,
+  quickPaletteAnchor,
+  toGraphPoint,
+} from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
 import { parseInlineValue } from '../inline-value.tsx';
 import { wrapSubnet } from '../subnets.ts';
@@ -30,6 +35,32 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('inserts a palette drop in graph coordinates and offsets quick insert past the nearest card', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const point = toGraphPoint({ x: 650, y: 480 }, { x: 50, y: 80 }, 2);
+    store.run(graphCommands.add, {
+      id,
+      type: 'math:divide',
+      name: 'Divide',
+      ...point,
+    });
+    expect(
+      flowPane(store.getState(), id).context.graph.nodes.at(-1)?.meta
+    ).toEqual({ x: 300, y: 200 });
+    const card = { left: 370, right: 490, top: 185, bottom: 260 };
+    expect(quickPaletteAnchor({ x: 400, y: 210 }, [card], 1000)).toEqual({
+      x: 498,
+      y: 210,
+      align: 'start',
+    });
+    expect(quickPaletteAnchor({ x: 400, y: 210 }, [card], 700)).toEqual({
+      x: 362,
+      y: 210,
+      align: 'end',
+    });
+  });
   it('edits a decimal inline without changing a wired input', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

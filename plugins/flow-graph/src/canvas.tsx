@@ -25,6 +25,8 @@ import {
 import {
   boxHits,
   copySteps,
+  paletteMime,
+  quickPaletteAnchor,
   toGraphPoint,
   type GraphFragment,
   type Point,
@@ -157,7 +159,10 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>(origin);
   const [fitted, setFitted] = useState(false);
-  const [quick, setQuick] = useState<{ screen: Point; at: Point } | null>(null);
+  const [quick, setQuick] = useState<{
+    screen: ReturnType<typeof quickPaletteAnchor>;
+    at: Point;
+  } | null>(null);
   const [box, setBox] = useState<{ from: Point; to: Point } | null>(null);
   const cursor = useRef<Point | null>(null);
   const leaveCanvas = useRef(false);
@@ -362,7 +367,14 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       cursor.current.y < view.bottom
         ? cursor.current
         : { x: view.left + view.width / 2, y: view.top + view.height / 2 };
-    setQuick({ screen, at: graphPoint(screen) });
+    const cards = Array.from(
+      boardRef.current!.querySelectorAll('[data-graph-card]'),
+      (card) => card.getBoundingClientRect()
+    );
+    setQuick({
+      screen: quickPaletteAnchor(screen, cards, window.innerWidth),
+      at: graphPoint(screen),
+    });
   };
   const keyboard = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
@@ -744,6 +756,22 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           space.current = false;
         }}
         onPointerDown={onBackgroundDown}
+        onDragOver={(event) => {
+          if (!event.dataTransfer.types.includes(paletteMime)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+        }}
+        onDrop={(event) => {
+          const type = event.dataTransfer.getData(paletteMime);
+          const definition = nodeDefinition(type, graph.definitions);
+          if (!definition) return;
+          event.preventDefault();
+          insert(
+            type,
+            definition.label ?? definition.name,
+            graphPoint({ x: event.clientX, y: event.clientY })
+          );
+        }}
         onPointerMove={onBackgroundMove}
         onPointerUp={onBackgroundUp}
         onPointerCancel={() => {

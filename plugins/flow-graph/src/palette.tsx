@@ -12,6 +12,7 @@ import {
   definitionType,
   type NodeDefinition,
 } from './definitions.ts';
+import { paletteMime } from './editing.ts';
 
 const categories: Record<string, string> = {
   const: 'Constants',
@@ -29,7 +30,7 @@ export function NodePalette({
   onAdd,
 }: {
   definitions: NodeDefinition[];
-  anchor?: { x: number; y: number };
+  anchor?: { x: number; y: number; align: 'start' | 'end' };
   onClose?: () => void;
   onAdd: (type: string, label: string) => void;
 }) {
@@ -94,7 +95,7 @@ export function NodePalette({
         </PopoverTrigger>
       )}
       <PopoverContent
-        align={anchor ? 'start' : 'end'}
+        align={anchor?.align ?? 'end'}
         finalFocus={anchor ? false : undefined}
         initialFocus={search}
         aria-label="Node palette"
@@ -129,6 +130,17 @@ export function NodePalette({
                     size="xs"
                     variant="ghost"
                     className="w-full justify-between gap-2"
+                    draggable
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = 'copy';
+                      event.dataTransfer.setData(paletteMime, type);
+                    }}
+                    onDragEnd={(event) => {
+                      if (event.dataTransfer.dropEffect !== 'copy') return;
+                      setOpen(false);
+                      setQuery('');
+                      onClose?.();
+                    }}
                     onClick={() => add(item)}
                   >
                     <span className="min-w-0 truncate">
