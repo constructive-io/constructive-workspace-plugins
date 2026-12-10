@@ -5,6 +5,7 @@ import chrome from '@constructive-workspace/chrome';
 import { Workspace } from '@constructive-workspace/core/react';
 import hello from '@constructive-workspace/example-hello';
 import terminal from '@constructive-workspace/example-terminal';
+import assetStudio from '@constructive-workspace/plugin-asset-studio';
 import buildingStudio from '@constructive-workspace/plugin-building-studio';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
 import flowGraph, {
@@ -36,6 +37,7 @@ const { store, dispose } = createConstructiveWorkspace({
     hello,
     demo,
     buildingStudio,
+    assetStudio,
     flowGraph,
     flows,
     parameters,

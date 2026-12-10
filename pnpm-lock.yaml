@@ -49,6 +49,9 @@ importers:
       '@constructive-workspace/example-terminal':
         specifier: github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/examples/terminal-drawer
         version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/examples/terminal-drawer(9a6b7d1cc0b7327496c2f1650a303c36)
+      '@constructive-workspace/plugin-asset-studio':
+        specifier: workspace:*
+        version: link:../../plugins/asset-studio
       '@constructive-workspace/plugin-building-studio':
         specifier: workspace:*
         version: link:../../plugins/building-studio
@@ -98,6 +101,28 @@ importers:
       vite:
         specifier: ^7.3.1
         version: 7.3.8(@types/node@25.9.12)(jiti@2.7.0)(lightningcss@1.33.0)
+
+  plugins/asset-studio:
+    dependencies:
+      '@constructive-io/ui':
+        specifier: ^0.17.2
+        version: 0.17.2(9a6b7d1cc0b7327496c2f1650a303c36)
+      '@constructive-workspace/plugin-building-studio':
+        specifier: workspace:*
+        version: link:../building-studio
+      '@constructive-workspace/plugin-constructive':
+        specifier: workspace:*
+        version: link:../constructive
+      '@remixicon/react':
+        specifier: 4.8.0
+        version: 4.8.0(react@19.3.1)
+    devDependencies:
+      '@constructive-workspace/core':
+        specifier: github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/packages/workspace(react@19.3.1)
+      react:
+        specifier: ^19.2.6
+        version: 19.3.1
 
   plugins/building-studio:
     dependencies:

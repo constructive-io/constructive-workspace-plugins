@@ -15,6 +15,7 @@
     "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace",
     "@constructive-workspace/example-hello": "github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/examples/hello-pane",
     "@constructive-workspace/example-terminal": "github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/examples/terminal-drawer",
+    "@constructive-workspace/plugin-asset-studio": "workspace:*",
     "@constructive-workspace/plugin-building-studio": "workspace:*",
     "@constructive-workspace/plugin-constructive": "workspace:*",
     "@constructive-workspace/plugin-flow-graph": "workspace:*",
