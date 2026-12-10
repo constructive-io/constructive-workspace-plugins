@@ -163,11 +163,15 @@ export function piChatDevServer(): Plugin {
           let retire: Promise<void> | undefined;
           if (sessions.size >= 16) {
             const connected = new Set(activeRequests.values());
-            const candidate = [...sessions].find(
-              ([key, entry]) =>
-                !connected.has(key) &&
-                entry.live?.session.getSnapshot().status === 'idle'
-            );
+            const candidate = [...sessions].find(([key, entry]) => {
+              if (connected.has(key)) return false;
+              const state = entry.live?.session.getSnapshot();
+              return (
+                state?.status === 'idle' &&
+                !state.queue.length &&
+                !state.tools.some((tool) => tool.approval)
+              );
+            });
             if (!candidate) return;
             sessions.delete(candidate[0]);
             retire = candidate[1].live!.close().catch((error) => {
