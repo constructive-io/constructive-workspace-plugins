@@ -10,7 +10,11 @@ import {
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
-import type { PaneProps, WorkspaceStore } from '@constructive-workspace/core';
+import type {
+  PaneNode,
+  PaneProps,
+  WorkspaceStore,
+} from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
 
 import { graphCommands, isFlow } from './commands.ts';
@@ -146,6 +150,19 @@ export function revealOffset(start: number, end: number, viewport: number) {
 
 export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { leader, selection } = useFollowed(pane.id);
+  if (!leader || !isFlow(leader)) return null;
+  return <FlowCanvas flow={leader} selection={selection} store={store} />;
+}
+
+function FlowCanvas({
+  flow,
+  selection,
+  store,
+}: {
+  flow: PaneNode<FlowContext>;
+  selection: ReturnType<typeof useFollowed>['selection'];
+  store: WorkspaceStore;
+}) {
   const [notice, setNotice] = useState('');
   const [naming, setNaming] = useState<'wrap' | 'type' | null>(null);
   const [draftName, setDraftName] = useState('');
@@ -180,11 +197,10 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const boardRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLDivElement>(null);
   const reveal = useRef<{ id: string; name: string } | null>(null);
-  const flow = leader && isFlow(leader) ? leader : null;
-  const scope = flow ? scopeOf(flow.context.graph, flow.context.scope) : null;
-  const active = scope?.nodes.find((step) => step.name === selection[0]);
-  const flowId = flow?.id;
-  const process = JSON.stringify([flowId, flow?.context.scope]);
+  const scope = scopeOf(flow.context.graph, flow.context.scope);
+  const active = scope.nodes.find((step) => step.name === selection[0]);
+  const flowId = flow.id;
+  const process = JSON.stringify([flowId, flow.context.scope]);
   useLayoutEffect(() => {
     setPinnedBoard(null);
     setDrag(null);
@@ -263,7 +279,6 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       revealOffset(card.top - y, card.bottom - y, viewport.clientHeight)
     );
   }, [active, flowId]);
-  if (!flow || !scope) return null;
   const { id, context } = flow;
   const { graph, scope: path } = context;
   const runSteps = executionSteps(context.runs, path);
