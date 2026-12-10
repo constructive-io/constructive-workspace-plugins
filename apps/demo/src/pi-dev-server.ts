@@ -53,6 +53,11 @@ export function piChatDevServer(): Plugin {
         }
       };
       process.once('exit', removeRoot);
+      const onTerminate = () => {
+        process.exitCode ??= 143;
+        void server.close().catch(removeRoot);
+      };
+      process.on('SIGTERM', onTerminate);
       let closing: Promise<void> | undefined;
       async function start(id: string) {
         const pi = await loadPiRuntime();
@@ -203,6 +208,7 @@ export function piChatDevServer(): Plugin {
               (await ready).close()
             )
           );
+          process.off('SIGTERM', onTerminate);
           process.off('exit', removeRoot);
           removeRoot();
         })());
