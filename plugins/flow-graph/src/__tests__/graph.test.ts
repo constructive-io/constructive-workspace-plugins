@@ -6,7 +6,7 @@ import {
 } from '@constructive-workspace/core';
 import { describe, expect, it } from 'vitest';
 
-import { revealOffset } from '../canvas.tsx';
+import { canvasSize, revealOffset } from '../canvas.tsx';
 import { pinOptions } from '../follow-bar.tsx';
 import graph, {
   evaluate,
@@ -24,6 +24,15 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it.each([false, true])(
+    'fits the example with preview strips inside the compact canvas (multiply: %s)',
+    (multiply) => {
+      const { graph } = makeExample('Example', 24, 8, multiply);
+      const board = canvasSize(stepLayout(graph));
+      expect(board.width).toBeLessThanOrEqual(495);
+      expect(board.height).toBeLessThanOrEqual(190);
+    }
+  );
   it('clears a fractional saved X without getting stuck on the gap boundary', () => {
     const scope: Scope = {
       edges: [],

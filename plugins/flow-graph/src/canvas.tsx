@@ -45,6 +45,16 @@ const bend = (from: Point, to: Point) => {
 };
 type Point = { x: number; y: number };
 
+export function canvasSize(steps: Iterable<Point & { height: number }>) {
+  let boardWidth = width;
+  let boardHeight = header;
+  for (const { x, y, height } of steps) {
+    boardWidth = Math.max(boardWidth, x + width + 14);
+    boardHeight = Math.max(boardHeight, y + height + 14);
+  }
+  return { width: boardWidth, height: boardHeight };
+}
+
 export function revealOffset(start: number, end: number, viewport: number) {
   const padding = 8;
   if (start < padding || end - start + 2 * padding > viewport)
@@ -146,14 +156,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       ? wireFrom.port
       : null;
   const wireStart = source && anchor(source, true);
-  const boardWidth = Math.max(
-    530,
-    ...[...steps.values()].map(({ x }) => x + width + 25)
-  );
-  const boardHeight = Math.max(
-    235,
-    ...[...steps.values()].map(({ y, height }) => y + height + 25)
-  );
+  const board = canvasSize(steps.values());
   const act = (run: () => unknown) => {
     try {
       run();
@@ -373,13 +376,13 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       >
         <div
           ref={boardRef}
-          className="relative mx-auto"
-          style={{ width: boardWidth, height: boardHeight }}
+          className="relative mx-auto min-h-full"
+          style={board}
         >
           <svg
             aria-hidden="true"
-            width={boardWidth}
-            height={boardHeight}
+            width={board.width}
+            height={board.height}
             className="pointer-events-none absolute inset-0 text-muted-foreground"
           >
             {scope.edges.map(({ src, dst }, index) => {

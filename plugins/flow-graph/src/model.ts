@@ -350,6 +350,8 @@ export function makeExample(
 ): FlowContext {
   const type = multiply ? 'math:multiply' : 'math:add';
   const total = multiply ? 'Revenue' : 'Subtotal';
+  const left = 14;
+  const columnWidth = stepCard.width + 20;
   const wire = (
     node: string,
     port: string,
@@ -364,25 +366,25 @@ export function makeExample(
           name: 'Units',
           type: 'data:number',
           props: [prop('value', a)],
-          meta: { x: 28, y: 28 },
+          meta: { x: left, y: 14 },
         },
         {
           name: multiply ? 'Unit price' : 'Shipping',
           type: 'data:number',
           props: [prop('value', b)],
-          meta: { x: 28, y: 133 },
+          meta: { x: left, y: 94 },
         },
         {
           name: total,
           type,
           props: [prop('a', 0), prop('b', 0)],
-          meta: { x: 201, y: 79 },
+          meta: { x: left + columnWidth, y: 43 },
         },
         {
           name: 'Result',
           type: 'data:output',
           props: [prop('value', 0)],
-          meta: { x: 374, y: 79 },
+          meta: { x: left + 2 * columnWidth, y: 66 },
         },
       ],
       edges: [

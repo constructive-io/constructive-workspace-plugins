@@ -36,13 +36,13 @@ export default defineExtension({
               id: 'order-flow',
               title: 'Order Flow',
               context: structuredClone(order),
-              size: flex(3),
+              size: flex(1),
             }),
             pane('graph.canvas', {
               id: 'revenue-flow',
               title: 'Revenue Flow',
               context: structuredClone(revenue),
-              size: flex(2),
+              size: flex(1),
             }),
             { size: flex(5) }
           ),
