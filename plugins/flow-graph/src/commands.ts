@@ -33,6 +33,7 @@ import {
   scopeOf,
   setProp,
   stepLayout,
+  stepPorts,
   typeInfo,
   localTypes,
   type FlowContext,
@@ -225,9 +226,25 @@ const connect = defineCommand({
   },
   run(store, { id, from, output, to, input }) {
     edit(store, id, (scope) => {
-      find(scope, from);
-      find(scope, to);
+      const source = find(scope, from);
+      const target = find(scope, to);
       if (from === to) throw new Error('Connect two different steps.');
+      const out = stepPorts(scope, source).outputs.find(
+        ({ name }) => name === output
+      );
+      const into = stepPorts(scope, target).inputs.find(
+        ({ name }) => name === input
+      );
+      if (
+        out &&
+        into &&
+        out.type !== into.type &&
+        out.type !== 'json' &&
+        into.type !== 'json'
+      )
+        throw new Error(
+          `Cannot connect ${from}.${output} (${out.type}) to ${to}.${input} (${into.type}).`
+        );
       return {
         ...scope,
         edges: [

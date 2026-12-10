@@ -638,6 +638,47 @@ describe('flow graph processes', () => {
       { x: 108.03, y: 28.5 },
     ]);
   });
+  it('rejects a mismatched replacement wire but permits any ports on either side', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Order', 24, 8);
+    context.graph.nodes.push(
+      { name: 'Format', type: 'workspace:format' },
+      { name: 'Any source', type: 'core:graphInput' }
+    );
+    const id = 'typed-wires';
+    openPane(store, 'graph.canvas', { id, context });
+    const read = () => flowPane(store.getState(), id).context.graph;
+    const original = read().edges;
+    const connect = (from: string, to: string, input: string) =>
+      store.run(graphCommands.connect, {
+        id,
+        from,
+        output: 'value',
+        to,
+        input,
+      });
+    expect(() => connect('Format', 'Subtotal', 'b')).toThrow(
+      'Cannot connect Format.value (string) to Subtotal.b (number).'
+    );
+    expect(read().edges).toEqual(original);
+    connect('Format', 'Result', 'value');
+    connect('Any source', 'Subtotal', 'b');
+    expect(read().edges).toContainEqual({
+      src: { node: 'Format', port: 'value' },
+      dst: { node: 'Result', port: 'value' },
+    });
+    expect(
+      read().edges.filter(
+        ({ dst }) => dst.node === 'Subtotal' && dst.port === 'b'
+      )
+    ).toEqual([
+      {
+        src: { node: 'Any source', port: 'value' },
+        dst: { node: 'Subtotal', port: 'b' },
+      },
+    ]);
+  });
+
   it('keeps a graph property output available after disconnecting its last wire', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Property output', 24, 8);
