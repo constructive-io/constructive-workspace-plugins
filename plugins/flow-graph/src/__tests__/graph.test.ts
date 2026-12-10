@@ -37,6 +37,22 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('offers an unwired child input on the parent subnet with its boundary default', () => {
+    const subnet = {
+      name: 'Subnet',
+      type: 'core:subnet',
+      nodes: [
+        {
+          name: 'Input',
+          type: 'core:graphInput',
+          props: [prop('portName', 'quantity'), prop('default', 5)],
+        },
+      ],
+    };
+    expect(inspectedInputs({ nodes: [subnet], edges: [] }, subnet)).toEqual([
+      { item: prop('quantity', 5), wire: undefined },
+    ]);
+  });
   it('excludes offscreen steps when a selection box is released outside the viewport', () => {
     const viewport = { left: 100, top: 100, right: 400, bottom: 250 };
     const end = clampToViewport({ x: 500, y: 450 }, viewport);

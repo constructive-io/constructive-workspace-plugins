@@ -456,12 +456,23 @@ export function inspectedInputs(scope: Scope, node: Step) {
   const defaults = new Map(
     definition?.props?.map((item) => [item.name, item.default])
   );
+  const boundaryDefaults = new Map(
+    (node.nodes ?? definition?.graph?.nodes ?? []).flatMap((child) => {
+      const name = inputName(child);
+      if (name === undefined) return [];
+      const value =
+        child.props?.find((prop) => prop.name === 'value')?.value ??
+        child.props?.find((prop) => prop.name === 'default')?.value;
+      return [[name, value] as const];
+    })
+  );
   const type = node.type === 'const:number' ? 'data:number' : node.type;
   const metadata = Object.hasOwn(parameters, type) ? parameters[type]! : {};
   return [
     ...new Set([
       ...Object.keys(metadata),
       ...defaults.keys(),
+      ...boundaryDefaults.keys(),
       ...properties.keys(),
       ...(definition?.inputs?.map(({ name }) => name) ?? []),
       ...wires.keys(),
@@ -472,6 +483,7 @@ export function inspectedInputs(scope: Scope, node: Step) {
       prop(
         name,
         defaults.get(name) ??
+          boundaryDefaults.get(name) ??
           parameterMetadata(node.type, name)?.default ??
           null
       ),
