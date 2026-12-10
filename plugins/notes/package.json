@@ -2,10 +2,31 @@
   "name": "@constructive-workspace/plugin-notes",
   "version": "0.0.0",
   "private": true,
-  "description": "A notes pane: free text kept in the pane's context.",
+  "description": "Minimal reference workspace plugin: free-text notes pane persisted in JSON pane context.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/notes"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/notes#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "notes",
+    "starter-template"
+  ],
   "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

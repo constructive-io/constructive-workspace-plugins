@@ -2,9 +2,32 @@
   "name": "@constructive-workspace/plugin-parameters",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
+  "description": "Low-border, process-following parameter inspector for Flow Studio nodes.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/parameters"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/parameters#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "flow-studio",
+    "parameters",
+    "inspector"
+  ],
+  "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

@@ -2,10 +2,32 @@
   "name": "@constructive-workspace/plugin-asset-studio",
   "version": "0.0.0",
   "private": true,
-  "description": "Digital asset drawers and a process-following building asset inspector.",
+  "description": "Digital asset drawers and a process-following building asset inspector for Constructive Workspace.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/asset-studio"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/asset-studio#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "digital-assets",
+    "storage",
+    "drawers"
+  ],
   "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./drawer-card": "./src/drawer-card.tsx"

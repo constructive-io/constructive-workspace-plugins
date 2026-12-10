@@ -2,10 +2,32 @@
   "name": "@constructive-workspace/plugin-city-builder",
   "version": "0.0.0",
   "private": true,
-  "description": "A small procedural city: a street plan, a parameter form and a 3D view.",
+  "description": "Procedural city studio: street plan, parameter form, and live 3D Vim3D city view.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/city-builder"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/city-builder#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "procedural-city",
+    "vim3d",
+    "3d"
+  ],
   "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

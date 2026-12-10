@@ -2,11 +2,33 @@
   "name": "@constructive-workspace/plugin-constructive",
   "version": "0.0.0",
   "private": true,
-  "description": "Constructive for a workspace: named GraphQL APIs, and sign-in against the ones that are auth APIs.",
+  "description": "Constructive for a workspace: named GraphQL APIs, auth sign-in, deep links, and shared client.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/constructive"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/constructive#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "graphql",
+    "auth",
+    "apis"
+  ],
   "type": "module",
   "sideEffects": [
     "*.css"
+  ],
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
   ],
   "exports": {
     ".": "./src/index.ts",

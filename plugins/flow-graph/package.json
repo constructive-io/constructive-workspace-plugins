@@ -2,9 +2,32 @@
   "name": "@constructive-workspace/plugin-flow-graph",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
+  "description": "Visual flow-based programming canvas, nested subnets, scoped evaluator, and undoable graph commands.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/flow-graph"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flow-graph#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "flow-based-programming",
+    "node-graph",
+    "flow-studio"
+  ],
+  "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

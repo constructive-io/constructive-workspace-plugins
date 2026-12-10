@@ -2,9 +2,32 @@
   "name": "@constructive-workspace/plugin-flows",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
+  "description": "Flow Catalog, Compute-backed flow editor, version history, execution monitor, and pluggable FlowAdapter.",
+  "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/flows"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flows#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace-plugin",
+    "flow-based-programming",
+    "compute",
+    "flow-studio"
+  ],
+  "type": "module",
   "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts"
   },

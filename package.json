@@ -2,9 +2,22 @@
   "name": "constructive-workspace-plugins",
   "version": "0.0.0",
   "private": true,
-  "description": "Panes and plugins for the Constructive workspace.",
+  "description": "Open-source panes, studios, and integrations for the Constructive Workspace (V2) platform.",
   "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace",
+    "plugins",
+    "flow-based-programming",
+    "dynamic-panes",
+    "react",
+    "typescript"
+  ],
   "packageManager": "pnpm@10.18.3",
   "repository": {
     "type": "git",
