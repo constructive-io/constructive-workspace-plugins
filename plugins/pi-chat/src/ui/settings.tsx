@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import {
   Select,
@@ -13,18 +14,20 @@ function Picker({
   value,
   options,
   disabled,
+  describedBy,
   onChange,
 }: {
   name: string;
   value: string;
   options: { value: string; label: string }[];
   disabled: boolean;
+  describedBy?: string;
   onChange?: (value: string) => void;
 }) {
   if (!options.length) return null;
   if (!onChange || options.length === 1)
     return (
-      <span className="px-2 text-foreground">
+      <span className="min-w-0 truncate px-2 text-foreground">
         {options.find((option) => option.value === value)?.label}
       </span>
     );
@@ -32,8 +35,9 @@ function Picker({
     <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger
         aria-label={name}
+        aria-describedby={describedBy}
         size="sm"
-        className="w-auto min-w-0 max-w-full border-0 bg-transparent px-2 text-foreground shadow-none hover:not-data-disabled:bg-accent"
+        className="w-auto min-w-0 border-0 bg-transparent px-2 text-foreground shadow-none hover:not-data-disabled:bg-accent [&>[data-slot=select-icon]]:shrink-0"
       >
         <SelectValue />
       </SelectTrigger>
@@ -59,6 +63,7 @@ export function ChatSessionSettings({
   onModel?: (value: string) => void;
   onThinking?: (value: string) => void;
 }) {
+  const hintId = useId();
   const thinking = settings.thinkingLevels.map((value) => ({
     value,
     label: value === 'off' ? 'Thinking off' : `Thinking: ${value}`,
@@ -72,13 +77,15 @@ export function ChatSessionSettings({
     disabled &&
     ((onModel && settings.models.length > 1) ||
       (onThinking && thinking.length > 1));
+  const lockHint = lockSettings ? 'Settings locked during turn' : undefined;
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex min-w-0 items-center gap-1" title={lockHint}>
       <Picker
         name="Model"
         value={settings.model}
         options={settings.models}
         disabled={disabled}
+        describedBy={lockHint ? hintId : undefined}
         onChange={onModel}
       />
       <Picker
@@ -86,11 +93,12 @@ export function ChatSessionSettings({
         value={settings.thinking}
         options={thinking}
         disabled={disabled}
+        describedBy={lockHint ? hintId : undefined}
         onChange={onThinking}
       />
-      {lockSettings && (
-        <span className="px-1 text-xs text-muted-foreground">
-          Settings locked during turn
+      {lockHint && (
+        <span id={hintId} className="sr-only">
+          {lockHint}
         </span>
       )}
       {context?.tokens != null && percent > 0 && (

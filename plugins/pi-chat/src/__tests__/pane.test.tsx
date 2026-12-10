@@ -62,11 +62,16 @@ it('opens a registered chat, shows approval, and renders the denial', async () =
     ).toMatch(/^Use the read tool/);
     expect(model().disabled).toBe(true);
     expect(container.textContent).toContain('Settings locked during turn');
+    expect(
+      document.getElementById(model().getAttribute('aria-describedby') ?? '')
+        ?.textContent
+    ).toBe('Settings locked during turn');
     await act(async () => button('Deny').click());
     await act(() => vi.advanceTimersByTimeAsync(530).then(() => undefined));
     expect(container.textContent).toContain('I skipped the file.');
     expect(container.textContent).not.toContain('Approval required');
     expect(model().disabled).toBe(false);
+    expect(model().hasAttribute('aria-describedby')).toBe(false);
   } finally {
     act(() => root.unmount());
     container.remove();

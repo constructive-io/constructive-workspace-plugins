@@ -153,7 +153,7 @@ function Conversation({
           onSend={send}
           onStop={() => void perform(() => session.stop())}
           controls={
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Badge variant="secondary">
                 {mode === 'live' ? 'Pi · Live' : 'Pi · Demo'}
               </Badge>
@@ -175,7 +175,7 @@ function Conversation({
                   }
                 />
               ) : (
-                <span className="hidden sm:inline">
+                <span className="hidden truncate sm:block">
                   Enter to send · Shift+Enter for a new line
                 </span>
               )}
