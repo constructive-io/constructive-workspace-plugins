@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { canvasSize, revealOffset } from '../canvas.tsx';
 import { pinOptions } from '../follow-bar.tsx';
 import graph, {
+  cardWidth,
   evaluate,
   flowPane,
   graphCommands,
@@ -398,6 +399,42 @@ describe('flow graph processes', () => {
       )?.props?.[0]?.value
     ).toBe(6);
     expect(evaluate(current().graph).output).toBe(30);
+  });
+
+  it('lays out a wrapped chain from typed inputs through inner steps to outputs', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Units', 'Subtotal'] });
+    store.run(graphCommands.wrap, { id, name: 'Pricing' });
+    const { graph: doc } = flowPane(store.getState(), id).context;
+    const outer = stepLayout(doc);
+    expect(
+      outer[doc.nodes.findIndex(({ name }) => name === 'Shipping')]!.x
+    ).toBeLessThan(
+      outer[doc.nodes.findIndex(({ name }) => name === 'Pricing')]!.x
+    );
+    const scope = scopeOf(doc, ['Pricing']);
+    const cards = new Map(
+      scope.nodes.map((node, index) => [node.name, stepLayout(scope)[index]!])
+    );
+    const input = cards.get('In · Subtotal_b')!;
+    const output = cards.get('Out · Subtotal')!;
+    expect(input.ports.outputs).toEqual([{ name: 'value', type: 'number' }]);
+    expect(output.ports.inputs).toEqual([{ name: 'value', type: 'number' }]);
+    const ordered = [
+      input,
+      cards.get('Units')!,
+      cards.get('Subtotal')!,
+      output,
+    ];
+    for (let i = 1; i < ordered.length; i++)
+      expect(ordered[i]!.x).toBeGreaterThan(
+        ordered[i - 1]!.x + cardWidth(scope)
+      );
+    expect(canvasSize(ordered, cardWidth(scope)).width).toBeLessThanOrEqual(
+      495
+    );
   });
 
   it('uses each named source output independently and accepts a selected output', () => {

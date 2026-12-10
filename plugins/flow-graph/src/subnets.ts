@@ -13,6 +13,7 @@ import {
   stepCard,
   stepLayout,
   stepPorts,
+  subnetCard,
   type Graph,
   type Scope,
   type Step,
@@ -27,6 +28,28 @@ const unique = (name: string, used: Set<string>) => {
 };
 const portId = (name: string) =>
   name.replace(/[^a-zA-Z0-9_]+/g, '_') || 'value';
+
+function innerRanks(nodes: Step[], wires: Wire[]) {
+  const ranks = new Map<string, number>();
+  const pending = new Set(nodes.map(({ name }) => name));
+  while (pending.size) {
+    const ready = [...pending].filter((name) =>
+      wires.every(({ src, dst }) => dst.node !== name || !pending.has(src.node))
+    );
+    for (const name of ready.length ? ready : [[...pending][0]!]) {
+      pending.delete(name);
+      const predecessors = wires.filter(({ dst }) => dst.node === name);
+      ranks.set(
+        name,
+        Math.max(
+          1,
+          ...predecessors.map(({ src }) => (ranks.get(src.node) ?? 0) + 1)
+        )
+      );
+    }
+  }
+  return ranks;
+}
 
 export function wrapSubnet(
   scope: Scope,
@@ -47,20 +70,29 @@ export function wrapSubnet(
   const inside = scope.nodes.flatMap((node, index) =>
     selected.has(node.name) ? [{ node, position: layout[index]! }] : []
   );
-  const x = Math.min(...inside.map(({ position }) => position.x));
-  const y = Math.min(...inside.map(({ position }) => position.y));
+  const exit = inside.reduce((right, entry) =>
+    entry.position.x > right.position.x ? entry : right
+  );
+  const internalWires = scope.edges.filter(
+    ({ src, dst }) => selected.has(src.node) && selected.has(dst.node)
+  );
+  const ranks = innerRanks(
+    inside.map(({ node }) => node),
+    internalWires
+  );
+  const lastRank = Math.max(...ranks.values());
+  const nextY = new Map<number, number>();
   const nodes = inside.map(({ node, position }) => ({
     ...node,
-    meta: {
-      ...node.meta,
-      x: position.x - x + stepCard.width + 32,
-      y: position.y - y + 14,
-    },
+    meta: (() => {
+      const rank = ranks.get(node.name)!;
+      const y =
+        nextY.get(rank) ?? subnetCard.inset + Math.min(16, (rank - 1) * 16);
+      nextY.set(rank, y + position.height + 10);
+      return { ...node.meta, x: subnetCard.inset + rank * subnetCard.pitch, y };
+    })(),
   }));
-  const rightmost = Math.max(...nodes.map(({ meta }) => meta.x));
-  const bottom = Math.max(
-    ...inside.map(({ position }) => position.y - y + 14 + position.height)
-  );
+  const byName = new Map(nodes.map((node) => [node.name, node]));
   const names = new Set(nodes.map((node) => node.name));
   const aliases = new Set<string>();
   const inputs = new Map<string, string>();
@@ -77,15 +109,35 @@ export function wrapSubnet(
         ({ name }) => name === port.port
       )?.type ?? 'json';
     const alias = unique(portId(`${port.node}_${port.port}`), aliases);
-    const edgeNode = unique(alias, names);
+    const display = incoming ? alias : source.name;
+    const edgeNode = unique(`${incoming ? 'In' : 'Out'} · ${display}`, names);
     const group = incoming ? inputs : outputs;
+    const rank = incoming ? 0 : lastRank + 1;
+    const attached = byName.get(source.name)!;
+    const index = (incoming ? ports.inputs : ports.outputs).findIndex(
+      ({ name }) => name === port.port
+    );
+    const offset = incoming
+      ? stepCard.header / 2 + stepCard.row * (Math.max(0, index) + 0.5)
+      : (index <= 0 ? 0 : stepCard.header / 2 + stepCard.row * (index - 0.5)) -
+        stepCard.header / 2 -
+        stepCard.row / 2;
+    const y = Math.max(
+      subnetCard.inset,
+      attached.meta.y + offset,
+      nextY.get(rank) ?? 0
+    );
+    nextY.set(
+      rank,
+      y + stepCard.header + (incoming ? 0 : stepCard.row) + stepCard.result + 8
+    );
     nodes.push({
       name: edgeNode,
       type: incoming ? 'core:graphInput' : 'core:graphOutput',
       props: [prop('portName', alias), prop('dataType', type)],
       meta: {
-        x: incoming ? 14 : rightmost,
-        y: (incoming ? 14 : bottom + 12) + group.size * 64,
+        x: subnetCard.inset + rank * subnetCard.pitch,
+        y,
       },
     });
     group.set(JSON.stringify(port), alias);
@@ -135,7 +187,7 @@ export function wrapSubnet(
       {
         name,
         type: 'core:subnet',
-        meta: { x, y },
+        meta: { x: exit.position.x, y: exit.position.y },
         props: properties,
         nodes,
         edges: childEdges,

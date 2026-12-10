@@ -281,7 +281,10 @@ const promote = defineCommand({
         nodes: [
           {
             ...exposed,
-            meta: { ...exposed.meta, ...freeStepPosition(scope, exposed) },
+            meta: {
+              ...exposed.meta,
+              ...freeStepPosition(scope, exposed, scope.compact),
+            },
           },
           ...scope.nodes.map((step, index) => {
             if (

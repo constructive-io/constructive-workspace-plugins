@@ -9,7 +9,10 @@ import { graphCommands, isFlow } from './commands.ts';
 import { nodeDefinition } from './definitions.ts';
 import { NodePalette } from './palette.tsx';
 import {
+  cardWidth,
+  inputName,
   nodeLabel,
+  outputName,
   portRows,
   previewValue,
   scopeOf,
@@ -22,7 +25,7 @@ import {
   type Step,
 } from './model.ts';
 
-const { width, header, row, result: resultHeight } = stepCard;
+const { width: defaultWidth, header, row, result: resultHeight } = stepCard;
 const portColors = {
   number: 'bg-success-foreground',
   string: 'bg-info-foreground',
@@ -30,12 +33,15 @@ const portColors = {
   json: 'bg-muted-foreground',
 };
 const bend = (from: Point, to: Point) => {
-  const tangent = Math.max(24, Math.abs(to.x - from.x) * 0.45);
+  const tangent = Math.max(0, (to.x - from.x) * 0.45);
   return `M ${from.x} ${from.y} C ${from.x + tangent} ${from.y}, ${to.x - tangent} ${to.y}, ${to.x} ${to.y}`;
 };
 type Point = { x: number; y: number };
 
-export function canvasSize(steps: Iterable<Point & { height: number }>) {
+export function canvasSize(
+  steps: Iterable<Point & { height: number }>,
+  width = defaultWidth
+) {
   let boardWidth = width;
   let boardHeight = header;
   for (const { x, y, height } of steps) {
@@ -108,6 +114,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { graph, scope: path } = context;
   const process = JSON.stringify([id, path]);
   const layout = stepLayout(scope);
+  const width = cardWidth(scope);
   const steps = new Map(
     scope.nodes.map((node, index) => {
       const { x, y, ports } = layout[index]!;
@@ -148,7 +155,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       ? wireFrom.port
       : null;
   const wireStart = source && anchor(source, true);
-  const board = canvasSize(steps.values());
+  const board = canvasSize(steps.values(), width);
   const act = (run: () => unknown) => {
     try {
       run();
@@ -420,6 +427,15 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             const at = steps.get(node.name)!;
             const selected = selection.includes(node.name);
             const { ports, result } = at;
+            const boundary =
+              inputName(node) !== undefined || outputName(node) !== undefined;
+            const title =
+              node.meta?.promotion === true
+                ? `In · ${inputName(node)}`
+                : node.name;
+            const boundaryName = boundary
+              ? title.replace(/^(In|Out) · /, '')
+              : title;
             return (
               <div
                 key={node.name}
@@ -436,7 +452,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                     aria-pressed={selected}
                     aria-label={`Select ${node.name}`}
                     variant="ghost"
-                    className="h-full min-w-0 flex-1 cursor-grab touch-none select-none justify-between gap-1 rounded-t-lg rounded-b-none px-2 text-left active:cursor-grabbing"
+                    className={`h-full w-full min-w-0 flex-1 cursor-grab touch-none select-none rounded-t-lg rounded-b-none px-1.5 text-left active:cursor-grabbing ${boundary || scope.compact || node.type.startsWith('asset:') ? 'flex-col items-start justify-center gap-0' : 'justify-between gap-1 px-2'}`}
                     onClick={(event) => select(node.name, event.shiftKey)}
                     onDoubleClick={() =>
                       node.nodes &&
@@ -471,17 +487,26 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                     onPointerCancel={() => setDrag(null)}
                   >
                     <span
-                      className="min-w-0 truncate text-xs font-semibold"
+                      className="max-w-full truncate text-xs leading-none font-semibold"
                       title={node.name}
                     >
-                      {node.name}
+                      {boundaryName}
                     </span>
-                    <span
-                      className="max-w-[48%] shrink-0 truncate text-2xs font-normal text-muted-foreground"
-                      title={node.type}
-                    >
-                      {node.nodes ? 'Subnet' : nodeLabel(scope, node.type)}
-                    </span>
+                    {boundary ? (
+                      <span className="text-2xs leading-none font-normal text-muted-foreground">
+                        {inputName(node) !== undefined ? 'In' : 'Out'}
+                      </span>
+                    ) : (
+                      <span
+                        className={`shrink-0 truncate text-2xs leading-none font-normal text-muted-foreground ${scope.compact || node.type.startsWith('asset:') ? 'max-w-full' : 'max-w-[48%]'}`}
+                        title={node.type}
+                      >
+                        {node.nodes ||
+                        nodeDefinition(node.type, graph.definitions)?.graph
+                          ? 'Subnet'
+                          : nodeLabel(scope, node.type)}
+                      </span>
+                    )}
                   </Button>
                   {ports.outputs[0] && outputHandle(node, ports.outputs[0])}
                 </div>

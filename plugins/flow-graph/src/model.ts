@@ -44,6 +44,7 @@ export type FlowContext = JsonObject & {
   runs: Run[];
 };
 export type Scope = {
+  compact?: boolean;
   nodes: Step[];
   edges: Wire[];
   definitions?: NodeDefinition[];
@@ -60,23 +61,28 @@ export const stepCard = {
   result: 20,
 };
 const grid = { origin: 28, columns: 3, width: 173, minRowHeight: 105, gap: 8 };
-const gridX = (index: number) =>
-  grid.origin + (index % grid.columns) * grid.width;
+export const subnetCard = { width: 105, pitch: 121, inset: 10 };
+export const cardWidth = (scope: Scope) =>
+  scope.compact ? subnetCard.width : stepCard.width;
+const gridX = (index: number, scope: Scope) =>
+  grid.origin +
+  (index % grid.columns) * (scope.compact ? subnetCard.pitch : grid.width);
 
 type CardRect = { x: number; y: number; height: number };
-const rightWithGap = ({ x }: CardRect) => x + stepCard.width + grid.gap;
+const rightWithGap = ({ x }: CardRect, width: number) => x + width + grid.gap;
 const bottomWithGap = ({ y, height }: CardRect) => y + height + grid.gap;
-const intersects = (a: CardRect, b: CardRect) =>
-  a.x < rightWithGap(b) &&
-  b.x < rightWithGap(a) &&
+const intersects = (a: CardRect, b: CardRect, width: number) =>
+  a.x < rightWithGap(b, width) &&
+  b.x < rightWithGap(a, width) &&
   a.y < bottomWithGap(b) &&
   b.y < bottomWithGap(a);
 
 export function stepLayout(scope: Scope) {
+  const width = cardWidth(scope);
   const cards = scope.nodes.map((node, index) => {
     const ports = stepPorts(scope, node);
     return {
-      x: typeof node.meta?.x === 'number' ? node.meta.x : gridX(index),
+      x: typeof node.meta?.x === 'number' ? node.meta.x : gridX(index, scope),
       y: typeof node.meta?.y === 'number' ? node.meta.y : undefined,
       hasSavedX: typeof node.meta?.x === 'number',
       ports,
@@ -90,8 +96,11 @@ export function stepLayout(scope: Scope) {
   for (const card of cards) {
     if (card.hasSavedX || card.y === undefined) continue;
     const rect = { x: card.x, y: card.y, height: card.height };
-    for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
-      rect.x = rightWithGap(hit);
+    for (
+      let hit;
+      (hit = occupied.find((other) => intersects(rect, other, width)));
+    )
+      rect.x = rightWithGap(hit, width);
     card.x = rect.x;
     occupied.push(rect);
   }
@@ -106,22 +115,32 @@ export function stepLayout(scope: Scope) {
     rowHeight = Math.max(rowHeight, height + grid.gap);
     if (y !== undefined) return { x, y, ports, height };
     const rect = { x, y: rowY, height };
-    for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
+    for (
+      let hit;
+      (hit = occupied.find((other) => intersects(rect, other, width)));
+    )
       rect.y = bottomWithGap(hit);
     occupied.push(rect);
     rowHeight = Math.max(rowHeight, rect.y - rowY + height + grid.gap);
     return { ...rect, ports };
   });
 }
-export function freeStepPosition(scope: Scope, step: Step) {
+export function freeStepPosition(scope: Scope, step: Step, leftLane = false) {
   const height = stepHeight(stepPorts(scope, step), true);
   const occupied = stepLayout(scope);
   for (let index = 0; ; index++) {
     const point = {
-      x: gridX(index),
-      y: grid.origin + Math.floor(index / grid.columns) * grid.minRowHeight,
+      x: leftLane ? subnetCard.inset : gridX(index, scope),
+      y: leftLane
+        ? subnetCard.inset +
+          index * (stepCard.header + stepCard.result + grid.gap)
+        : grid.origin + Math.floor(index / grid.columns) * grid.minRowHeight,
     };
-    if (!occupied.some((other) => intersects({ ...point, height }, other)))
+    if (
+      !occupied.some((other) =>
+        intersects({ ...point, height }, other, cardWidth(scope))
+      )
+    )
       return point;
   }
 }
@@ -189,6 +208,15 @@ export function stepPorts(scope: Scope, node: Step) {
   const info = typeInfo(node.type);
   const definition = nodeDefinition(node.type, scope.definitions);
   const properties = node.props ?? [];
+  const boundaryType =
+    inputName(node) !== undefined ||
+    outputName(node) !== undefined ||
+    node.type === 'core:graphProp' ||
+    node.type === 'graph:prop'
+      ? (properties.find(({ name }) => name === 'dataType')?.value ??
+        properties.find(({ name }) => name === 'value' || name === 'default')
+          ?.type)
+      : undefined;
   const childInputs = (node.nodes ?? []).flatMap((child) => {
     const name = inputName(child);
     return name === undefined
@@ -204,6 +232,9 @@ export function stepPorts(scope: Scope, node: Step) {
         ];
   });
   const typeOf = (name: string) =>
+    (boundaryType !== undefined && name === 'value'
+      ? portKind(boundaryType)
+      : undefined) ??
     childInputs.find((port) => port.name === name)?.type ??
     (definition?.inputs?.some((item) => item.name === name)
       ? portKind(definition.inputs.find((item) => item.name === name)?.type)
@@ -214,7 +245,12 @@ export function stepPorts(scope: Scope, node: Step) {
   const inputNames = new Set([
     ...(info?.inputs ??
       definition?.inputs?.map(({ name }) => name) ??
-      (definition ? [] : properties.map((prop) => prop.name))),
+      (definition ||
+      inputName(node) !== undefined ||
+      outputName(node) !== undefined
+        ? []
+        : properties.map((prop) => prop.name))),
+    ...(node.type === 'graph:output' ? ['value'] : []),
     ...childInputs.map((port) => port.name),
     ...scope.edges
       .filter(({ dst }) => dst.node === node.name)
@@ -253,6 +289,9 @@ export function stepPorts(scope: Scope, node: Step) {
     outputs: [...outputNames].map((name) => ({
       name,
       type:
+        (boundaryType !== undefined && name === 'value'
+          ? portKind(boundaryType)
+          : undefined) ??
         boundaryOutputs.find((port) => port.name === name)?.type ??
         (definition?.outputs?.find((item) => item.name === name)?.type
           ? portKind(
@@ -283,6 +322,7 @@ export const scopeOf = (graph: Graph, path: string[]): Scope => {
     const group = scope.nodes.find((node) => node.name === name);
     if (!group?.nodes) throw new Error(`Group "${name}" no longer exists.`);
     scope = {
+      compact: true,
       nodes: group.nodes,
       edges: group.edges ?? [],
       definitions: graph.definitions,
@@ -305,6 +345,7 @@ export function editScope(
           ? (() => {
               const { nodes, edges } = edit(
                 {
+                  compact: true,
                   nodes: node.nodes,
                   edges: node.edges ?? [],
                   definitions: graph.definitions,
