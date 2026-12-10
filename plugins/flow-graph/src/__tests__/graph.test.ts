@@ -557,6 +557,42 @@ describe('flow graph processes', () => {
     expect(evaluate(doc, {}, 'Instance').output).toBe(17);
   });
 
+  it('renames parent wires and stored overrides when a nested boundary is renamed', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    const doc = () => flowPane(store.getState(), id).context.graph;
+    store.run('workspace.select', { id, items: ['Subtotal'] });
+    store.run(graphCommands.wrap, { id, name: 'Pricing' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.set, {
+      id,
+      node: 'In · Subtotal_b',
+      parameter: 'portName',
+      value: 'shipping',
+    });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Out · Subtotal',
+      parameter: 'portName',
+      value: 'total',
+    });
+    expect(doc().edges).toContainEqual({
+      src: { node: 'Shipping', port: 'value' },
+      dst: { node: 'Pricing', port: 'shipping' },
+    });
+    expect(doc().edges).toContainEqual({
+      src: { node: 'Pricing', port: 'total' },
+      dst: { node: 'Result', port: 'value' },
+    });
+    expect(
+      doc()
+        .nodes.find(({ name }) => name === 'Pricing')
+        ?.props?.map(({ name }) => name)
+    ).toContain('shipping');
+    expect(evaluate(doc()).output).toBe(32);
+  });
+
   it('uses each named source output independently and accepts a selected output', () => {
     const doc: import('../model.ts').Graph = {
       name: 'Split',

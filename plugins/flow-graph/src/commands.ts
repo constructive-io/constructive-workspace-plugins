@@ -23,8 +23,10 @@ import {
   editScope,
   evaluate,
   freeStepPosition,
+  inputName,
   isLiveExecution,
   inspectedInputs,
+  outputName,
   prop,
   promotionName,
   scopeOf,
@@ -203,19 +205,62 @@ const set = defineCommand({
     id: flowId,
   },
   run(store, { id, node, parameter, value }) {
-    edit(store, id, (scope) => {
+    editGraph(store, id, (graph, path, scope) => {
       if (
         scope.edges.some(
           ({ dst }) => dst.node === node && dst.port === parameter
         )
       )
         throw new Error('Disconnect the input before editing its value.');
-      return {
-        ...scope,
-        nodes: scope.nodes.map((step) =>
-          step === find(scope, node) ? setProp(step, parameter, value) : step
-        ),
-      };
+      const step = find(scope, node);
+      const changed = setProp(step, parameter, value);
+      const updated = editScope(graph, path, (current) => ({
+        ...current,
+        nodes: current.nodes.map((entry) => (entry === step ? changed : entry)),
+      }));
+      const portName = inputName(step) !== undefined ? inputName : outputName;
+      const before = portName(step);
+      const after = portName(changed);
+      if (before === undefined || after === undefined || before === after)
+        return updated;
+      if (
+        scope.nodes.some((entry) => entry !== step && portName(entry) === after)
+      )
+        throw new Error(`A boundary already uses "${after}".`);
+      if (!path.length) return updated;
+      const group = path.at(-1)!;
+      const endpoint = portName === inputName ? 'dst' : 'src';
+      return editScope(updated, path.slice(0, -1), (parent) => {
+        const renamed = (candidate: { node: string; port: string }) =>
+          candidate.node === group && candidate.port === before;
+        if (
+          parent.edges.some(
+            (wire) =>
+              wire[endpoint].node === group && wire[endpoint].port === after
+          ) ||
+          (endpoint === 'dst' &&
+            find(parent, group).props?.some((item) => item.name === after))
+        )
+          throw new Error(`The parent subnet already uses "${after}".`);
+        return {
+          ...parent,
+          edges: parent.edges.map((wire) =>
+            renamed(wire[endpoint])
+              ? { ...wire, [endpoint]: { node: group, port: after } }
+              : wire
+          ),
+          nodes: parent.nodes.map((entry) =>
+            endpoint === 'dst' && entry.name === group && entry.props
+              ? {
+                  ...entry,
+                  props: entry.props.map((item) =>
+                    item.name === before ? { ...item, name: after } : item
+                  ),
+                }
+              : entry
+          ),
+        };
+      });
     });
   },
 });
