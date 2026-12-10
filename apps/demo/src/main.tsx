@@ -5,6 +5,7 @@ import chrome from '@constructive-workspace/chrome';
 import { Workspace } from '@constructive-workspace/core/react';
 import hello from '@constructive-workspace/example-hello';
 import terminal from '@constructive-workspace/example-terminal';
+import assetStudio from '@constructive-workspace/plugin-asset-studio';
 import buildingStudio from '@constructive-workspace/plugin-building-studio';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
 import inspector from '@constructive-workspace/plugin-inspector';
@@ -21,7 +22,16 @@ updateTheme();
 scheme.addEventListener('change', updateTheme);
 
 const { store, dispose } = createConstructiveWorkspace({
-  extensions: [chrome, terminal, notes, inspector, hello, demo, buildingStudio],
+  extensions: [
+    chrome,
+    terminal,
+    notes,
+    inspector,
+    hello,
+    demo,
+    buildingStudio,
+    assetStudio,
+  ],
   frame: 'terminal.drawer',
   layout: 'building.studio',
 });
