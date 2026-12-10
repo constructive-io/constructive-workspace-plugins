@@ -69,7 +69,7 @@ export const setBuilding = defineCommand({
           ([name, value]) => pane.context[name as keyof BuildingSpec] === value
         )
           ? pane
-          : { ...pane, context }
+          : { ...pane, context: { ...pane.context, ...context } }
       );
     });
   },
@@ -90,7 +90,7 @@ export const resetBuilding = defineCommand({
         return state;
       return updatePane(state, target, (pane) => ({
         ...pane,
-        context: DEFAULT_BUILDING,
+        context: { ...pane.context, ...DEFAULT_BUILDING },
       }));
     });
   },

@@ -18,6 +18,9 @@ import {
 } from './commands.ts';
 import { DEFAULT_BUILDING, type BuildingSpec } from './model.ts';
 
+export { PLAN_KIND } from './commands.ts';
+export { DEFAULT_BUILDING } from './model.ts';
+
 export default defineExtension({
   id: 'building',
   apiVersion: API_VERSION,
