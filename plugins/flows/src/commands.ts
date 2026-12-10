@@ -16,6 +16,7 @@ import {
   inputName,
   recordRun,
   type FlowContext,
+  type Run,
 } from '@constructive-workspace/plugin-flow-graph';
 
 import {
@@ -232,6 +233,9 @@ const autosave = defineCommand({
     );
   },
 });
+export const executionBanner = ({ id, status }: Pick<Run, 'id' | 'status'>) =>
+  `Execution ${id} · ${status}`;
+
 const run = defineCommand({
   title: 'Start a Compute flow execution',
   args: {
@@ -269,7 +273,7 @@ const run = defineCommand({
     );
     signal.throwIfAborted();
     recordRun(store, target.id, { ...result, kind: 'compute' });
-    return `Execution ${result.id} · ${result.status}`;
+    return executionBanner(result);
   },
 });
 const refresh = defineCommand({

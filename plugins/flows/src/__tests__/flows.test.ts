@@ -11,7 +11,7 @@ import graph, {
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
 import { scheduleAutosave } from '../autosave.ts';
-import { persistedDraft } from '../commands.ts';
+import { executionBanner, persistedDraft } from '../commands.ts';
 import { pollExecution } from '../poll.ts';
 import flows, {
   createComputeAdapter,
@@ -200,7 +200,9 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
       parent === 'older' ? branch : version
     ),
     start: vi.fn(async () => run),
-    status: vi.fn(async () => ({ ...run, status: 'cancelled' })),
+    status: vi
+      .fn(async () => ({ ...run, status: 'cancelled' }))
+      .mockResolvedValueOnce({ ...run, status: 'completed' }),
     cancel: vi.fn(async () => {}),
   };
   const store = createWorkspaceStore({
@@ -241,11 +243,20 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     undefined,
     expect.any(AbortSignal)
   );
+  const banner = () =>
+    executionBanner(
+      flowPane(store.getState(), editor).context.runs.find(
+        ({ kind }) => kind === 'compute'
+      )!
+    );
   store.run(graphCommands.run, { id: editor });
   store.run(graphCommands.clear, { id: editor });
   expect(
     flowPane(store.getState(), editor).context.runs.map(({ id }) => id)
   ).toEqual([run.id]);
+  expect(banner()).toBe('Execution execution · queued');
+  await store.run(flowCommands.refresh, { id: editor, run: run.id });
+  expect(banner()).toBe('Execution execution · completed');
   await store.run(flowCommands.cancel, { id: editor, run: run.id });
   expect(service.cancel).toHaveBeenCalledWith(run.id, expect.any(AbortSignal));
   expect(flowPane(store.getState(), editor).context.runs[0]?.status).toBe(

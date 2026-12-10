@@ -18,6 +18,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { scheduleAutosave } from './autosave.ts';
 import { pollExecution } from './poll.ts';
 import {
+  executionBanner,
   flowCommands,
   persistedDraft,
   type EditorContext,
@@ -187,9 +188,14 @@ export default function Editor(props: PaneProps<EditorContext>) {
               (liveId && pollError?.message)}
           </p>
         )}
-        {!error && !save.error && !run.error && (save.output || run.output) && (
+        {!error && !save.error && !run.error && save.output && (
           <p className="break-all text-xs text-muted-foreground">
-            {save.output || run.output}
+            {save.output}
+          </p>
+        )}
+        {execution && (
+          <p className="break-all text-xs text-muted-foreground">
+            {executionBanner(execution)}
           </p>
         )}
       </div>
