@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { Textarea } from '@constructive-io/ui/textarea';
 import {
   updateNode,
   type PaneNode,
@@ -28,25 +29,17 @@ export default function Notes({ pane, store }: PaneProps<NotesContext>) {
   const [draft, setDraft] = useState(saved);
   useEffect(() => setDraft(saved), [saved]);
   return (
-    <textarea
-      aria-label="Notes"
-      value={draft}
-      placeholder="Write something."
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => {
-        if (draft !== saved) setText(store, pane.id, draft);
-      }}
-      style={{
-        width: '100%',
-        height: '100%',
-        boxSizing: 'border-box',
-        border: 0,
-        outline: 0,
-        resize: 'none',
-        background: 'transparent',
-        color: 'inherit',
-        font: 'inherit',
-      }}
-    />
+    <div className="flex min-h-0 flex-1 flex-col p-1">
+      <Textarea
+        aria-label="Notes"
+        value={draft}
+        placeholder="Write something."
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => {
+          if (draft !== saved) setText(store, pane.id, draft);
+        }}
+        className="min-h-0 flex-1 leading-relaxed [&>textarea]:field-sizing-fixed [&>textarea]:max-h-none [&>textarea]:min-h-0 [&>textarea]:resize-none"
+      />
+    </div>
   );
 }

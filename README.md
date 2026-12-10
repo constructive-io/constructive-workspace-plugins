@@ -27,6 +27,11 @@ else is edited.
 
 The packages are not on npm yet, so they are installed from git.
 
+The Notes and Inspector panes use Blocks UI. In a Tailwind v4 host, add
+`@source` paths for the installed plugins' `src` directories, relative to
+the host stylesheet. Also load the Blocks theme and scan the UI package's
+`dist`, as shown in [the demo stylesheet](apps/demo/src/index.css).
+
 ## Write a plugin
 
 1. Copy `plugins/notes` to `plugins/<name>` and rename the package.
@@ -45,8 +50,14 @@ The contract is documented by the skills that ship inside
 pnpm install
 pnpm typecheck
 pnpm test
+pnpm build
+pnpm dev
 ```
 
 Node 22.18 or later and pnpm 10. The core is a dev dependency pinned to a
 commit of the starter; plugins declare it as a peer dependency so the app
 supplies the one copy.
+
+`pnpm dev` opens the demo host for Notes, Inspector and Constructive. It
+uses the starter's chrome, follows your system color scheme, and includes
+the starter's command palette (Ctrl/Cmd+K) and terminal drawer (Ctrl/Cmd+J).

@@ -1,0 +1,46 @@
+import './index.css';
+
+import { TooltipProvider } from '@constructive-io/ui/tooltip';
+import chrome from '@constructive-workspace/chrome';
+import { Workspace } from '@constructive-workspace/core/react';
+import terminal from '@constructive-workspace/example-terminal';
+import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
+import inspector from '@constructive-workspace/plugin-inspector';
+import notes from '@constructive-workspace/plugin-notes';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+
+import demo from './demo.ts';
+
+const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+const updateTheme = () =>
+  document.documentElement.classList.toggle('dark', scheme.matches);
+updateTheme();
+scheme.addEventListener('change', updateTheme);
+
+const { store, dispose } = createConstructiveWorkspace({
+  extensions: [chrome, terminal, notes, inspector, demo],
+  frame: 'terminal.drawer',
+  layout: 'demo.overview',
+});
+
+for (const { id, reason } of store.registry.refused)
+  console.warn(`The extension "${id}" was left out. ${reason}`);
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    scheme.removeEventListener('change', updateTheme);
+    dispose();
+  });
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <TooltipProvider delay={350}>
+      <Workspace
+        store={store}
+        className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
+      />
+    </TooltipProvider>
+  </StrictMode>
+);

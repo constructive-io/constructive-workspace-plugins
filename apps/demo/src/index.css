@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@constructive-io/ui/globals.css';
+@plugin "@tailwindcss/typography";
+@source "../node_modules/@constructive-io/ui/dist";
+@source "../node_modules/@constructive-workspace/chrome/src";
+@source "../node_modules/@constructive-workspace/example-terminal/src";
+@source "../../../plugins";
+
+@theme inline {
+  --radius-2xl: 1rem;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: calc(14 / 11);
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: calc(20 / 13);
+  --text-base: 0.875rem;
+  --text-base--line-height: calc(22 / 14);
+  --text-lg: 1rem;
+  --text-lg--line-height: calc(24 / 16);
+}
+
+:root {
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --font-geist-sans: var(--font-sans);
+  --font-geist-mono: var(--font-mono);
+
+  /* The ui package's .dark block re-declares --radius, hence the mirror below. */
+  --radius: 0.5rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.226 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.226 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.226 0 0);
+  --primary: oklch(0.6869 0.1758 245.843);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.289 0 0);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.538 0 0);
+  --accent: oklch(0.961 0 0);
+  --accent-foreground: oklch(0.226 0 0);
+  --accent-subtle: oklch(0 0 0 / 0.051);
+  --accent-subtle-hover: oklch(0 0 0 / 0.078);
+  --destructive: oklch(0.626 0.193 23.03);
+  --border: oklch(0.94 0 0);
+  --input: oklch(0.916 0 0);
+  --ring: oklch(0.6869 0.1758 245.843 / 0.4);
+  --info: oklch(0.6869 0.1758 245.843);
+  --info-foreground: oklch(0.5558 0.1622 252.195);
+
+  --sidebar: oklch(0.976 0 0);
+  --sidebar-foreground: oklch(0.36 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.226 0 0);
+  --sidebar-border: oklch(0.94 0 0);
+  --sidebar-ring: oklch(0.6869 0.1758 245.843);
+
+  --git-add: oklch(0.621 0.153 153.16);
+  --git-del: oklch(0.626 0.193 23.03);
+
+  --elevation-float:
+    0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px -6px rgb(0 0 0 / 0.1);
+
+  --composer: var(--card);
+  --composer-edge: color-mix(in oklch, var(--foreground) 8%, transparent);
+  --composer-shadow:
+    0 1px 2px color-mix(in oklch, var(--foreground) 3%, transparent),
+    0 8px 24px -12px color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+.dark {
+  --radius: 0.5rem;
+
+  --background: oklch(0.218 0 0);
+  --foreground: oklch(0.946 0 0);
+  --card: oklch(0.248 0 0);
+  --card-foreground: oklch(0.946 0 0);
+  --popover: oklch(0.26 0 0);
+  --popover-foreground: oklch(0.946 0 0);
+  --primary: oklch(0.6869 0.1758 245.843);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.301 0 0);
+  --secondary-foreground: oklch(0.946 0 0);
+  --muted: oklch(0.26 0 0);
+  --muted-foreground: oklch(0.65 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.97 0 0);
+  --accent-subtle: oklch(1 0 0 / 0.059);
+  --accent-subtle-hover: oklch(1 0 0 / 0.09);
+  --destructive: oklch(0.626 0.193 23.03);
+  --border: oklch(0.285 0 0);
+  --input: oklch(0.321 0 0);
+  --ring: oklch(0.6869 0.1758 245.843 / 0.4);
+  --info: oklch(0.6869 0.1758 245.843);
+  --info-foreground: oklch(0.764 0.126 249.46);
+
+  --sidebar: oklch(0.218 0 0);
+  --sidebar-foreground: oklch(0.87 0 0);
+  --sidebar-accent: oklch(0.26 0 0);
+  --sidebar-accent-foreground: oklch(0.97 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.6869 0.1758 245.843);
+
+  --git-add: oklch(0.7794 0.1655 157.287);
+  --git-del: oklch(0.701 0.19 21.2);
+
+  --elevation-float: 0 0 #0000;
+
+  --composer: color-mix(in oklch, var(--card), var(--secondary) 40%);
+  --composer-edge: color-mix(in oklch, var(--foreground) 7%, transparent);
+  --composer-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.35);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+}
+
+:root {
+  color-scheme: light;
+  scrollbar-gutter: auto;
+}
+
+.dark {
+  color-scheme: dark;
+}
