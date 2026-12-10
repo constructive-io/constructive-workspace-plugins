@@ -7,6 +7,7 @@ import hello from '@constructive-workspace/example-hello';
 import terminal from '@constructive-workspace/example-terminal';
 import assetStudio from '@constructive-workspace/plugin-asset-studio';
 import buildingStudio from '@constructive-workspace/plugin-building-studio';
+import cityBuilder from '@constructive-workspace/plugin-city-builder';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
 import flowGraph, {
   graphCommands,
@@ -16,6 +17,7 @@ import inspector from '@constructive-workspace/plugin-inspector';
 import notes from '@constructive-workspace/plugin-notes';
 import parameters from '@constructive-workspace/plugin-parameters';
 import runLog from '@constructive-workspace/plugin-run-log';
+import vim3d from '@constructive-workspace/plugin-vim3d';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -42,6 +44,8 @@ const { store, dispose } = createConstructiveWorkspace({
     flows,
     parameters,
     runLog,
+    vim3d,
+    cityBuilder,
   ],
   frame: 'terminal.drawer',
   layout: 'demo.flows',

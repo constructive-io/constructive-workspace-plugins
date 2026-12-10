@@ -4,12 +4,14 @@ Panes and plugins for the Constructive workspace. The workspace itself (the
 core, the default chrome and the app shell) is
 [constructive-workspace-starter](https://github.com/constructive-io/constructive-workspace-starter).
 
-| Plugin                                               | What it adds                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`plugins/notes`](plugins/notes)                     | `notes.notes`, a free-text pane, and the `notes.page` layout                          |
-| [`plugins/inspector`](plugins/inspector)             | `inspector.tree`, a live outline of the workspace layout tree and focus               |
-| [`plugins/constructive`](plugins/constructive)       | Named Constructive APIs and sign-in: see [its README](plugins/constructive/README.md) |
-| [`plugins/building-studio`](plugins/building-studio) | Procedural floor plans, process-following parameters, 3D massing, and a BIM schedule  |
+| Plugin                                               | What it adds                                                                                  |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`plugins/notes`](plugins/notes)                     | `notes.notes`, a free-text pane, and the `notes.page` layout                                  |
+| [`plugins/inspector`](plugins/inspector)             | `inspector.tree`, a live outline of the workspace layout tree and focus                       |
+| [`plugins/constructive`](plugins/constructive)       | Named Constructive APIs and sign-in: see [its README](plugins/constructive/README.md)         |
+| [`plugins/building-studio`](plugins/building-studio) | Procedural floor plans, process-following parameters, 3D massing, and a BIM schedule          |
+| [`plugins/vim3d`](plugins/vim3d)                     | `vim3d.scene`, a Vim3D viewport with orbit controls, and the `vim3d.source` command           |
+| [`plugins/city-builder`](plugins/city-builder)       | Procedural city plans, a low-border parameter form, and a 3D city view (needs `plugin-vim3d`) |
 
 ## Use a plugin in a workspace app
 
@@ -71,7 +73,8 @@ change its follower setting. The Flow Catalog uses an in-memory adapter in
 the demo; hosts without that adapter use the authenticated Constructive
 `compute` service.
 
-Run `layout building.studio` to open Building Studio or `layout demo.overview`
+Run `layout building.studio` to open Building Studio, `layout city.builder`
+to open City Builder, or `layout demo.overview`
 to see Notes, Inspector, and Constructive. The host
 uses the starter's chrome, follows your system color scheme, and includes
 the starter's command palette (Ctrl/Cmd+K) and terminal drawer (Ctrl/Cmd+J).
