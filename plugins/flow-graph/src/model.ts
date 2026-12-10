@@ -447,10 +447,20 @@ export const outputName = (node: Step) => {
   return typeof name === 'string' && name ? name : node.name;
 };
 
-type ValueFormat = 'json' | 'text';
+type ValueFormat = 'json' | 'string' | 'number' | 'boolean';
+
+export function parseParameterDraft(
+  draft: string | null,
+  value: Json,
+  format?: ValueFormat
+) {
+  if (draft === null) return undefined;
+  const next = parseParameterValue(draft, value, format);
+  return JSON.stringify(next) !== JSON.stringify(value) ? next : undefined;
+}
 
 export function formatParameterValue(value: Json, format?: ValueFormat) {
-  if (format === 'text')
+  if (format === 'string')
     return typeof value === 'string'
       ? value
       : value === null
@@ -466,15 +476,18 @@ export function parseParameterValue(
   value: Json,
   format?: ValueFormat
 ): Json {
-  if (format === 'text' || (format !== 'json' && typeof value === 'string'))
+  if (format === 'string' || (!format && typeof value === 'string'))
     return text;
-  if (format !== 'json' && typeof value === 'number') {
+  if (format === 'number' || (!format && typeof value === 'number')) {
     const number = Number(text);
     if (!text.trim() || !Number.isFinite(number))
       throw new Error('Enter a finite number.');
     return number;
   }
-  return JSON.parse(text) as Json;
+  const parsed = JSON.parse(text) as Json;
+  if (format === 'boolean' && typeof parsed !== 'boolean')
+    throw new Error('Enter true or false.');
+  return parsed;
 }
 
 export function inspectedInputs(scope: Scope, node: Step) {
@@ -523,10 +536,12 @@ export function inspectedInputs(scope: Scope, node: Step) {
       boundaryDefaults.get(name)?.type ??
       definition?.inputs?.find((port) => port.name === name)?.type;
     const format: ValueFormat | undefined =
-      declaredType === 'any'
-        ? 'json'
-        : declaredType === 'string'
-          ? 'text'
+      declaredType === 'string' ||
+      declaredType === 'number' ||
+      declaredType === 'boolean'
+        ? declaredType
+        : declaredType === 'any' || declaredType === 'json'
+          ? 'json'
           : undefined;
     return {
       item:

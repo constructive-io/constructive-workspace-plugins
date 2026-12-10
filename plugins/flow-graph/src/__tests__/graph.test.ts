@@ -26,6 +26,7 @@ import graph, {
   graphCommands,
   inspectedInputs,
   formatParameterValue,
+  parseParameterDraft,
   parseParameterValue as parseInlineValue,
   makeExample,
   prop,
@@ -78,10 +79,39 @@ describe('flow graph processes', () => {
       { name: 'value', type: 'string' },
     ]);
     expect(formatParameterValue(field.item.value, field.format)).toBe('');
+    expect(
+      parseParameterDraft(null, field.item.value, field.format)
+    ).toBeUndefined();
+    expect(parseParameterDraft('', field.item.value, field.format)).toBe('');
     expect(parseInlineValue('false', field.item.value, field.format)).toBe(
       'false'
     );
   });
+  it.each([
+    ['string', 'false', 'false'],
+    ['number', '-2.75', -2.75],
+    ['boolean', 'false', false],
+    ['any', '{"enabled":false}', { enabled: false }],
+  ] as const)(
+    'honors a retyped %s port instead of inferring from its old string value',
+    (type, draft, expected) => {
+      const output = {
+        name: 'Result',
+        type: 'core:graphOutput',
+        props: [prop('dataType', type), prop('value', 'old string')],
+      };
+      const field = inspectedInputs(
+        { nodes: [output], edges: [] },
+        output
+      ).find(({ item }) => item.name === 'value')!;
+      expect(
+        parseParameterDraft(null, field.item.value, field.format)
+      ).toBeUndefined();
+      expect(
+        parseParameterDraft(draft, field.item.value, field.format)
+      ).toEqual(expected);
+    }
+  );
   it('distinguishes an inline JSON null from a string with the same display text', () => {
     const next = parseInlineValue('"null"', null);
     expect(next).toBe('null');

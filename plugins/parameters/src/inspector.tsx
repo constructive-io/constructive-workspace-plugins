@@ -16,7 +16,7 @@ import {
   graphCommands,
   inspectedInputs,
   formatParameterValue,
-  parseParameterValue,
+  parseParameterDraft,
   isFlow,
   parameterMetadata,
   promotionName,
@@ -91,7 +91,7 @@ function Parameter({
   className?: string;
 }) {
   const format = (value: Json) => formatParameterValue(value, valueFormat);
-  const [text, setText] = useState(format(item.value));
+  const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState('');
   const choices = valueFormat === 'json' ? undefined : metadata?.choices;
   if (choices?.some(({ value }) => value === item.value))
@@ -114,7 +114,10 @@ function Parameter({
         ))}
       </div>
     );
-  if (!valueFormat && typeof item.value === 'boolean')
+  if (
+    (!valueFormat || valueFormat === 'boolean') &&
+    typeof item.value === 'boolean'
+  )
     return (
       <Switch
         aria-label={label}
@@ -123,13 +126,15 @@ function Parameter({
       />
     );
   const commit = () => {
+    if (draft === null) return;
     try {
-      const value = parseParameterValue(text, item.value, valueFormat);
-      if (JSON.stringify(item.value) !== JSON.stringify(value)) onChange(value);
+      const value = parseParameterDraft(draft, item.value, valueFormat);
+      if (value !== undefined) onChange(value);
       setError('');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Invalid value.');
-      setText(format(item.value));
+    } finally {
+      setDraft(null);
     }
   };
   return (
@@ -138,13 +143,16 @@ function Parameter({
         aria-label={label}
         aria-invalid={!!error}
         type={
-          !valueFormat && typeof item.value === 'number' ? 'number' : 'text'
+          valueFormat === 'number' ||
+          (!valueFormat && typeof item.value === 'number')
+            ? 'number'
+            : 'text'
         }
         step="any"
         size="sm"
-        value={text}
+        value={draft ?? format(item.value)}
         className={`border-transparent bg-muted/50 font-mono shadow-none ${className}`}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
@@ -207,7 +215,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                 const metadata = parameterMetadata(node.type, item.name);
                 const label = metadata?.label ?? item.name;
                 const range =
-                  !format &&
+                  (!format || format === 'number') &&
                   !wire &&
                   metadata?.range &&
                   typeof item.value === 'number'
@@ -276,7 +284,9 @@ export default function Inspector({ pane, store }: PaneProps) {
                               leader.id,
                               leader.context.scope,
                               node.name,
+                              item.name,
                               item.value,
+                              format,
                             ])}
                             item={item}
                             label={label}

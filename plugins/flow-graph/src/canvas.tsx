@@ -1025,6 +1025,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                                 {item.name}
                               </span>
                               <InlineValue
+                                key={format}
                                 label={`${node.name}: ${item.name}`}
                                 value={item.value}
                                 format={format}
@@ -1080,6 +1081,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                             </span>
                             {parameter && !parameter.wire && (
                               <InlineValue
+                                key={parameter.format}
                                 label={`${node.name}: ${input.name}`}
                                 value={parameter.item.value}
                                 format={parameter.format}
