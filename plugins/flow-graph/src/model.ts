@@ -343,13 +343,15 @@ function evaluateScope(
 }
 
 export function previewValue(runs: Run[], scope: string[], node: string) {
-  return runs.find((run) => {
+  const newest = runs.find((run) => {
     const path = run.scope ?? [];
     return (
-      run.status === 'completed' &&
+      (run.status === 'completed' || run.status === 'failed') &&
       path.length === scope.length &&
-      path.every((part, index) => part === scope[index]) &&
-      Object.hasOwn(run.values, node)
+      path.every((part, index) => part === scope[index])
     );
-  })?.values[node];
+  });
+  return newest && Object.hasOwn(newest.values, node)
+    ? newest.values[node]
+    : undefined;
 }

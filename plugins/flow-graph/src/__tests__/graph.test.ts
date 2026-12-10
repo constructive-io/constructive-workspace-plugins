@@ -20,6 +20,19 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('does not display old values for steps skipped by the latest preview', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.run, { id });
+    expect(
+      previewValue(flowPane(store.getState(), id).context.runs, [], 'Shipping')
+    ).toBe(8);
+    store.run(graphCommands.run, { id, node: 'Units' });
+    const { runs } = flowPane(store.getState(), id).context;
+    expect(previewValue(runs, [], 'Units')).toBe(24);
+    expect(previewValue(runs, [], 'Shipping')).toBeUndefined();
+  });
   it('keeps inferred positions stable when promoting a parameter into an imported group', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Imported group', 1, 2);
