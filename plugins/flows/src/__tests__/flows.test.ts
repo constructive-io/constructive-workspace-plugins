@@ -1,4 +1,8 @@
-import { createWorkspaceStore } from '@constructive-workspace/core';
+import {
+  createWorkspaceStore,
+  findPane,
+  tabsOf,
+} from '@constructive-workspace/core';
 import graph, {
   flowPane,
   makeExample,
@@ -81,11 +85,18 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     extensions: [graph, flows],
     services: { flows: service },
   });
+  store.run('workspace.open', { kind: 'graph.canvas' });
+  const target = store.getState().active!;
   store.run('workspace.open', { kind: 'flows.catalog' });
-  const catalog = store.getState().active!;
+  const catalog = store.getState().focus!;
+  store.run('workspace.link', { id: catalog, to: target });
   await store.run(flowCommands.catalog, { id: catalog });
   await store.run(flowCommands.open, { id: catalog, flow: flow.id });
   const editor = store.getState().active!;
+  expect(findPane(store.getState(), editor)?.kind).toBe('flows.editor');
+  expect(
+    tabsOf(store.getState(), target)?.children.map(({ id }) => id)
+  ).toEqual([target, editor]);
   await store.run(flowCommands.save, { id: editor });
   expect(
     (flowPane(store.getState(), editor).context as EditorContext).versions

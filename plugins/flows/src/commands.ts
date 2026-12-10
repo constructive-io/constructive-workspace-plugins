@@ -91,7 +91,7 @@ const open = defineCommand({
     };
     openPane(store, EDITOR_KIND, {
       from: id,
-      direction: 'row',
+      tab: true,
       context,
     });
   },

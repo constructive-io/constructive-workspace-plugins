@@ -26,6 +26,7 @@ export default defineExtension({
               id: 'flow-catalog',
               follow: 'active',
               context: { entries: demoCatalog, loaded: true },
+              link: 'order-flow',
               size: flex(2),
             }),
             { size: flex(2) }

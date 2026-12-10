@@ -9,7 +9,7 @@ export default function Catalog({ pane }: PaneProps<CatalogContext>) {
   const open = useCommandRun(flowCommands.open);
   return (
     <div className="min-h-0 flex-1 space-y-2.5 overflow-auto p-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
           Compute flows
         </span>
@@ -23,7 +23,7 @@ export default function Catalog({ pane }: PaneProps<CatalogContext>) {
         </Button>
       </div>
       {(refresh.error || open.error) && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="break-words text-xs text-destructive">
           {refresh.error?.message ?? open.error?.message}
         </p>
       )}

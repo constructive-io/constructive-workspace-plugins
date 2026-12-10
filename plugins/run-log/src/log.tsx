@@ -82,7 +82,7 @@ export default function RunLog({ pane, store }: PaneProps) {
       <FollowBar pane={pane} store={store} leader={leader} />
       {leader && runs.length > 0 ? (
         <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
               Recent runs · {runs.length}
             </span>

@@ -1,6 +1,10 @@
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
-import { openPane, type PaneProps } from '@constructive-workspace/core';
+import {
+  openPane,
+  panesIn,
+  type PaneProps,
+} from '@constructive-workspace/core';
 import { useCommandRun } from '@constructive-workspace/core/react';
 import { GraphCanvas } from '@constructive-workspace/plugin-flow-graph';
 import { useState } from 'react';
@@ -13,12 +17,24 @@ export default function Editor(props: PaneProps<EditorContext>) {
   const [inputs, setInputs] = useState('{}');
   const [output, setOutput] = useState('');
   const [error, setError] = useState('');
-  const open = (kind: string) =>
+  const open = (kind: string) => {
+    const existing = panesIn(store.getState().content).find(
+      (item) =>
+        item.kind === kind &&
+        typeof item.follow === 'object' &&
+        item.follow.pane === pane.id
+    );
+    if (existing) {
+      store.run('workspace.focus', { id: existing.id });
+      return;
+    }
+    store.run('workspace.focus', { id: pane.id });
     openPane(store, kind, {
       from: pane.id,
-      direction: 'row',
+      tab: true,
       follow: { pane: pane.id },
     });
+  };
   const start = () => {
     try {
       const values = JSON.parse(inputs);
@@ -41,8 +57,8 @@ export default function Editor(props: PaneProps<EditorContext>) {
       </div>
     );
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="grid gap-2 border-b border-border px-3 py-2">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
+      <div className="grid shrink-0 gap-2 border-b border-border px-3 py-2">
         <div className="flex flex-wrap gap-1.5">
           <Button
             size="xs"
@@ -73,14 +89,14 @@ export default function Editor(props: PaneProps<EditorContext>) {
             placeholder="Run inputs as JSON"
             value={inputs}
             onChange={(event) => setInputs(event.target.value)}
-            className="h-7 min-w-24 flex-1 font-mono"
+            className="h-7 min-w-0 flex-[1_1_8rem] font-mono"
           />
           <Input
             aria-label="Output step"
             placeholder="Output step"
             value={output}
             onChange={(event) => setOutput(event.target.value)}
-            className="h-7 min-w-20 flex-1"
+            className="h-7 min-w-0 flex-[1_1_7rem]"
           />
           <Button size="xs" disabled={run.pending} onClick={start}>
             Run on Compute
