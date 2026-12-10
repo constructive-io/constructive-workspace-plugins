@@ -107,7 +107,7 @@ function Conversation({
     (message) => message.role === 'user'
   );
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-background">
+    <div className="flex min-h-0 flex-1 flex-col">
       <ChatTranscript
         state={state}
         onDecision={async (id, approved) => {

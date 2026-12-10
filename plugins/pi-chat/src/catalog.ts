@@ -4,7 +4,8 @@ export function createCatalog(
   mode: PiChatService['mode'],
   factory: (id: string) => PiChatSession
 ): PiChatService {
-  let summaries: PiChatSummary[] = [{ id: 'welcome', title: 'Welcome chat' }];
+  let summaries: PiChatSummary[] = [];
+  let draft: PiChatSummary | undefined;
   const sessions = new Map<string, PiChatSession>();
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((listener) => listener());
@@ -21,14 +22,11 @@ export function createCatalog(
             await created.send(text);
             if (titled || !text.trim()) return;
             titled = true;
-            summaries = summaries.map((summary) =>
-              summary.id === id
-                ? {
-                    ...summary,
-                    title: text.trim().replace(/\s+/g, ' ').slice(0, 60),
-                  }
-                : summary
-            );
+            if (draft?.id === id) draft = undefined;
+            summaries = [
+              { id, title: text.trim().replace(/\s+/g, ' ').slice(0, 60) },
+              ...summaries,
+            ];
             publish();
           },
         };
@@ -44,10 +42,7 @@ export function createCatalog(
       };
     },
     createSession() {
-      const summary = { id: crypto.randomUUID(), title: 'New chat' };
-      summaries = [summary, ...summaries];
-      publish();
-      return summary;
+      return (draft ??= { id: crypto.randomUUID(), title: 'Untitled chat' });
     },
   };
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import {
@@ -11,6 +11,7 @@ import {
 import extension from '../index.ts';
 import { createDemoPiChat } from '../demo.ts';
 import PiChatPane, { type PiChatContext } from '../pane.tsx';
+import SessionsPane from '../sessions-pane.tsx';
 
 it('opens a registered chat, shows approval, and renders the denial', async () => {
   vi.useFakeTimers();
@@ -24,24 +25,48 @@ it('opens a registered chat, shows approval, and renders the denial', async () =
       services: { piChat: createDemoPiChat() },
     });
     openPane(store, 'pi-chat.chat', {
-      id: 'test',
+      id: 'pi-chat-transcript',
       context: { sessionId: 'welcome' },
     });
-    const pane = findPane(store.getState(), 'test') as PaneNode<PiChatContext>;
-    await act(async () =>
-      root.render(<PiChatPane pane={pane} store={store} focused />)
-    );
+    function ChatLayout() {
+      const pane = useSyncExternalStore(store.subscribe, () =>
+        findPane(store.getState(), 'pi-chat-transcript')
+      ) as PaneNode<PiChatContext>;
+      return (
+        <>
+          <SessionsPane pane={pane} store={store} focused={false} />
+          <PiChatPane pane={pane} store={store} focused />
+        </>
+      );
+    }
+    await act(async () => root.render(<ChatLayout />));
     const button = (label: string) =>
       [...container.querySelectorAll('button')].find((node) =>
         node.textContent?.includes(label)
       )!;
+    const model = () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Model"]')!;
+    expect(model().disabled).toBe(false);
+    await act(async () => button('New chat').click());
+    expect(
+      container.querySelector('nav')?.querySelectorAll('button')
+    ).toHaveLength(1);
     await act(async () => button('Explore the workspace').click());
     await act(() => vi.advanceTimersByTimeAsync(790).then(() => undefined));
     expect(container.textContent).toContain('Allow Pi to read this file?');
+    expect(
+      container
+        .querySelector('nav')
+        ?.querySelector('[aria-current]')
+        ?.textContent?.trim()
+    ).toMatch(/^Use the read tool/);
+    expect(model().disabled).toBe(true);
+    expect(container.textContent).toContain('Settings locked during turn');
     await act(async () => button('Deny').click());
     await act(() => vi.advanceTimersByTimeAsync(530).then(() => undefined));
     expect(container.textContent).toContain('I skipped the file.');
     expect(container.textContent).not.toContain('Approval required');
+    expect(model().disabled).toBe(false);
   } finally {
     act(() => root.unmount());
     container.remove();

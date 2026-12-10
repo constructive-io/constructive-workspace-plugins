@@ -44,8 +44,8 @@ export default function SessionsPane({ store }: PaneProps) {
         <RiAddLine aria-hidden /> New chat
       </Button>
       <div>
-        <p className="mb-1 px-2 text-xs font-medium text-muted-foreground">
-          Recent sessions
+        <p className="mb-1 px-2 text-xs text-muted-foreground">
+          {sessions.length ? 'Recent sessions' : 'No conversations yet'}
         </p>
         {sessions.map(({ id, title }) => (
           <Button

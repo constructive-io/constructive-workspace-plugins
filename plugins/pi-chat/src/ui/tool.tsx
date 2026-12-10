@@ -84,7 +84,13 @@ export function ToolCard({
             {tool.name}
           </span>
           <Badge
-            variant={tool.status === 'error' ? 'destructive' : 'secondary'}
+            variant={
+              tool.approval
+                ? 'warning'
+                : tool.status === 'error'
+                  ? 'destructive'
+                  : 'secondary'
+            }
           >
             {tool.approval ? 'Approval required' : labels[tool.status]}
           </Badge>

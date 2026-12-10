@@ -22,16 +22,18 @@ function Picker({
   onChange?: (value: string) => void;
 }) {
   if (!options.length) return null;
+  if (!onChange || options.length === 1)
+    return (
+      <span className="px-2 text-foreground">
+        {options.find((option) => option.value === value)?.label}
+      </span>
+    );
   return (
-    <Select
-      value={value}
-      onValueChange={onChange}
-      disabled={disabled || !onChange || options.length === 1}
-    >
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger
         aria-label={name}
         size="sm"
-        className="max-w-42 border-0 bg-transparent px-2 shadow-none"
+        className="w-auto min-w-0 max-w-full border-0 bg-transparent px-2 text-foreground shadow-none hover:not-data-disabled:bg-accent"
       >
         <SelectValue />
       </SelectTrigger>
@@ -62,6 +64,14 @@ export function ChatSessionSettings({
     label: value === 'off' ? 'Thinking off' : `Thinking: ${value}`,
   }));
   const context = settings.context;
+  const percent =
+    context?.tokens && context.contextWindow > 0
+      ? (context.tokens * 100) / context.contextWindow
+      : 0;
+  const lockSettings =
+    disabled &&
+    ((onModel && settings.models.length > 1) ||
+      (onThinking && thinking.length > 1));
   return (
     <div className="flex flex-wrap items-center gap-1">
       <Picker
@@ -78,12 +88,17 @@ export function ChatSessionSettings({
         disabled={disabled}
         onChange={onThinking}
       />
-      {context?.tokens != null && (
+      {lockSettings && (
+        <span className="px-1 text-xs text-muted-foreground">
+          Settings locked during turn
+        </span>
+      )}
+      {context?.tokens != null && percent > 0 && (
         <Badge
           variant="outline"
           title={`${context.tokens.toLocaleString()} of ${context.contextWindow.toLocaleString()} context tokens`}
         >
-          {Math.round((context.tokens * 100) / context.contextWindow)}% context
+          {percent < 1 ? '<1' : Math.round(percent)}% context
         </Badge>
       )}
     </div>
