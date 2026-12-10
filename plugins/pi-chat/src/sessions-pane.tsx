@@ -30,12 +30,12 @@ export default function SessionsPane({ store }: PaneProps) {
   return (
     <nav
       aria-label="Pi sessions"
-      className="min-h-0 min-w-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-3"
+      className="@container min-h-0 min-w-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-[clamp(0.25rem,10%,0.75rem)]"
     >
       <Button
         size="sm"
         variant="outline"
-        className="w-full justify-start"
+        className="w-full min-w-0 justify-start @max-[5rem]:justify-center @max-[5rem]:px-1"
         title="New chat"
         disabled={!service}
         onClick={() => {
@@ -43,10 +43,10 @@ export default function SessionsPane({ store }: PaneProps) {
         }}
       >
         <RiAddLine aria-hidden className="shrink-0" />
-        <span className="min-w-0 truncate">New chat</span>
+        <span className="min-w-0 truncate @max-[5rem]:sr-only">New chat</span>
       </Button>
       <div>
-        <p className="mb-1 px-2 text-xs text-muted-foreground">
+        <p className="mb-1 break-words px-1 text-xs text-muted-foreground">
           {sessions.length ? 'Recent sessions' : 'No conversations yet'}
         </p>
         {sessions.map(({ id, title }) => (
@@ -55,10 +55,10 @@ export default function SessionsPane({ store }: PaneProps) {
             size="sm"
             variant={active === id ? 'secondary' : 'ghost'}
             aria-current={active === id ? 'true' : undefined}
-            className="w-full justify-start"
+            className="w-full min-w-0 justify-start @max-[5rem]:px-1"
             onClick={() => select(id)}
           >
-            <RiChat3Line aria-hidden />{' '}
+            <RiChat3Line aria-hidden className="shrink-0" />{' '}
             <span className="min-w-0 truncate">{title}</span>
           </Button>
         ))}
