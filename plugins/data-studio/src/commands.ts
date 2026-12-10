@@ -95,8 +95,13 @@ function changeFilters(
   next: (context: TableContext & { table: TableName }) => Record<string, string>
 ) {
   store.update((state) => {
-    const id = target ?? state.active;
-    const current = ofKind(state, 'data.table').find((item) => item.id === id);
+    const tables = ofKind(state, 'data.table');
+    const id =
+      target ??
+      (tables.some(({ id }) => id === state.active)
+        ? state.active
+        : state.recent.find((id) => tables.some((table) => table.id === id)));
+    const current = tables.find((item) => item.id === id);
     const { table, filters } = (current?.context ?? {}) as TableContext;
     if (!current || !table || !tableOf(table))
       throw new Error('Select a pane showing a table first.');

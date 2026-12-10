@@ -9,6 +9,29 @@ import { describe, expect, it } from 'vitest';
 import data from '../index.ts';
 
 describe('Data Studio', () => {
+  it('filters the most recently focused table from the console, unless given a target', async () => {
+    const store = studio();
+    await runLine(store, 'layout data.compare');
+    await runLine(store, 'open data.console');
+    const consoleId = panesIn(store.getState().content).find(
+      ({ kind }) => kind === 'data.console'
+    )!.id;
+    for (const id of ['paid', 'pending', consoleId])
+      store.run('workspace.focus', { id });
+    await runLine(store, 'where status refunded');
+    expect(findPane(store.getState(), 'pending')?.context.filters).toEqual({
+      status: 'refunded',
+    });
+    await runLine(store, 'unfilter');
+    expect(findPane(store.getState(), 'pending')?.context.filters).toEqual({});
+    expect(findPane(store.getState(), 'paid')?.context.filters).toEqual({
+      status: 'paid',
+    });
+    await expect(runLine(store, 'unfilter --target missing')).rejects.toThrow(
+      'Select a pane showing a table first.'
+    );
+  });
+
   const studio = () =>
     createWorkspaceStore({ extensions: [data], layout: 'data.studio' });
 
