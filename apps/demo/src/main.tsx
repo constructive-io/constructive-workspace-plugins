@@ -2,7 +2,11 @@ import './index.css';
 
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import chrome from '@constructive-workspace/chrome';
-import { Workspace } from '@constructive-workspace/core/react';
+import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
+import {
+  Workspace,
+  WorkspaceProvider,
+} from '@constructive-workspace/core/react';
 import hello from '@constructive-workspace/example-hello';
 import terminal from '@constructive-workspace/example-terminal';
 import assetStudio from '@constructive-workspace/plugin-asset-studio';
@@ -76,10 +80,14 @@ if (import.meta.hot) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TooltipProvider delay={350}>
-      <Workspace
-        store={store}
-        className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
-      />
+      <WorkspaceProvider store={store}>
+        <WorkspaceDrawerProvider>
+          <Workspace
+            store={store}
+            className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
+          />
+        </WorkspaceDrawerProvider>
+      </WorkspaceProvider>
     </TooltipProvider>
   </StrictMode>
 );
