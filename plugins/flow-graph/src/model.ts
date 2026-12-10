@@ -53,23 +53,51 @@ const grid = { origin: 28, columns: 3, width: 173, minRowHeight: 105, gap: 8 };
 const gridX = (index: number) =>
   grid.origin + (index % grid.columns) * grid.width;
 
+type CardRect = { x: number; y: number; height: number };
+const intersects = (a: CardRect, b: CardRect) =>
+  Math.abs(a.x - b.x) < stepCard.width + grid.gap &&
+  a.y < b.y + b.height + grid.gap &&
+  b.y < a.y + a.height + grid.gap;
+
 export function stepLayout(scope: Scope) {
+  const cards = scope.nodes.map((node, index) => {
+    const ports = stepPorts(scope, node);
+    return {
+      x: typeof node.meta?.x === 'number' ? node.meta.x : gridX(index),
+      y: typeof node.meta?.y === 'number' ? node.meta.y : undefined,
+      hasSavedX: typeof node.meta?.x === 'number',
+      ports,
+      height: stepHeight(ports, true),
+    };
+  });
+  const occupied: CardRect[] = [];
+  for (const card of cards)
+    if (card.hasSavedX && card.y !== undefined)
+      occupied.push({ ...card, y: card.y });
+  for (const card of cards) {
+    if (card.hasSavedX || card.y === undefined) continue;
+    const rect = { x: card.x, y: card.y, height: card.height };
+    for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
+      rect.x = hit.x + stepCard.width + grid.gap;
+    card.x = rect.x;
+    occupied.push(rect);
+  }
+
   let rowY = grid.origin;
   let rowHeight = grid.minRowHeight;
-  return scope.nodes.map((node, index) => {
+  return cards.map(({ x, y, ports, height }, index) => {
     if (index > 0 && index % grid.columns === 0) {
       rowY += rowHeight;
       rowHeight = grid.minRowHeight;
     }
-    const ports = stepPorts(scope, node);
-    const height = stepHeight(ports, true);
     rowHeight = Math.max(rowHeight, height + grid.gap);
-    return {
-      x: typeof node.meta?.x === 'number' ? node.meta.x : gridX(index),
-      y: typeof node.meta?.y === 'number' ? node.meta.y : rowY,
-      ports,
-      height,
-    };
+    if (y !== undefined) return { x, y, ports, height };
+    const rect = { x, y: rowY, height };
+    for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
+      rect.y = hit.y + hit.height + grid.gap;
+    occupied.push(rect);
+    rowHeight = Math.max(rowHeight, rect.y - rowY + height + grid.gap);
+    return { ...rect, ports };
   });
 }
 export function freeStepPosition(scope: Scope, step: Step) {
@@ -80,14 +108,7 @@ export function freeStepPosition(scope: Scope, step: Step) {
       x: gridX(index),
       y: grid.origin + Math.floor(index / grid.columns) * grid.minRowHeight,
     };
-    if (
-      occupied.every(
-        ({ x, y, height: previousHeight }) =>
-          Math.abs(x - point.x) >= stepCard.width + grid.gap ||
-          point.y >= y + previousHeight + grid.gap ||
-          y >= point.y + height + grid.gap
-      )
-    )
+    if (!occupied.some((other) => intersects({ ...point, height }, other)))
       return point;
   }
 }

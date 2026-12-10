@@ -24,6 +24,28 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('moves an inferred card below a tall prior row and a saved card in its path', () => {
+    const scope: Scope = {
+      edges: [],
+      nodes: [
+        {
+          name: 'Tall',
+          type: 'imported:task',
+          props: Array.from({ length: 6 }, (_, i) => prop(`input${i}`, 0)),
+        },
+        { name: 'Second', type: 'data:number' },
+        { name: 'Third', type: 'data:number' },
+        { name: 'Inferred', type: 'data:number' },
+        { name: 'Saved', type: 'data:number', meta: { x: 28, y: 192 } },
+        { name: 'Saved Y', type: 'data:number', meta: { y: 192 } },
+      ],
+    };
+    const [tall, , , inferred, saved, savedY] = stepLayout(scope);
+    expect(saved).toMatchObject({ x: 28, y: 192 });
+    expect(savedY!.y).toBe(192);
+    expect(inferred!.x).toBe(tall!.x);
+    expect(inferred!.y).toBeGreaterThan(saved!.y + saved!.height);
+  });
   it('positions each fallback row below the tallest card in the previous row', () => {
     const scope: Scope = {
       edges: [],
