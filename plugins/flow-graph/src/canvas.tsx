@@ -16,6 +16,7 @@ import { graphCommands, isFlow } from './commands.ts';
 import {
   GROUP,
   localTypes,
+  previewValue,
   scopeOf,
   stepCard,
   stepPosition,
@@ -223,11 +224,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           {scope.nodes.map((node) => {
             const at = points.get(node.name)!;
             const selected = active?.name === node.name;
-            const result = path.length
-              ? undefined
-              : context.runs.find((run) => run.status === 'completed')?.values[
-                  node.name
-                ];
+            const result = previewValue(context.runs, path, node.name);
             return (
               <Card
                 key={node.name}

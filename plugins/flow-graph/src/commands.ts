@@ -287,16 +287,12 @@ const run = defineCommand({
   run(store, { id, node }) {
     const target = flowPane(store.getState(), id);
     const runId = crypto.randomUUID();
+    const scope = node ? target.context.scope : [];
     try {
-      const result = evaluate(
-        node
-          ? scopeOf(target.context.graph, target.context.scope)
-          : target.context.graph,
-        {},
-        node
-      );
+      const result = evaluate(target.context.graph, {}, node, scope);
       recordRun(store, target.id, {
         id: runId,
+        scope,
         status: 'completed',
         message: node ? `Preview · ${node}` : 'Local preview',
         ...result,
@@ -306,6 +302,7 @@ const run = defineCommand({
       const message = error instanceof Error ? error.message : String(error);
       recordRun(store, target.id, {
         id: runId,
+        scope,
         status: 'failed',
         message,
         output: null,

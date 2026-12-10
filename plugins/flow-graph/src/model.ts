@@ -14,6 +14,7 @@ export type Wire = JsonObject & { src: Port; dst: Port };
 export type Graph = JsonObject & { name: string; nodes: Step[]; edges: Wire[] };
 export type Run = {
   id: string;
+  scope?: string[];
   kind?: 'compute';
   steps?: { id: string; name: string; status: string; error: string | null }[];
   status: string;
@@ -174,41 +175,49 @@ export function makeExample(
 export function evaluate(
   scope: Scope,
   inputs: Record<string, Json> = {},
-  target?: string
+  target?: string,
+  path: string[] = []
 ) {
   const values: Record<string, Json> = Object.create(null);
   const visiting = new Set<string>();
   const nodes = new Map(scope.nodes.map((node) => [node.name, node]));
+  const at = (node: Step, port: string): Json => {
+    const edge = scope.edges.find(
+      (wire) => wire.dst.node === node.name && wire.dst.port === port
+    );
+    return edge
+      ? read(edge.src.node)
+      : (node.props?.find((item) => item.name === port)?.value ?? null);
+  };
+  const bindingsOf = (node: Step) =>
+    Object.fromEntries(
+      [
+        ...new Set([
+          ...(node.props ?? []).map(({ name }) => name),
+          ...scope.edges
+            .filter(({ dst }) => dst.node === node.name)
+            .map(({ dst }) => dst.port),
+        ]),
+      ].map((port) => [port, at(node, port)])
+    );
   function read(name: string): Json {
     if (Object.hasOwn(values, name)) return values[name]!;
     if (visiting.has(name)) throw new Error(`Cycle at "${name}".`);
     const node = nodes.get(name);
     if (!node) throw new Error(`No step named "${name}".`);
     visiting.add(name);
-    const at = (port: string): Json => {
-      const edge = scope.edges.find(
-        (wire) => wire.dst.node === name && wire.dst.port === port
-      );
-      return edge
-        ? read(edge.src.node)
-        : (node.props?.find((item) => item.name === port)?.value ?? null);
-    };
+    const valueAt = (port: string) => at(node, port);
     const number = (port: string) => {
-      const value = at(port);
+      const value = valueAt(port);
       if (typeof value !== 'number')
         throw new Error(`${name} needs a number for ${port}.`);
       return value;
     };
     let result: Json;
     if (node.nodes) {
-      const bindings = Object.fromEntries(
-        (node.props ?? []).map(({ name, value }) => [name, value])
-      );
-      for (const wire of scope.edges)
-        if (wire.dst.node === name) bindings[wire.dst.port] = at(wire.dst.port);
       result = evaluate(
         { nodes: node.nodes, edges: node.edges ?? [] },
-        bindings
+        bindingsOf(node)
       ).output;
     } else
       switch (node.type) {
@@ -220,19 +229,19 @@ export function evaluate(
           break;
         case 'data:number':
         case 'data:output':
-          result = at('value');
+          result = valueAt('value');
           break;
         case 'graph:input': {
-          const port = at('portName');
+          const port = valueAt('portName');
           result =
             typeof port === 'string' && Object.hasOwn(inputs, port)
               ? inputs[port]!
-              : at('value');
+              : valueAt('value');
           break;
         }
         case 'graph:output':
         case 'graph:prop':
-          result = at('value');
+          result = valueAt('value');
           break;
         default:
           throw new Error(`${node.type} is not available in local preview.`);
@@ -243,6 +252,18 @@ export function evaluate(
     values[name] = result;
     return result;
   }
+  const [group, ...rest] = path;
+  if (group !== undefined) {
+    const node = nodes.get(group);
+    if (!node?.nodes) throw new Error(`Group "${group}" no longer exists.`);
+    visiting.add(group);
+    return evaluate(
+      { nodes: node.nodes, edges: node.edges ?? [] },
+      bindingsOf(node),
+      target,
+      rest
+    );
+  }
   const outputNode =
     target ??
     scope.nodes.findLast(
@@ -251,4 +272,16 @@ export function evaluate(
     scope.nodes.at(-1)?.name;
   if (!outputNode) throw new Error('Add a step before running the flow.');
   return { values, output: read(outputNode) };
+}
+
+export function previewValue(runs: Run[], scope: string[], node: string) {
+  return runs.find((run) => {
+    const path = run.scope ?? [];
+    return (
+      run.status === 'completed' &&
+      path.length === scope.length &&
+      path.every((part, index) => part === scope[index]) &&
+      Object.hasOwn(run.values, node)
+    );
+  })?.values[node];
 }

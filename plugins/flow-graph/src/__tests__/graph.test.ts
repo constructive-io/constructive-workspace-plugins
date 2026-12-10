@@ -10,6 +10,7 @@ import graph, {
   flowPane,
   graphCommands,
   makeExample,
+  previewValue,
   scopeOf,
   stepCard,
   stepPosition,
@@ -87,6 +88,30 @@ describe('flow graph processes', () => {
     const doc = flowPane(store.getState(), id).context;
     expect(scopeOf(doc.graph, ['Pricing']).edges).toHaveLength(1);
     expect(evaluate(doc.graph, {}, 'Pricing').output).toBe(72);
+    store.run(graphCommands.run, { id, node: 'Units' });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    store.run(graphCommands.add, { id, name: 'Units', type: 'data:number' });
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Line total',
+      output: 'value',
+      to: 'Units',
+      input: 'value',
+    });
+    expect(store.run(graphCommands.run, { id, node: 'Units' })).toBe('72');
+    store.run(graphCommands.scope, { id });
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Units',
+      output: 'value',
+      to: 'Pricing',
+      input: 'total',
+    });
+    store.run(graphCommands.scope, { id, group: 'Pricing' });
+    expect(store.run(graphCommands.run, { id, node: 'Units' })).toBe('24');
+    const { runs } = flowPane(store.getState(), id).context;
+    expect(previewValue(runs.slice(1), ['Pricing'], 'Units')).toBe(72);
+    expect(previewValue(runs.slice(1), [], 'Units')).toBe(24);
   });
 
   it('refuses wired values and records failed previews for this process only', () => {
