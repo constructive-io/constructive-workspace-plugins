@@ -192,6 +192,32 @@ describe('Building Studio workspace', () => {
     );
   });
 
+  it('renders a followed floor plan using the leader ID and geometry', () => {
+    const store = createStore();
+    const renderPlan = () =>
+      renderToStaticMarkup(
+        createElement(WorkspaceProvider, {
+          store,
+          children: createElement(PlanPane, {
+            pane: findPane(store.getState(), 'tower-b')!,
+            store,
+            focused: false,
+          }),
+        })
+      );
+
+    expect(renderPlan()).toContain('Floor plan for tower-b');
+    store.run('workspace.follow', { id: 'tower-b', leader: 'tower-a' });
+    const markup = renderPlan();
+    expect(markup).toContain('Floor plan for tower-a');
+    expect(markup).toContain('L-shape');
+    expect(markup).not.toContain('L-system');
+
+    store.run('workspace.unfollow', { id: 'params' });
+    store.run('workspace.follow', { id: 'tower-b', leader: 'params' });
+    expect(renderPlan()).toContain('No Floor Plan selected');
+  });
+
   it('renders each pane and the empty state in SSR', () => {
     const store = createStore();
     store.run('workspace.focus', { id: 'tower-a' });

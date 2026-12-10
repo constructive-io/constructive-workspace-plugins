@@ -1,18 +1,24 @@
 import { useId, useMemo } from 'react';
 
 import { Badge } from '@constructive-io/ui/badge';
-import type { PaneProps } from '@constructive-workspace/core';
+import type { PaneNode, PaneProps } from '@constructive-workspace/core';
+import { useFollowed } from '@constructive-workspace/core/react';
 
-import {
-  footprint,
-  normalizeBuilding,
-  openings,
-  summary,
-  type BuildingSpec,
-} from './model.ts';
+import { PLAN_KIND } from './commands.ts';
+import { NoBuilding } from './follow-bar.tsx';
+import { footprint, normalizeBuilding, openings, summary } from './model.ts';
 import { PLAN_LABELS } from './plan-labels.ts';
 
-export default function PlanPane({ pane }: PaneProps<BuildingSpec>) {
+export default function PlanPane({ pane }: PaneProps) {
+  const { leader } = useFollowed(pane.id);
+  return leader?.kind === PLAN_KIND ? (
+    <FloorPlan pane={leader} />
+  ) : (
+    <NoBuilding />
+  );
+}
+
+function FloorPlan({ pane }: { pane: PaneNode }) {
   const grid = useId();
   const { b, outline, windows, quantities } = useMemo(() => {
     const b = normalizeBuilding(pane.context);
