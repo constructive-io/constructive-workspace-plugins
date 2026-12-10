@@ -236,6 +236,20 @@ export function evaluate(
   target?: string,
   path: string[] = []
 ) {
+  return evaluateScope(
+    scope,
+    (port) => (Object.hasOwn(inputs, port) ? inputs[port] : undefined),
+    target,
+    path
+  );
+}
+
+function evaluateScope(
+  scope: Scope,
+  input: (port: string) => Json | undefined,
+  target?: string,
+  path: string[] = []
+): { values: Record<string, Json>; output: Json } {
   const values: Record<string, Json> = Object.create(null);
   const visiting = new Set<string>();
   const nodes = new Map(scope.nodes.map((node) => [node.name, node]));
@@ -247,17 +261,11 @@ export function evaluate(
       ? read(edge.src.node)
       : (node.props?.find((item) => item.name === port)?.value ?? null);
   };
-  const bindingsOf = (node: Step) =>
-    Object.fromEntries(
-      [
-        ...new Set([
-          ...(node.props ?? []).map(({ name }) => name),
-          ...scope.edges
-            .filter(({ dst }) => dst.node === node.name)
-            .map(({ dst }) => dst.port),
-        ]),
-      ].map((port) => [port, at(node, port)])
-    );
+  const bindingsOf = (node: Step) => (port: string) =>
+    node.props?.some(({ name }) => name === port) ||
+    scope.edges.some(({ dst }) => dst.node === node.name && dst.port === port)
+      ? at(node, port)
+      : undefined;
   function read(name: string): Json {
     if (Object.hasOwn(values, name)) return values[name]!;
     if (visiting.has(name)) throw new Error(`Cycle at "${name}".`);
@@ -273,7 +281,7 @@ export function evaluate(
     };
     let result: Json;
     if (node.nodes) {
-      result = evaluate(
+      result = evaluateScope(
         { nodes: node.nodes, edges: node.edges ?? [] },
         bindingsOf(node)
       ).output;
@@ -291,10 +299,11 @@ export function evaluate(
           break;
         case 'graph:input':
         case 'core:graphInput': {
-          const port = inputName(node)!;
-          result = Object.hasOwn(inputs, port)
-            ? inputs[port]!
-            : (valueAt('value') ?? valueAt('default'));
+          const binding = input(inputName(node)!);
+          result =
+            binding === undefined
+              ? (valueAt('value') ?? valueAt('default'))
+              : binding;
           break;
         }
         case 'graph:output':
@@ -316,7 +325,7 @@ export function evaluate(
     const node = nodes.get(group);
     if (!node?.nodes) throw new Error(`Group "${group}" no longer exists.`);
     visiting.add(group);
-    return evaluate(
+    return evaluateScope(
       { nodes: node.nodes, edges: node.edges ?? [] },
       bindingsOf(node),
       target,

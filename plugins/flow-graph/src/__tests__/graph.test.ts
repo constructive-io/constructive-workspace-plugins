@@ -11,6 +11,7 @@ import graph, {
   graphCommands,
   inspectedInputs,
   makeExample,
+  prop,
   previewValue,
   scopeOf,
   stepCard,
@@ -18,6 +19,39 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('only evaluates ancestor inputs that a scoped preview actually reads', () => {
+    const graph = {
+      nodes: [
+        { name: 'Empty', type: 'graph:subnet', nodes: [] },
+        {
+          name: 'Group',
+          type: 'graph:subnet',
+          nodes: [
+            {
+              name: 'Unused',
+              type: 'graph:input',
+              props: [prop('portName', 'unused')],
+            },
+            {
+              name: 'Standalone',
+              type: 'data:number',
+              props: [prop('value', 7)],
+            },
+          ],
+        },
+      ],
+      edges: [
+        {
+          src: { node: 'Empty', port: 'value' },
+          dst: { node: 'Group', port: 'unused' },
+        },
+      ],
+    };
+    expect(evaluate(graph, {}, 'Standalone', ['Group']).output).toBe(7);
+    expect(() => evaluate(graph, {}, 'Unused', ['Group'])).toThrow(
+      'Add a step'
+    );
+  });
   it('exposes wired inputs in the inspector even without a property default', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });
