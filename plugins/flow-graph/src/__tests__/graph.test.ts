@@ -19,12 +19,13 @@ import graph, {
   scopeOf,
   stepCard,
   stepPorts,
+  type Scope,
   stepLayout,
 } from '../index.ts';
 
 describe('flow graph processes', () => {
   it('positions each fallback row below the tallest card in the previous row', () => {
-    const scope = {
+    const scope: Scope = {
       edges: [],
       nodes: [
         { name: 'First', type: 'data:number' },
