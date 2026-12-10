@@ -437,6 +437,20 @@ describe('flow graph processes', () => {
     );
   });
 
+  it('keeps the root result when wrapping it with a step that feeds another output', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Result', 'Units'] });
+    store.run(graphCommands.wrap, { id, name: 'Wrapped' });
+    const { graph: doc } = flowPane(store.getState(), id).context;
+    expect(
+      scopeOf(doc, ['Wrapped']).nodes.some(({ name }) => name === 'Result')
+    ).toBe(true);
+    expect(evaluate(doc).output).toBe(32);
+    expect(evaluate(doc, {}, 'Result').output).toBe(32);
+  });
+
   it('uses each named source output independently and accepts a selected output', () => {
     const doc: import('../model.ts').Graph = {
       name: 'Split',

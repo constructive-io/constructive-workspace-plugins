@@ -5,6 +5,7 @@ import {
 } from './definitions.ts';
 import {
   editScope,
+  freeStepPosition,
   inputName,
   outputName,
   prop,
@@ -28,6 +29,12 @@ const unique = (name: string, used: Set<string>) => {
 };
 const portId = (name: string) =>
   name.replace(/[^a-zA-Z0-9_]+/g, '_') || 'value';
+const resultInput = (node: Step) =>
+  node.type === 'data:output'
+    ? 'value'
+    : node.type === 'workspace:output'
+      ? 'in'
+      : undefined;
 
 function innerRanks(nodes: Step[], wires: Wire[]) {
   const ranks = new Map<string, number>();
@@ -100,6 +107,7 @@ export function wrapSubnet(
   const edges: Wire[] = [];
   const childEdges: Wire[] = [];
   const properties: NonNullable<Step['props']> = [];
+  const outerResults = new Set<string>();
   const boundary = (wire: Wire, incoming: boolean) => {
     const port = incoming ? wire.dst : wire.src;
     const source = scope.nodes.find((node) => node.name === port.node)!;
@@ -180,17 +188,35 @@ export function wrapSubnet(
         },
       });
   }
+  for (const { node } of inside) {
+    const parameter = resultInput(node);
+    if (!parameter) continue;
+    outerResults.add(node.name);
+    const src = { node: node.name, port: 'value' };
+    const dst = { node: node.name, port: parameter };
+    const alias =
+      outputs.get(JSON.stringify(src)) ?? boundary({ src, dst }, false);
+    edges.push({ src: { node: name, port: alias }, dst });
+  }
+  const outerNodes = scope.nodes.filter(
+    (node) => !selected.has(node.name) || outerResults.has(node.name)
+  );
+  const subnet: Step = {
+    name,
+    type: 'core:subnet',
+    props: properties,
+    nodes,
+    edges: childEdges,
+  };
   return {
     ...scope,
     nodes: [
-      ...scope.nodes.filter((node) => !selected.has(node.name)),
+      ...outerNodes,
       {
-        name,
-        type: 'core:subnet',
-        meta: { x: exit.position.x, y: exit.position.y },
-        props: properties,
-        nodes,
-        edges: childEdges,
+        ...subnet,
+        meta: outerResults.has(exit.node.name)
+          ? freeStepPosition({ ...scope, nodes: outerNodes, edges }, subnet)
+          : { x: exit.position.x, y: exit.position.y },
       },
     ],
     edges,
