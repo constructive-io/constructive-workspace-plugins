@@ -687,6 +687,33 @@ describe('flow graph processes', () => {
     ]);
   });
 
+  it('accepts a numeric wire into an undeclared input with a string fallback', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Order', 24, 8);
+    const target = {
+      name: 'Imported',
+      type: 'imported:task',
+      props: [prop('label', 'fallback')],
+    };
+    context.graph.nodes.push(target);
+    const id = 'undeclared-wire';
+    openPane(store, 'graph.canvas', { id, context });
+    expect(stepPorts(context.graph, target).inputs).toEqual([
+      { name: 'label', type: 'string' },
+    ]);
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Shipping',
+      output: 'value',
+      to: 'Imported',
+      input: 'label',
+    });
+    expect(flowPane(store.getState(), id).context.graph.edges).toContainEqual({
+      src: { node: 'Shipping', port: 'value' },
+      dst: { node: 'Imported', port: 'label' },
+    });
+  });
+
   it('keeps a graph property output available after disconnecting its last wire', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Property output', 24, 8);

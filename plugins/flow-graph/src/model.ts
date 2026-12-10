@@ -287,13 +287,27 @@ const boundaryValueType = (node: Step) =>
     ? (node.props?.find(({ name }) => name === 'dataType')?.value ?? 'any')
     : undefined;
 
-function declaredPortType(
+export function declaredPortType(
   step: Step,
   port: string,
-  definitions: Scope['definitions']
+  definitions: Scope['definitions'],
+  direction: 'inputs' | 'outputs' = 'inputs'
 ) {
   const definition = nodeDefinition(step.type, definitions);
   const info = typeInfo(step.type);
+  if (direction === 'outputs') {
+    const child = (step.nodes ?? definition?.graph?.nodes)?.find(
+      (node) => outputName(node) === port
+    );
+    return (
+      (port === 'value' ? boundaryValueType(step) : undefined) ??
+      definition?.outputs?.find(({ name }) => name === port)?.type ??
+      (child && boundaryValueType(child)) ??
+      (info?.output === port && step.type !== 'data:output'
+        ? 'number'
+        : undefined)
+    );
+  }
   const child = (step.nodes ?? definition?.graph?.nodes)?.find(
     (node) => inputName(node) === port
   );

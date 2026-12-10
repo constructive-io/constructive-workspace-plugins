@@ -21,6 +21,7 @@ import {
   EDITOR_KIND,
   GRAPH_KIND,
   GROUP,
+  declaredPortType,
   editScope,
   evaluate,
   freeStepPosition,
@@ -33,7 +34,6 @@ import {
   scopeOf,
   setProp,
   stepLayout,
-  stepPorts,
   typeInfo,
   localTypes,
   type FlowContext,
@@ -229,21 +229,24 @@ const connect = defineCommand({
       const source = find(scope, from);
       const target = find(scope, to);
       if (from === to) throw new Error('Connect two different steps.');
-      const out = stepPorts(scope, source).outputs.find(
-        ({ name }) => name === output
+      const out = declaredPortType(
+        source,
+        output,
+        scope.definitions,
+        'outputs'
       );
-      const into = stepPorts(scope, target).inputs.find(
-        ({ name }) => name === input
-      );
+      const into = declaredPortType(target, input, scope.definitions);
       if (
         out &&
         into &&
-        out.type !== into.type &&
-        out.type !== 'json' &&
-        into.type !== 'json'
+        out !== into &&
+        out !== 'any' &&
+        out !== 'json' &&
+        into !== 'any' &&
+        into !== 'json'
       )
         throw new Error(
-          `Cannot connect ${from}.${output} (${out.type}) to ${to}.${input} (${into.type}).`
+          `Cannot connect ${from}.${output} (${out}) to ${to}.${input} (${into}).`
         );
       return {
         ...scope,
