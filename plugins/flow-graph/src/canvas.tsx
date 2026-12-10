@@ -40,10 +40,11 @@ const bend = (from: Point, to: Point) => {
 type Point = { x: number; y: number };
 type CardDrag = {
   name: string;
-  startX: number;
-  startY: number;
+  pointer: Point;
   scroll: Point;
-  origin: Point | null;
+  origin: Point;
+  extent: { width: number; height: number };
+  start: Point;
   position: Point;
 };
 
@@ -162,12 +163,14 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       : null;
   const wireStart = source && anchor(source, true);
   const centered = scope.compact && scope.nodes.length > 0;
-  const boardOrigin = centered ? (drag?.origin ?? pinnedBoard) : null;
-  const board = canvasSize(
-    steps.values(),
-    width,
-    scope.compact ? subnetCard.inset : undefined
-  );
+  const boardOrigin = drag?.origin ?? (centered ? pinnedBoard : null);
+  const board =
+    drag?.extent ??
+    canvasSize(
+      steps.values(),
+      width,
+      scope.compact ? subnetCard.inset : undefined
+    );
   const act = (run: () => unknown) => {
     try {
       run();
@@ -191,32 +194,25 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       name = `${label} ${count}`;
     return name;
   };
-  const dragPosition = (event: PointerEvent, node: Step, drag: CardDrag) => {
-    const viewport = viewportRef.current!;
-    const { x, y } = layout[scope.nodes.indexOf(node)]!;
-    return {
-      x: Math.max(
-        0,
-        x + event.clientX - drag.startX + viewport.scrollLeft - drag.scroll.x
-      ),
-      y: Math.max(
-        0,
-        y + event.clientY - drag.startY + viewport.scrollTop - drag.scroll.y
-      ),
-    };
-  };
+  const dragPosition = (event: PointerEvent, drag: CardDrag) => ({
+    x: Math.max(0, drag.start.x + event.clientX - drag.pointer.x),
+    y: Math.max(0, drag.start.y + event.clientY - drag.pointer.y),
+  });
   const finish = (event: PointerEvent, node: Step) => {
     if (drag?.name !== node.name) return;
-    const position = dragPosition(event, node, drag);
-    const start = layout[scope.nodes.indexOf(node)]!;
-    if (Math.abs(position.x - start.x) + Math.abs(position.y - start.y) > 3)
+    const position = dragPosition(event, drag);
+    if (
+      Math.abs(position.x - drag.start.x) +
+        Math.abs(position.y - drag.start.y) >
+      3
+    )
       act(() => {
         store.run(graphCommands.move, {
           id,
           node: node.name,
           ...position,
         });
-        if (drag.origin) setPinnedBoard(drag.origin);
+        if (centered) setPinnedBoard(drag.origin);
       });
     setDrag(null);
   };
@@ -406,6 +402,16 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       <div
         ref={viewportRef}
         className={`min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] ${centered ? 'flex flex-col' : ''}`}
+        style={drag ? { overflowAnchor: 'none' } : undefined}
+        onScroll={(event) => {
+          if (!drag) return;
+          const viewport = event.currentTarget;
+          if (
+            viewport.scrollLeft !== drag.scroll.x ||
+            viewport.scrollTop !== drag.scroll.y
+          )
+            viewport.scrollTo(drag.scroll.x, drag.scroll.y);
+        }}
       >
         <div
           ref={boardRef}
@@ -417,6 +423,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                   marginLeft: boardOrigin.x,
                   marginTop: boardOrigin.y,
                   marginBottom: 0,
+                  overflow: drag ? 'clip' : undefined,
                 }
               : board
           }
@@ -504,32 +511,40 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                       const boardRect =
                         boardRef.current!.getBoundingClientRect();
                       const view = viewport.getBoundingClientRect();
+                      const scroll = {
+                        x: viewport.scrollLeft,
+                        y: viewport.scrollTop,
+                      };
+                      const origin = {
+                        x: boardRect.left - view.left + scroll.x,
+                        y: boardRect.top - view.top + scroll.y,
+                      };
+                      const start = { x: at.x, y: at.y };
                       event.currentTarget.setPointerCapture(event.pointerId);
                       setDrag({
                         name: node.name,
-                        startX: event.clientX,
-                        startY: event.clientY,
-                        scroll: {
-                          x: viewport.scrollLeft,
-                          y: viewport.scrollTop,
+                        pointer: { x: event.clientX, y: event.clientY },
+                        scroll,
+                        origin,
+                        extent: {
+                          width: Math.max(
+                            boardRect.width,
+                            viewport.clientWidth - origin.x
+                          ),
+                          height: Math.max(
+                            boardRect.height,
+                            viewport.clientHeight - origin.y
+                          ),
                         },
-                        origin: centered
-                          ? {
-                              x:
-                                boardRect.left -
-                                view.left +
-                                viewport.scrollLeft,
-                              y: boardRect.top - view.top + viewport.scrollTop,
-                            }
-                          : null,
-                        position: { x: at.x, y: at.y },
+                        start,
+                        position: start,
                       });
                     }}
                     onPointerMove={(event) => {
                       if (drag?.name === node.name)
                         setDrag({
                           ...drag,
-                          position: dragPosition(event, node, drag),
+                          position: dragPosition(event, drag),
                         });
                     }}
                     onPointerUp={(event) => finish(event, node)}
