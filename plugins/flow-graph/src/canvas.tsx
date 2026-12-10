@@ -445,7 +445,13 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     act(action);
   };
   const onBackgroundDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary || drag || gesture.current) return;
+    if (
+      !event.currentTarget.contains(event.target as Node) ||
+      !event.isPrimary ||
+      drag ||
+      gesture.current
+    )
+      return;
     const screen = { x: event.clientX, y: event.clientY };
     const panning =
       event.button === 1 ||
