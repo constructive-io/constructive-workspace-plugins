@@ -130,10 +130,20 @@ export function stepLayout(scope: Scope) {
     return { ...rect, ports };
   });
 }
-export function freeStepPosition(scope: Scope, step: Step, leftLane = false) {
+export function freeStepPosition(
+  scope: Scope,
+  step: Step,
+  {
+    leftLane = false,
+    preferred,
+  }: { leftLane?: boolean; preferred?: Pick<CardRect, 'x' | 'y'> } = {}
+) {
   const height = stepHeight(stepPorts(scope, step), true);
   const occupied = stepLayout(scope);
   const width = cardWidth(scope);
+  const fits = (point: Pick<CardRect, 'x' | 'y'>) =>
+    !occupied.some((other) => intersects({ ...point, height }, other, width));
+  if (preferred && fits(preferred)) return preferred;
   if (!scope.compact && !leftLane) {
     const inset = grid.origin / 2;
     const right = Math.max(
@@ -168,10 +178,7 @@ export function freeStepPosition(scope: Scope, step: Step, leftLane = false) {
           index * (stepCard.header + stepCard.result + grid.gap)
         : grid.origin + Math.floor(index / grid.columns) * grid.minRowHeight,
     };
-    if (
-      !occupied.some((other) => intersects({ ...point, height }, other, width))
-    )
-      return point;
+    if (fits(point)) return point;
   }
 }
 export const localTypes = {

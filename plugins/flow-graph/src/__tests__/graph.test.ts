@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
 import { pinOptions } from '../follow-bar.tsx';
+import { wrapSubnet } from '../subnets.ts';
 import graph, {
   cardWidth,
   evaluate,
@@ -470,6 +471,35 @@ describe('flow graph processes', () => {
     );
     expect(canvasSize(layout).width).toBeLessThanOrEqual(485);
     expect(canvasSize(layout).height).toBeLessThanOrEqual(175);
+  });
+
+  it('only reuses the exit position if the larger subnet clears its neighbours', () => {
+    const nodes = [
+      { name: 'A', x: 14, y: 14 },
+      { name: 'B', x: 14, y: 105 },
+      { name: 'Exit', x: 174, y: 14 },
+      { name: 'Neighbour', x: 40, y: 73 },
+      { name: 'In A', x: 14, y: 220 },
+      { name: 'In B', x: 174, y: 220 },
+    ].map(({ name, x, y }) => ({ name, type: 'data:number', meta: { x, y } }));
+    const edges = [
+      ['In A', 'A'],
+      ['In B', 'B'],
+      ['Neighbour', 'Exit'],
+    ].map(([from, to]) => ({
+      src: { node: from!, port: 'value' },
+      dst: { node: to!, port: 'value' },
+    }));
+    const wrapped = wrapSubnet({ nodes, edges }, ['A', 'B', 'Exit'], 'Wrapped');
+    const layout = stepLayout(wrapped);
+    const neighbour = layout[0]!;
+    const subnet = layout.at(-1)!;
+    expect(subnet.ports.inputs).toHaveLength(3);
+    expect(
+      Math.abs(subnet.x - neighbour.x) - cardWidth(wrapped) >= 40 ||
+        subnet.y >= neighbour.y + neighbour.height ||
+        neighbour.y >= subnet.y + subnet.height
+    ).toBe(true);
   });
 
   it('lays out a wrapped chain from typed inputs through inner steps to outputs', () => {

@@ -241,15 +241,16 @@ export function wrapSubnet(
     nodes,
     edges: childEdges,
   };
+  const { x, y } = exit.position;
   return {
     ...scope,
     nodes: [
       ...outerNodes,
       {
         ...subnet,
-        meta: outerResults.has(exit.node.name)
-          ? freeStepPosition({ ...scope, nodes: outerNodes, edges }, subnet)
-          : { x: exit.position.x, y: exit.position.y },
+        meta: freeStepPosition({ ...scope, nodes: outerNodes, edges }, subnet, {
+          preferred: outerResults.has(exit.node.name) ? undefined : { x, y },
+        }),
       },
     ],
     edges,

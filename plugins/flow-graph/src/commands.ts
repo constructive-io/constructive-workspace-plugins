@@ -330,7 +330,7 @@ const promote = defineCommand({
             ...exposed,
             meta: {
               ...exposed.meta,
-              ...freeStepPosition(scope, exposed, scope.compact),
+              ...freeStepPosition(scope, exposed, { leftLane: scope.compact }),
             },
           },
           ...scope.nodes.map((step, index) => {
