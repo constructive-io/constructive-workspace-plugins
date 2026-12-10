@@ -1,0 +1,37 @@
+{
+  "name": "@constructive-workspace/plugin-city-builder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A small procedural city: a street plan, a parameter form and a 3D view.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@constructive-workspace/core": "*",
+    "@constructive-workspace/plugin-vim3d": "*",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace",
+    "@constructive-workspace/plugin-vim3d": "workspace:*",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "dependencies": {
+    "@constructive-io/ui": "^0.17.2",
+    "@vim3d/core": "0.20.0",
+    "lucide-react": "^0.525.0"
+  }
+}
