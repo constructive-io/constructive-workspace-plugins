@@ -7,6 +7,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import data from '../index.ts';
+import { consoleErrorOutput } from '../panes.tsx';
 
 describe('Data Studio', () => {
   it('filters the most recently focused table from the console, unless given a target', async () => {
@@ -34,6 +35,15 @@ describe('Data Studio', () => {
 
   const studio = () =>
     createWorkspaceStore({ extensions: [data], layout: 'data.studio' });
+
+  it('shows results from earlier commands before a script error', async () => {
+    const output = await runLine(studio(), 'tables; nope').catch(
+      consoleErrorOutput
+    );
+    expect(output).toBe(
+      'customers\nproducts\norders\nThere is no command "nope".'
+    );
+  });
 
   it('opens both layouts and displays sample SQL and console alongside the reference panes', async () => {
     const store = studio();
@@ -109,10 +119,7 @@ describe('Data Studio', () => {
   it('prints table names and filtered rows as text', async () => {
     const store = studio();
     expect(await runLine(store, 'tables')).toBe('customers\nproducts\norders');
-    const output = await runLine(
-      store,
-      'show orders --where status=pending'
-    );
+    const output = await runLine(store, 'show orders --where status=pending');
     expect(output).toContain('1003');
     expect(output).not.toContain('1002');
   });

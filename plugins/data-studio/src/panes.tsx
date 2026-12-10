@@ -12,6 +12,7 @@ import {
 } from '@constructive-io/ui/table';
 import { Textarea } from '@constructive-io/ui/textarea';
 import {
+  CommandLineError,
   complete,
   runLine,
   type PaneProps,
@@ -295,6 +296,13 @@ export function Sql({ pane, store }: PaneProps<SqlContext>) {
   );
 }
 
+export function consoleErrorOutput(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return error instanceof CommandLineError && error.output
+    ? `${error.output}\n${message}`
+    : message;
+}
+
 export function Console({ store }: PaneProps) {
   const [line, setLine] = useState('');
   const [output, setOutput] = useState('');
@@ -315,9 +323,7 @@ export function Console({ store }: PaneProps) {
           void runLine(store, line).then(
             (result) => setOutput(`> ${line}\n${result}`),
             (error: unknown) =>
-              setOutput(
-                `> ${line}\n${error instanceof Error ? error.message : String(error)}`
-              )
+              setOutput(`> ${line}\n${consoleErrorOutput(error)}`)
           );
         }}
       >
