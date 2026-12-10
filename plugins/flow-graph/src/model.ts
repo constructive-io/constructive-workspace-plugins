@@ -162,8 +162,11 @@ export function stepPorts(scope: Scope, node: Step) {
       .filter(({ dst }) => dst.node === node.name)
       .map(({ dst }) => dst.port),
   ]);
+  const declaredOutput =
+    info?.output ??
+    (node.nodes || inputName(node) !== undefined ? 'value' : undefined);
   const outputNames = new Set([
-    info?.output ?? 'value',
+    ...(declaredOutput === undefined ? [] : [declaredOutput]),
     ...scope.edges
       .filter(({ src }) => src.node === node.name)
       .map(({ src }) => src.port),

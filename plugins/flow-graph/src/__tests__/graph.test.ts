@@ -23,6 +23,22 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('uses observed named outputs on unknown nodes without inventing a value port', () => {
+    const node = { name: 'Source', type: 'imported:task' };
+    const scope = {
+      nodes: [node, { name: 'Sink', type: 'data:output' }],
+      edges: [
+        {
+          src: { node: 'Source', port: 'response' },
+          dst: { node: 'Sink', port: 'value' },
+        },
+      ],
+    };
+    expect(stepPorts(scope, node).outputs).toEqual([
+      { name: 'response', type: 'json' },
+    ]);
+    expect(stepPorts({ ...scope, edges: [] }, node).outputs).toEqual([]);
+  });
   it('derives typed handles without turning inspector-only choices into ports', () => {
     const { graph: model } = makeExample('Example', 24, 8);
     const units = model.nodes.find(({ name }) => name === 'Units')!;
