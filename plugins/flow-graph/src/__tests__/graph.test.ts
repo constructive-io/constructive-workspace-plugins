@@ -920,6 +920,45 @@ describe('flow graph processes', () => {
     expect(canvasSize(layout).height).toBeLessThanOrEqual(175);
   });
 
+  it('preserves a wired property input type when wrapping an imported step', () => {
+    const source = {
+      name: 'Source',
+      type: 'imported:source',
+      props: [prop('value', 'connected')],
+    };
+    const target = {
+      name: 'Target',
+      type: 'imported:target',
+      props: [prop('label', 'original')],
+    };
+    const scope: Scope = {
+      nodes: [source, target],
+      edges: [
+        {
+          src: { node: 'Source', port: 'value' },
+          dst: { node: 'Target', port: 'label' },
+        },
+      ],
+    };
+    expect(stepPorts(scope, target).inputs).toEqual([
+      { name: 'label', type: 'string' },
+    ]);
+    const wrapped = wrapSubnet(scope, ['Target'], 'Wrapped');
+    const subnet = wrapped.nodes.find(({ name }) => name === 'Wrapped')!;
+    const boundary = subnet.nodes?.find(
+      ({ type }) => type === 'core:graphInput'
+    );
+    expect(boundary?.props).toContainEqual(prop('dataType', 'string'));
+    const unwired = { ...wrapped, edges: [] };
+    const field = inspectedInputs(unwired, subnet).find(
+      ({ item }) => item.name === wrapped.edges[0]?.dst.port
+    )!;
+    expect(field.wire).toBeUndefined();
+    expect(
+      parseParameterDraft('unquoted text', field.item.value, field.format)
+    ).toBe('unquoted text');
+  });
+
   it('only reuses the exit position if the larger subnet clears its neighbours', () => {
     const nodes = [
       { name: 'A', x: 14, y: 14 },

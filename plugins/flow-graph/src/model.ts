@@ -283,7 +283,7 @@ function declaredPortType(
     (step.type !== 'data:output' &&
     typeInfo(step.type)?.inputs.some((name) => name === port)
       ? 'number'
-      : 'any')
+      : (step.props?.find(({ name }) => name === port)?.type ?? 'any'))
   );
 }
 
