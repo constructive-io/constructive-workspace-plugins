@@ -128,6 +128,33 @@ export function stepLayout(scope: Scope) {
 export function freeStepPosition(scope: Scope, step: Step, leftLane = false) {
   const height = stepHeight(stepPorts(scope, step), true);
   const occupied = stepLayout(scope);
+  const width = cardWidth(scope);
+  if (!scope.compact && !leftLane) {
+    const inset = grid.origin / 2;
+    const right = Math.max(
+      inset + grid.columns * width + (grid.columns - 1) * grid.gap,
+      ...occupied.map(({ x }) => x + width)
+    );
+    const lanes = [
+      ...new Set([
+        inset,
+        ...occupied.flatMap((card) => [card.x, rightWithGap(card, width)]),
+      ]),
+    ]
+      .filter((x) => x >= 0 && x + width <= right)
+      .sort((a, b) => a - b);
+    let best: CardRect | undefined;
+    for (const x of lanes) {
+      const rect = { x, y: inset, height };
+      for (
+        let hit;
+        (hit = occupied.find((other) => intersects(rect, other, width)));
+      )
+        rect.y = bottomWithGap(hit);
+      if (!best || rect.y < best.y) best = rect;
+    }
+    return { x: best!.x, y: best!.y };
+  }
   for (let index = 0; ; index++) {
     const point = {
       x: leftLane ? subnetCard.inset : gridX(index, scope),
@@ -137,9 +164,7 @@ export function freeStepPosition(scope: Scope, step: Step, leftLane = false) {
         : grid.origin + Math.floor(index / grid.columns) * grid.minRowHeight,
     };
     if (
-      !occupied.some((other) =>
-        intersects({ ...point, height }, other, cardWidth(scope))
-      )
+      !occupied.some((other) => intersects({ ...point, height }, other, width))
     )
       return point;
   }

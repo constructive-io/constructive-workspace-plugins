@@ -442,6 +442,30 @@ describe('flow graph processes', () => {
     expect(evaluate(current().graph).output).toBe(30);
   });
 
+  it('fills the space freed by wrapping before adding another canvas row', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run('workspace.select', { id, items: ['Units', 'Subtotal'] });
+    store.run(graphCommands.wrap, { id, name: 'Subnet' });
+    store.run(graphCommands.makeType, { id, node: 'Subnet', name: 'Subnet' });
+    store.run(graphCommands.add, {
+      id,
+      name: 'Subnet 2',
+      type: 'asset:Subnet',
+    });
+    const { graph: doc } = flowPane(store.getState(), id).context;
+    const layout = stepLayout(doc);
+    const shipping =
+      layout[doc.nodes.findIndex(({ name }) => name === 'Shipping')]!;
+    const instance =
+      layout[doc.nodes.findIndex(({ name }) => name === 'Subnet 2')]!;
+    expect(instance.x).toBe(shipping.x);
+    expect(instance.y + instance.height).toBeLessThan(shipping.y);
+    expect(canvasSize(layout).width).toBeLessThanOrEqual(485);
+    expect(canvasSize(layout).height).toBeLessThanOrEqual(175);
+  });
+
   it('lays out a wrapped chain from typed inputs through inner steps to outputs', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

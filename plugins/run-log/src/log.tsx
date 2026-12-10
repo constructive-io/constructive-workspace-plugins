@@ -58,9 +58,9 @@ function RunCard({ run }: { run: Run }) {
           {Object.entries(run.values).map(([name, value]) => (
             <div
               key={name}
-              className="grid grid-cols-2 gap-2 font-mono text-2xs"
+              className="grid grid-cols-[minmax(0,1fr)_fit-content(40%)] gap-2 font-mono text-2xs"
             >
-              <dt className="truncate text-muted-foreground" title={name}>
+              <dt className="text-muted-foreground wrap-anywhere" title={name}>
                 {name}
               </dt>
               <dd className="truncate text-right" title={JSON.stringify(value)}>

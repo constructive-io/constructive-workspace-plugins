@@ -27,6 +27,7 @@ import {
 } from './model.ts';
 
 const { width: defaultWidth, header, row, result: resultHeight } = stepCard;
+const canvasPadding = 10;
 const portColors = {
   number: 'bg-success-foreground',
   string: 'bg-info-foreground',
@@ -59,7 +60,7 @@ type CardDrag = DragLayout & {
 export function canvasSize(
   steps: Iterable<Point & { height: number }>,
   width = defaultWidth,
-  padding = 14
+  padding = canvasPadding
 ) {
   let boardWidth = width;
   let boardHeight = header;
@@ -207,7 +208,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       : null;
   const wireStart = source && anchor(source, true);
   const centered = scope.compact && scope.nodes.length > 0;
-  const padding = scope.compact ? subnetCard.inset : 14;
+  const padding = scope.compact ? subnetCard.inset : canvasPadding;
   const boardOrigin = drag?.origin ?? (centered ? pinnedBoard : null);
   const board = drag?.extent ?? canvasSize(steps.values(), width, padding);
   const act = (run: () => unknown) => {
@@ -442,7 +443,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       )}
       <div
         ref={viewportRef}
-        className={`min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] ${centered ? 'flex flex-col' : ''}`}
+        className={`min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] ${centered ? 'flex flex-col' : ''} ${scope.compact ? '' : '[scrollbar-gutter:stable] [scrollbar-width:thin]'}`}
         style={drag ? { overflowAnchor: 'none' } : undefined}
         onScroll={(event) => {
           if (!drag) return;
