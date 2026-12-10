@@ -1,4 +1,12 @@
-import { FLOOR_HEIGHT, extent, lots, type CitySpec } from './model.ts';
+import {
+  FLOOR_HEIGHT,
+  PODIUM_FLOORS,
+  TOWER_FROM,
+  TOWER_INSET,
+  extent,
+  lots,
+  type CitySpec,
+} from './model.ts';
 import { toneOf } from './tone.ts';
 
 type Mesh = { positions: number[]; indices: number[] };
@@ -103,13 +111,13 @@ export function citySceneText(c: CitySpec): string {
     const height = l.floors * FLOOR_HEIGHT;
     peak = Math.max(peak, height);
     const mesh = meshes[toneOf(l.floors)];
-    if (l.floors > 12) {
-      const podium = 3 * FLOOR_HEIGHT;
+    if (l.floors > TOWER_FROM) {
+      const podium = PODIUM_FLOORS * FLOOR_HEIGHT;
       box(mesh, [l.x, l.z], [l.width, l.depth], 0.25, podium);
       box(
         mesh,
         [l.x, l.z],
-        [l.width * 0.68, l.depth * 0.68],
+        [l.width * TOWER_INSET, l.depth * TOWER_INSET],
         0.25 + podium,
         height - podium
       );

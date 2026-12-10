@@ -107,18 +107,27 @@ export function lots(c: CitySpec): Lot[] {
   return result;
 }
 
+export const PODIUM_FLOORS = 3;
+export const TOWER_FROM = 12;
+export const TOWER_INSET = 0.68;
+
+// Towers above TOWER_FROM floors narrow to TOWER_INSET of their podium.
+export const floorArea = (lot: Lot) =>
+  lot.width *
+  lot.depth *
+  (lot.floors > TOWER_FROM
+    ? PODIUM_FLOORS + (lot.floors - PODIUM_FLOORS) * TOWER_INSET ** 2
+    : lot.floors);
+
 export function summary(c: CitySpec) {
   const all = lots(c);
   const built = all.filter((lot) => !lot.park);
-  const floorArea = built.reduce(
-    (sum, lot) => sum + lot.width * lot.depth * lot.floors,
-    0
-  );
+  const area = built.reduce((sum, lot) => sum + floorArea(lot), 0);
   return {
     buildings: built.length,
     parks: all.length - built.length,
     tallest: built.reduce((max, lot) => Math.max(max, lot.floors), 0),
-    floorArea,
+    floorArea: area,
     extent: extent(c),
   };
 }

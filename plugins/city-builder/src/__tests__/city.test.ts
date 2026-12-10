@@ -15,6 +15,7 @@ import city from '../index.ts';
 import {
   DEFAULT_CITY,
   extent,
+  floorArea,
   lots,
   normalizeCity,
   summary,
@@ -73,6 +74,14 @@ describe('city model', () => {
     expect(s.parks).toBe(0);
     expect(s.buildings).toBe(144);
     expect(s.floorArea).toBeGreaterThan(0);
+  });
+
+  it('counts tower floors at their narrower footprint', () => {
+    const lot = { id: 'a', x: 0, z: 0, width: 10, depth: 10, park: false };
+    expect(floorArea({ ...lot, floors: 12 })).toBe(1200);
+    expect(floorArea({ ...lot, floors: 23 })).toBeCloseTo(
+      300 + 20 * 100 * 0.68 ** 2
+    );
   });
 });
 
