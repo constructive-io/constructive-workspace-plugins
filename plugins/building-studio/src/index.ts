@@ -5,7 +5,6 @@ import {
   column,
   defineExtension,
   definePane,
-  fixed,
   flex,
   pane,
   row,
@@ -53,7 +52,7 @@ export default defineExtension({
           pane('building.parameters', {
             id: 'params',
             follow: 'active',
-            size: fixed(300),
+            size: flex(2),
           }),
           column(
             pane(PLAN_KIND, {
