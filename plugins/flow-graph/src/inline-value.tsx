@@ -15,6 +15,10 @@ export function parseInlineValue(text: string, value: Json): Json {
   return JSON.parse(text) as Json;
 }
 
+export function hasInlineValueChanged(next: Json, value: Json) {
+  return JSON.stringify(next) !== JSON.stringify(value);
+}
+
 export function InlineValue({
   label,
   value,
@@ -41,7 +45,7 @@ export function InlineValue({
         if (draft === null) return;
         try {
           const next = parseInlineValue(draft, value);
-          if (display(next) !== display(value)) onChange(next);
+          if (hasInlineValueChanged(next, value)) onChange(next);
           setDraft(null);
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : 'Invalid value.');

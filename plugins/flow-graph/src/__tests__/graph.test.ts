@@ -16,7 +16,7 @@ import {
   toGraphPoint,
 } from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
-import { parseInlineValue } from '../inline-value.tsx';
+import { hasInlineValueChanged, parseInlineValue } from '../inline-value.tsx';
 import { wrapSubnet } from '../subnets.ts';
 import graph, {
   cardWidth,
@@ -37,6 +37,14 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('distinguishes an inline JSON null from a string with the same display text', () => {
+    const next = parseInlineValue('"null"', null);
+    expect(next).toBe('null');
+    expect(hasInlineValueChanged(next, null)).toBe(true);
+    expect(hasInlineValueChanged(parseInlineValue('null', null), null)).toBe(
+      false
+    );
+  });
   it('offers an unwired child input on the parent subnet with its boundary default', () => {
     const subnet = {
       name: 'Subnet',
