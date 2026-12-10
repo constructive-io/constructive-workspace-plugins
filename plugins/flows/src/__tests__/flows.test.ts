@@ -304,6 +304,16 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     null,
     expect.any(AbortSignal)
   );
+  const beforeRestore = persistedDraft(store.getState(), editor)!;
+  await store.run(flowCommands.restore, { id: editor, version: 'older' });
+  expect(persistedDraft(store.getState(), editor)).toBeUndefined();
+  store.run('workspace.undo');
+  const afterUndo = flowPane(store.getState(), editor).context as EditorContext;
+  expect(persistedDraft(store.getState(), editor)).toBe(beforeRestore);
+  expect(afterUndo.graph).toBe(beforeRestore.graph);
+  expect(
+    scheduleAutosave(afterUndo.graph, beforeRestore.graph, vi.fn())
+  ).toBeUndefined();
 });
 
 it('starts an execution with the chosen step’s output port', async () => {

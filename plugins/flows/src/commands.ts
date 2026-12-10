@@ -190,23 +190,26 @@ const restore = defineCommand({
     const target = editor(store, id);
     const snapshot = await adapter(store).open(target.source, version, signal);
     signal.throwIfAborted();
-    store.update((state) =>
-      updatePane<EditorContext>(
-        target.context.draftSession
-          ? recordDraft(state, target.context.draftSession, snapshot)
-          : state,
-        target.id,
-        (pane) => ({
-          ...pane,
-          context: {
-            ...pane.context,
-            ...snapshot,
-            savedGraph: snapshot.graph,
-            scope: [],
-          },
-        })
+    const draftSession = crypto.randomUUID();
+    store.update((state) => {
+      const current = findPane(state, target.id);
+      if (
+        current?.kind !== EDITOR_KIND ||
+        (current.context as EditorContext).draftSession !==
+          target.context.draftSession
       )
-    );
+        return state;
+      return updatePane<EditorContext>(state, target.id, (pane) => ({
+        ...pane,
+        context: {
+          ...pane.context,
+          ...snapshot,
+          savedGraph: snapshot.graph,
+          draftSession,
+          scope: [],
+        },
+      }));
+    });
     if (findPane(store.getState(), target.id))
       store.run('workspace.select', { id: target.id, items: [] });
   },
