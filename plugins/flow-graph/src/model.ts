@@ -346,6 +346,7 @@ export function previewValue(runs: Run[], scope: string[], node: string) {
   const newest = runs.find((run) => {
     const path = run.scope ?? [];
     return (
+      run.kind !== 'compute' &&
       (run.status === 'completed' || run.status === 'failed') &&
       path.length === scope.length &&
       path.every((part, index) => part === scope[index])

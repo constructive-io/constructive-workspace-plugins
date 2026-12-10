@@ -20,6 +20,31 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('keeps local canvas values when a Compute execution completes', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.run, { id });
+    const { runs } = flowPane(store.getState(), id).context;
+    expect(
+      previewValue(
+        [
+          {
+            id: 'compute',
+            kind: 'compute',
+            status: 'completed',
+            message: 'Compute run',
+            output: 32,
+            values: {},
+          },
+          ...runs,
+        ],
+        [],
+        'Units'
+      )
+    ).toBe(24);
+  });
+
   it('does not display old values for steps skipped by the latest preview', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });
