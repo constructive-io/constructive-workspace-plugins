@@ -4,6 +4,7 @@
 @plugin "@tailwindcss/typography";
 @source "../node_modules/@constructive-io/ui/dist";
 @source "../node_modules/@constructive-workspace/chrome/src";
+@source "../node_modules/@constructive-workspace/example-hello/src";
 @source "../node_modules/@constructive-workspace/example-terminal/src";
 @source "../../../plugins";
 

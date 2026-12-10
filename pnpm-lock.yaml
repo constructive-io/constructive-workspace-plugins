@@ -6,6 +6,7 @@ settings:
 
 overrides:
   '@constructive-workspace/chrome>@constructive-workspace/core': github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace
+  '@constructive-workspace/example-hello>@constructive-workspace/core': github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace
   '@constructive-workspace/example-terminal>@constructive-workspace/core': github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace
 
 importers:
@@ -42,6 +43,9 @@ importers:
       '@constructive-workspace/core':
         specifier: github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace
         version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/packages/workspace(react@19.3.1)
+      '@constructive-workspace/example-hello':
+        specifier: github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/examples/hello-pane
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/examples/hello-pane(c43afb22253ea80b067316ad87caca05)
       '@constructive-workspace/example-terminal':
         specifier: github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/examples/terminal-drawer
         version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/examples/terminal-drawer(9a6b7d1cc0b7327496c2f1650a303c36)
@@ -305,6 +309,12 @@ packages:
     peerDependenciesMeta:
       react:
         optional: true
+
+  '@constructive-workspace/example-hello@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/examples/hello-pane':
+    resolution: {path: /examples/hello-pane, tarball: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147}
+    version: 0.0.0
+    peerDependencies:
+      react: ^19.0.0
 
   '@constructive-workspace/example-terminal@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/examples/terminal-drawer':
     resolution: {path: /examples/terminal-drawer, tarball: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147}
@@ -2111,6 +2121,32 @@ snapshots:
   '@constructive-workspace/core@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/packages/workspace(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
+
+  '@constructive-workspace/example-hello@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/examples/hello-pane(c43afb22253ea80b067316ad87caca05)':
+    dependencies:
+      '@constructive-io/ui': 0.17.2(9a6b7d1cc0b7327496c2f1650a303c36)
+      '@constructive-workspace/core': https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/packages/workspace(react@19.3.1)
+      lucide-react: 0.577.0(react@19.3.1)
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@base-ui/react'
+      - '@internationalized/date'
+      - '@remixicon/react'
+      - '@use-gesture/react'
+      - '@xyflow/react'
+      - ace-builds
+      - cmdk
+      - match-sorter
+      - motion
+      - react-ace
+      - react-aria-components
+      - react-dom
+      - react-hook-form
+      - react-phone-number-input
+      - react-resizable-panels
+      - sonner
+      - tailwindcss
+      - vaul
 
   '@constructive-workspace/example-terminal@https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/69fb7c531e6c2b5f1915aa06964b1458ce824147#path:/examples/terminal-drawer(9a6b7d1cc0b7327496c2f1650a303c36)':
     dependencies:

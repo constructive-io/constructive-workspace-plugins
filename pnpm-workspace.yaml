@@ -4,6 +4,7 @@ packages:
 
 overrides:
   '@constructive-workspace/chrome>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace'
+  '@constructive-workspace/example-hello>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace'
   '@constructive-workspace/example-terminal>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace'
 
 # A third-party release must be 2 days old before it can be installed.
