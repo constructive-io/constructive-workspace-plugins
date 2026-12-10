@@ -6,6 +6,7 @@ import { useCommandRun, useFollowed } from '@constructive-workspace/core/react';
 import {
   EDITOR_KIND,
   FollowBar,
+  isLiveExecution,
 } from '@constructive-workspace/plugin-flow-graph';
 import { flowCommands, type EditorContext } from './commands.ts';
 
@@ -65,9 +66,7 @@ export default function Executions({ pane, store }: PaneProps) {
                     ))}
                   </ul>
                 )}
-                {['queued', 'pending', 'running', 'waiting'].includes(
-                  item.status
-                ) && (
+                {isLiveExecution(item) && (
                   <div className="flex flex-wrap gap-1.5">
                     <Button
                       size="xs"

@@ -22,6 +22,16 @@ export type Run = {
   message: string;
   values: Record<string, Json>;
 };
+const finishedRuns = new Set([
+  'completed',
+  'failed',
+  'timed_out',
+  'cancelled',
+  'canceled',
+  'unknown',
+]);
+export const isLiveExecution = (run: Run) =>
+  run.kind === 'compute' && !finishedRuns.has(run.status);
 export type FlowContext = JsonObject & {
   graph: Graph;
   scope: string[];

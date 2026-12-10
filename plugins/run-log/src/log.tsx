@@ -12,6 +12,7 @@ import { useFollowed } from '@constructive-workspace/core/react';
 import {
   FollowBar,
   graphCommands,
+  isLiveExecution,
   isFlow,
   type Run,
 } from '@constructive-workspace/plugin-flow-graph';
@@ -89,9 +90,10 @@ export default function RunLog({ pane, store }: PaneProps) {
             <Button
               variant="ghost"
               size="xs"
+              disabled={runs.every(isLiveExecution)}
               onClick={() => store.run(graphCommands.clear, { id: leader.id })}
             >
-              Clear
+              Clear finished
             </Button>
           </div>
           {runs.map((run) => (

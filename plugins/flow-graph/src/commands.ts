@@ -16,6 +16,7 @@ import {
   editScope,
   evaluate,
   freeStepPosition,
+  isLiveExecution,
   prop,
   promotionName,
   scopeOf,
@@ -267,16 +268,14 @@ const promote = defineCommand({
 export function recordRun(store: WorkspaceStore, id: string, run: Run) {
   store.update(
     (state) =>
-      updatePane<FlowContext>(state, id, (pane) => ({
-        ...pane,
-        context: {
-          ...pane.context,
-          runs: [
-            run,
-            ...pane.context.runs.filter((entry) => entry.id !== run.id),
-          ].slice(0, 30),
-        },
-      })),
+      updatePane<FlowContext>(state, id, (pane) => {
+        let finished = 0;
+        const runs = [
+          run,
+          ...pane.context.runs.filter((entry) => entry.id !== run.id),
+        ].filter((entry) => isLiveExecution(entry) || finished++ < 30);
+        return { ...pane, context: { ...pane.context, runs } };
+      }),
     { history: false }
   );
 }
@@ -322,7 +321,10 @@ const clear = defineCommand({
       (state) =>
         updatePane<FlowContext>(state, target.id, (pane) => ({
           ...pane,
-          context: { ...pane.context, runs: [] },
+          context: {
+            ...pane.context,
+            runs: pane.context.runs.filter(isLiveExecution),
+          },
         })),
       { history: false }
     );

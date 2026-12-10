@@ -5,6 +5,7 @@ import {
 } from '@constructive-workspace/core';
 import graph, {
   flowPane,
+  graphCommands,
   makeExample,
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
@@ -115,6 +116,11 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     undefined,
     expect.any(AbortSignal)
   );
+  store.run(graphCommands.run, { id: editor });
+  store.run(graphCommands.clear, { id: editor });
+  expect(
+    flowPane(store.getState(), editor).context.runs.map(({ id }) => id)
+  ).toEqual([run.id]);
   await store.run(flowCommands.cancel, { id: editor, run: run.id });
   expect(service.cancel).toHaveBeenCalledWith(run.id, expect.any(AbortSignal));
   expect(flowPane(store.getState(), editor).context.runs[0]?.status).toBe(
