@@ -177,13 +177,13 @@ export function piChatDevServer(): Plugin {
             });
           }
           const entry: { ready: Promise<LiveSession>; live?: LiveSession } = {
-            ready: (async () => {
-              await retire;
-              return (entry.live = await start(id));
-            })().catch((error) => {
-              sessions.delete(id);
-              throw error;
-            }),
+            ready: Promise.resolve(retire)
+              .then(() => start(id))
+              .then((live) => (entry.live = live))
+              .catch((error) => {
+                sessions.delete(id);
+                throw error;
+              }),
           };
           sessions.set(id, entry);
           return (await entry.ready).session;
