@@ -98,7 +98,12 @@ export default function Editor(props: PaneProps<EditorContext>) {
             onChange={(event) => setOutput(event.target.value)}
             className="h-7 min-w-0 flex-[1_1_7rem]"
           />
-          <Button size="xs" disabled={run.pending} onClick={start}>
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={run.pending}
+            onClick={start}
+          >
             Run on Compute
           </Button>
         </div>
