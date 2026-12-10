@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import { Card } from '@constructive-io/ui/card';
@@ -31,6 +31,13 @@ const catalog = [
   { value: GROUP, label: 'Group' },
 ];
 
+export function revealOffset(start: number, end: number, viewport: number) {
+  const padding = 8;
+  if (start < padding || end - start + 2 * padding > viewport)
+    return start - padding;
+  return Math.max(0, end + padding - viewport);
+}
+
 export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { leader, selection } = useFollowed(pane.id);
   const [notice, setNotice] = useState('');
@@ -42,11 +49,38 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     dx: number;
     dy: number;
   }>(null);
-  if (!leader || !isFlow(leader)) return null;
-  const { id, context } = leader;
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const selectedRef = useRef<HTMLButtonElement>(null);
+  const reveal = useRef<{ id: string; name: string } | null>(null);
+  const flow = leader && isFlow(leader) ? leader : null;
+  const scope = flow ? scopeOf(flow.context.graph, flow.context.scope) : null;
+  const active = scope?.nodes.find((step) => step.name === selection[0]);
+  const flowId = flow?.id;
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const selected = selectedRef.current;
+    const pending = reveal.current;
+    if (
+      !viewport ||
+      !selected ||
+      !pending ||
+      pending.id !== flowId ||
+      pending.name !== active?.name
+    )
+      return;
+    reveal.current = null;
+    const view = viewport.getBoundingClientRect();
+    const card = selected.getBoundingClientRect();
+    const x = view.left + viewport.clientLeft;
+    const y = view.top + viewport.clientTop;
+    viewport.scrollBy(
+      revealOffset(card.left - x, card.right - x, viewport.clientWidth),
+      revealOffset(card.top - y, card.bottom - y, viewport.clientHeight)
+    );
+  }, [active, flowId]);
+  if (!flow || !scope) return null;
+  const { id, context } = flow;
   const { graph, scope: path } = context;
-  const scope = scopeOf(graph, path);
-  const active = scope.nodes.find((step) => step.name === selection[0]);
   const source = scope.nodes.find((step) => step.name === wireFrom);
   const points = new Map(
     scope.nodes.map((node, index) => {
@@ -145,6 +179,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                 name = `${label} ${count}`;
               act(() => {
                 store.run(graphCommands.add, { id, name, type });
+                reveal.current = { id, name };
                 select(name);
               });
             }}
@@ -181,7 +216,10 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           {notice}
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px]">
+      <div
+        ref={viewportRef}
+        className="min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px]"
+      >
         <div
           className="relative mx-auto"
           style={{ width: boardWidth, height: boardHeight }}
@@ -232,6 +270,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                 style={{ left: at.x, top: at.y, width, height }}
               >
                 <Button
+                  ref={selected ? selectedRef : undefined}
                   type="button"
                   aria-pressed={selected}
                   aria-label={`Select ${node.name}`}

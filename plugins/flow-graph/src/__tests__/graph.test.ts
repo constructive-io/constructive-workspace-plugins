@@ -6,6 +6,7 @@ import {
 } from '@constructive-workspace/core';
 import { describe, expect, it } from 'vitest';
 
+import { revealOffset } from '../canvas.tsx';
 import { pinOptions } from '../follow-bar.tsx';
 import graph, {
   evaluate,
@@ -21,6 +22,11 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('scrolls only as far as needed to reveal the new card', () => {
+    expect(revealOffset(238, 314, 255)).toBe(67);
+    expect(revealOffset(-20, 56, 255)).toBe(-28);
+    expect(revealOffset(12, 88, 255)).toBe(0);
+  });
   it('labels pins by pane title and kind and distinguishes duplicate titles by id', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });
