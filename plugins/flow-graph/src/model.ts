@@ -267,6 +267,26 @@ const boundaryValueType = (node: Step) =>
     ? (node.props?.find(({ name }) => name === 'dataType')?.value ?? 'any')
     : undefined;
 
+function declaredPortType(
+  step: Step,
+  port: string,
+  definitions: Scope['definitions']
+) {
+  const definition = nodeDefinition(step.type, definitions);
+  const child = (step.nodes ?? definition?.graph?.nodes)?.find(
+    (node) => inputName(node) === port
+  );
+  return (
+    (port === 'value' ? boundaryValueType(step) : undefined) ??
+    definition?.inputs?.find(({ name }) => name === port)?.type ??
+    (child && boundaryValueType(child)) ??
+    (step.type !== 'data:output' &&
+    typeInfo(step.type)?.inputs.some((name) => name === port)
+      ? 'number'
+      : 'any')
+  );
+}
+
 export function stepPorts(scope: Scope, node: Step) {
   const info = typeInfo(node.type);
   const definition = nodeDefinition(node.type, scope.definitions);
@@ -277,28 +297,12 @@ export function stepPorts(scope: Scope, node: Step) {
         properties.find(({ name }) => name === 'value' || name === 'default')
           ?.type)
       : boundaryValueType(node);
-  const childInputs = (node.nodes ?? []).flatMap((child) => {
-    const name = inputName(child);
-    return name === undefined
-      ? []
-      : [
-          {
-            name,
-            type: portKind(boundaryValueType(child)),
-          },
-        ];
-  });
-  const typeOf = (name: string) =>
-    (boundaryType !== undefined && name === 'value'
-      ? portKind(boundaryType)
-      : undefined) ??
-    childInputs.find((port) => port.name === name)?.type ??
-    (definition?.inputs?.some((item) => item.name === name)
-      ? portKind(definition.inputs.find((item) => item.name === name)?.type)
-      : undefined) ??
-    (info && node.type !== 'data:output'
-      ? 'number'
-      : portKind(properties.find((prop) => prop.name === name)?.type));
+  const childInputs = (node.nodes ?? definition?.graph?.nodes ?? []).flatMap(
+    (child) => {
+      const name = inputName(child);
+      return name === undefined ? [] : [name];
+    }
+  );
   const inputNames = new Set([
     ...(info?.inputs ??
       definition?.inputs?.map(({ name }) => name) ??
@@ -308,7 +312,7 @@ export function stepPorts(scope: Scope, node: Step) {
         ? []
         : properties.map((prop) => prop.name))),
     ...(node.type === 'graph:output' ? ['value'] : []),
-    ...childInputs.map((port) => port.name),
+    ...childInputs,
     ...scope.edges
       .filter(({ dst }) => dst.node === node.name)
       .map(({ dst }) => dst.port),
@@ -342,7 +346,10 @@ export function stepPorts(scope: Scope, node: Step) {
       .map(({ src }) => src.port),
   ]);
   return {
-    inputs: [...inputNames].map((name) => ({ name, type: typeOf(name) })),
+    inputs: [...inputNames].map((name) => ({
+      name,
+      type: portKind(declaredPortType(node, name, scope.definitions)),
+    })),
     outputs: [...outputNames].map((name) => ({
       name,
       type:
@@ -508,20 +515,11 @@ export function inspectedInputs(scope: Scope, node: Step) {
       const value =
         child.props?.find((prop) => prop.name === 'value')?.value ??
         child.props?.find((prop) => prop.name === 'default')?.value;
-      return [
-        [
-          name,
-          {
-            value,
-            type: boundaryValueType(child),
-          },
-        ] as const,
-      ];
+      return [[name, value] as const];
     })
   );
   const type = node.type === 'const:number' ? 'data:number' : node.type;
   const metadata = Object.hasOwn(parameters, type) ? parameters[type]! : {};
-  const legacy = typeInfo(node.type);
   const ports = new Set(stepPorts(scope, node).inputs.map(({ name }) => name));
   return [
     ...new Set([
@@ -533,31 +531,18 @@ export function inspectedInputs(scope: Scope, node: Step) {
       ...wires.keys(),
     ]),
   ].map((name) => {
-    const declaredType =
-      (name === 'value' ? boundaryValueType(node) : undefined) ??
-      boundaryDefaults.get(name)?.type ??
-      definition?.inputs?.find((port) => port.name === name)?.type ??
-      (legacy?.inputs.some((input) => input === name) &&
-      node.type !== 'data:output'
-        ? 'number'
-        : ports.has(name)
-          ? 'any'
-          : undefined);
     const format: ValueFormat | undefined =
-      declaredType === 'string' ||
-      declaredType === 'number' ||
-      declaredType === 'boolean'
-        ? declaredType
-        : declaredType === 'any' || declaredType === 'json'
-          ? 'json'
-          : undefined;
+      ports.has(name) ||
+      (name === 'value' && boundaryValueType(node) !== undefined)
+        ? portKind(declaredPortType(node, name, scope.definitions))
+        : undefined;
     return {
       item:
         properties.get(name) ??
         prop(
           name,
           defaults.get(name) ??
-            boundaryDefaults.get(name)?.value ??
+            boundaryDefaults.get(name) ??
             parameterMetadata(node.type, name)?.default ??
             null
         ),

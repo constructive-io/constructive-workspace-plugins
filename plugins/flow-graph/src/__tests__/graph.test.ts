@@ -40,6 +40,62 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it.each([
+    ['number', undefined, 'number', '2.5', 2.5],
+    ['number', 'string', 'number', '2.5', 2.5],
+    ['any', 'number', 'json', '"text"', 'text'],
+    [undefined, 'string', 'string', 'false', 'false'],
+    [undefined, 'boolean', 'boolean', 'false', false],
+    [undefined, undefined, 'json', 'null', null],
+  ] as const)(
+    'uses the definition (%s), then the child (%s), then any',
+    (outerType, innerType, expectedType, draft, expected) => {
+      const instance = { name: 'Instance', type: 'asset:Reusable' };
+      const scope: Scope = {
+        nodes: [instance],
+        edges: [],
+        definitions: [
+          {
+            context: 'js',
+            category: 'asset',
+            name: 'Reusable',
+            inputs: [
+              { name: 'parameter', ...(outerType && { type: outerType }) },
+            ],
+            graph: {
+              name: 'Reusable',
+              edges: [],
+              nodes: [
+                {
+                  name: 'Input',
+                  type: 'core:graphInput',
+                  props: [
+                    prop('portName', 'parameter'),
+                    prop('default', 'old'),
+                    ...(innerType ? [prop('dataType', innerType)] : []),
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      };
+      const field = inspectedInputs(scope, instance).find(
+        ({ item }) => item.name === 'parameter'
+      )!;
+      expect(field.format).toBe(expectedType);
+      expect(stepPorts(scope, instance).inputs).toEqual([
+        { name: 'parameter', type: expectedType },
+      ]);
+      expect(
+        parseParameterDraft(draft, field.item.value, field.format)
+      ).toEqual(expected);
+      if (expectedType === 'number')
+        expect(() =>
+          parseParameterDraft('"text"', field.item.value, field.format)
+        ).toThrow('Enter a finite number.');
+    }
+  );
   it('keeps a boolean-valued promoted input open to all JSON types', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Promoted inputs', 1, 2);
