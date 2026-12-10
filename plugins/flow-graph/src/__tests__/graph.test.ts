@@ -9,6 +9,7 @@ import graph, {
   evaluate,
   flowPane,
   graphCommands,
+  inspectedInputs,
   makeExample,
   previewValue,
   scopeOf,
@@ -17,6 +18,35 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('exposes wired inputs in the inspector even without a property default', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.add, { id, type: 'test:step', name: 'Sink' });
+    store.run(graphCommands.connect, {
+      id,
+      from: 'Units',
+      output: 'value',
+      to: 'Sink',
+      input: 'incoming',
+    });
+    const {
+      context: { graph: model },
+    } = flowPane(store.getState(), id);
+    const sink = model.nodes.find(({ name }) => name === 'Sink')!;
+    expect(sink.props).toEqual([]);
+    expect(inspectedInputs(model, sink)).toMatchObject([
+      { item: { name: 'incoming' }, wire: { src: { node: 'Units' } } },
+    ]);
+    store.run(graphCommands.disconnect, {
+      id,
+      node: 'Sink',
+      input: 'incoming',
+    });
+    expect(
+      inspectedInputs(flowPane(store.getState(), id).context.graph, sink)
+    ).toEqual([]);
+  });
   it('promotes two identically named properties without replacing the first input', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

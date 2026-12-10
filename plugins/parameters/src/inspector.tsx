@@ -15,6 +15,7 @@ import { useFollowed } from '@constructive-workspace/core/react';
 import {
   FollowBar,
   graphCommands,
+  inspectedInputs,
   isFlow,
   promotionName,
   scopeOf,
@@ -92,6 +93,7 @@ export default function Inspector({ pane, store }: PaneProps) {
   const scope = leader && scopeOf(leader.context.graph, leader.context.scope);
   const node =
     scope && scope.nodes.find(({ name }) => name === followed.selection[0]);
+  const inputs = scope && node ? inspectedInputs(scope, node) : [];
   const [error, setError] = useState('');
   const act = (run: () => unknown) => {
     try {
@@ -121,10 +123,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                 {node.type}
               </Badge>
             </div>
-            {(node.props ?? []).map((item) => {
-              const wire = scope.edges.find(
-                ({ dst }) => dst.node === node.name && dst.port === item.name
-              );
+            {inputs.map(({ item, wire }) => {
               return (
                 <div
                   key={item.name}
@@ -207,7 +206,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                 </div>
               );
             })}
-            {(node.props?.length ?? 0) === 0 && (
+            {inputs.length === 0 && (
               <p className="text-xs text-muted-foreground">
                 This step has no editable parameters.
               </p>

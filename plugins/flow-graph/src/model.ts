@@ -124,6 +124,19 @@ export const inputName = (node: Step) => {
   return typeof name === 'string' && name ? name : node.name;
 };
 
+export function inspectedInputs(scope: Scope, node: Step) {
+  const wires = new Map(
+    scope.edges
+      .filter(({ dst }) => dst.node === node.name)
+      .map((wire) => [wire.dst.port, wire])
+  );
+  const properties = new Map(node.props?.map((item) => [item.name, item]));
+  return [...new Set([...properties.keys(), ...wires.keys()])].map((name) => ({
+    item: properties.get(name) ?? prop(name, null),
+    wire: wires.get(name),
+  }));
+}
+
 export function promotionName(
   graph: Graph,
   path: string[],
