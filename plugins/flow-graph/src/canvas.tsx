@@ -29,6 +29,7 @@ import {
   paletteMime,
   quickPaletteAnchor,
   toGraphPoint,
+  zoomScroll,
   type GraphFragment,
   type Point,
 } from './editing.ts';
@@ -204,16 +205,24 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     if (next === zoom || drag || background.current || gesture.current) return;
     zoomAnchor.current = { screen, at: graphPoint(screen) };
     setPinnedBoard(null);
+    setPan(origin);
     setZoom(next);
   };
   useLayoutEffect(() => {
     const anchor = zoomAnchor.current;
+    const viewport = viewportRef.current;
     const rect = boardRef.current?.getBoundingClientRect();
-    if (!anchor || !rect) return;
+    if (!anchor || !viewport || !rect) return;
     zoomAnchor.current = null;
-    const dx = anchor.screen.x - rect.left - anchor.at.x * zoom;
-    const dy = anchor.screen.y - rect.top - anchor.at.y * zoom;
-    setPan((value) => ({ x: value.x + dx, y: value.y + dy }));
+    const target = zoomScroll(
+      anchor,
+      { x: rect.left, y: rect.top },
+      scrollPoint(viewport),
+      zoom
+    );
+    viewport.scrollTo(target.x, target.y);
+    const actual = scrollPoint(viewport);
+    setPan({ x: actual.x - target.x, y: actual.y - target.y });
   }, [zoom]);
   const wheelZoom = useEffectEvent((event: WheelEvent) => {
     if (!(event.ctrlKey || event.metaKey)) return;
@@ -754,7 +763,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         aria-label="Graph canvas"
         title="Drag to box-select · Space or middle-button drag to pan · Tab to add a step"
         className={`min-h-0 flex-1 touch-none overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px] focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ring ${centered ? 'flex flex-col' : ''} ${scope.compact ? '' : '[scrollbar-gutter:stable] [scrollbar-width:thin]'}`}
-        style={drag ? { overflowAnchor: 'none' } : undefined}
+        style={{ overflowAnchor: 'none' }}
         onKeyDown={keyboard}
         onKeyUp={(event) => {
           if (event.key === ' ') space.current = false;
@@ -802,8 +811,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           style={{
             width: board.width * zoom,
             height: board.height * zoom,
-            left: pan.x,
-            top: pan.y,
+            translate: `${pan.x}px ${pan.y}px`,
             overflow: 'clip',
             overflowClipMargin: '10px',
             ...(boardOrigin && {

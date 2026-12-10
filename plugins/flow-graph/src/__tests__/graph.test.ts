@@ -14,6 +14,7 @@ import {
   pasteSteps,
   quickPaletteAnchor,
   toGraphPoint,
+  zoomScroll,
 } from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
 import { hasInlineValueChanged } from '../inline-value.tsx';
@@ -424,6 +425,49 @@ describe('flow graph processes', () => {
     expect(evaluate(flowPane(store.getState(), id).context.graph).output).toBe(
       5.25
     );
+  });
+  it('keeps the content under the cursor across zoom steps and scroll limits', () => {
+    const screen = { x: 650, y: 227 };
+    const at = toGraphPoint(screen, { x: 300, y: 142 }, 1);
+    const steps = [
+      {
+        zoom: 1.3,
+        unscrolled: { x: 292, y: 142 },
+        max: { x: 150, y: 42 },
+        before: { x: 0, y: 0 },
+      },
+      {
+        zoom: 2.5,
+        unscrolled: { x: 285, y: 137 },
+        max: { x: 650, y: 260 },
+        before: { x: 97, y: 25 },
+      },
+      {
+        zoom: 0.8,
+        unscrolled: { x: 338, y: 150 },
+        max: { x: 0, y: 0 },
+        before: { x: 0, y: 0 },
+      },
+    ];
+    for (const { zoom, unscrolled, before, max } of steps) {
+      const origin = { x: unscrolled.x - before.x, y: unscrolled.y - before.y };
+      const target = zoomScroll({ screen, at }, origin, before, zoom);
+      const scroll = {
+        x: Math.max(0, Math.min(max.x, Math.round(target.x))),
+        y: Math.max(0, Math.min(max.y, Math.round(target.y))),
+      };
+      const pan = { x: scroll.x - target.x, y: scroll.y - target.y };
+      const point = toGraphPoint(
+        screen,
+        {
+          x: unscrolled.x - scroll.x + pan.x,
+          y: unscrolled.y - scroll.y + pan.y,
+        },
+        zoom
+      );
+      expect(point.x).toBeCloseTo(at.x);
+      expect(point.y).toBeCloseTo(at.y);
+    }
   });
   it('uses board coordinates for box selection, wire endpoints and drags when zoomed', () => {
     const origin = { x: 44, y: 35 };

@@ -158,6 +158,18 @@ export function toGraphPoint(
   return { x: (pointer.x - origin.x) / zoom, y: (pointer.y - origin.y) / zoom };
 }
 
+export function zoomScroll(
+  anchor: { screen: Point; at: Point },
+  boardOrigin: Point,
+  scroll: Point,
+  zoom: number
+): Point {
+  return {
+    x: boardOrigin.x + scroll.x + anchor.at.x * zoom - anchor.screen.x,
+    y: boardOrigin.y + scroll.y + anchor.at.y * zoom - anchor.screen.y,
+  };
+}
+
 export function boxHits<T extends Point & { height: number }>(
   steps: ReadonlyMap<string, T>,
   from: Point,
