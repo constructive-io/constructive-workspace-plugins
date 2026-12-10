@@ -46,7 +46,7 @@ describe('flow graph processes', () => {
     ['any', 'number', 'json', '"text"', 'text'],
     [undefined, 'string', 'string', 'false', 'false'],
     [undefined, 'boolean', 'boolean', 'false', false],
-    [undefined, undefined, 'json', 'null', null],
+    [undefined, undefined, 'json', '{"key":1}', { key: 1 }],
   ] as const)(
     'uses the definition (%s), then the child (%s), then any',
     (outerType, innerType, expectedType, draft, expected) => {
@@ -96,6 +96,64 @@ describe('flow graph processes', () => {
         ).toThrow('Enter a finite number.');
     }
   );
+  it.each([
+    ['data:output', 0, 'json'],
+    ['imported:target', 'original', 'string'],
+    ['imported:target', 0, 'number'],
+    ['imported:target', false, 'boolean'],
+  ] as const)(
+    'edits %s with a stored value of %j as JSON without losing its wire type',
+    (type, value, wireType) => {
+      const source = { name: 'Source', type: 'data:number' };
+      const target = { name: 'Target', type, props: [prop('value', value)] };
+      const scope: Scope = {
+        nodes: [source, target],
+        edges: [
+          {
+            src: { node: 'Source', port: 'value' },
+            dst: { node: 'Target', port: 'value' },
+          },
+        ],
+      };
+      expect(stepPorts(scope, target).inputs).toEqual([
+        { name: 'value', type: wireType },
+      ]);
+      const field = inspectedInputs({ ...scope, edges: [] }, target).find(
+        ({ item }) => item.name === 'value'
+      )!;
+      expect(field.format).toBe('json');
+      expect(
+        parseParameterDraft('{"key":1}', field.item.value, field.format)
+      ).toEqual({ key: 1 });
+    }
+  );
+  it('evaluates a JSON object edited into the example Result after disconnecting it', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Result', 1, 2);
+    const id = 'json-result';
+    openPane(store, 'graph.canvas', { id, context });
+    store.run(graphCommands.disconnect, { id, node: 'Result', input: 'value' });
+    const read = () => flowPane(store.getState(), id).context.graph;
+    const doc = read();
+    const result = doc.nodes.find(({ name }) => name === 'Result')!;
+    const field = inspectedInputs(doc, result).find(
+      ({ item }) => item.name === 'value'
+    )!;
+    expect(field.item.value).toBe(0);
+    const value = parseParameterDraft(
+      '{"total":3}',
+      field.item.value,
+      field.format
+    );
+    if (value === undefined) throw new Error('Expected a changed value.');
+    store.run(graphCommands.set, {
+      id,
+      node: 'Result',
+      parameter: 'value',
+      value,
+    });
+    expect(evaluate(read(), {}, 'Result').output).toEqual({ total: 3 });
+  });
   it('keeps a boolean-valued promoted input open to all JSON types', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     const context = makeExample('Promoted inputs', 1, 2);

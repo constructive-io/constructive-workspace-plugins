@@ -200,10 +200,30 @@ export function freeStepPosition(
   }
 }
 export const localTypes = {
-  'data:number': { label: 'Number', inputs: ['value'], output: 'value' },
-  'math:add': { label: 'Add', inputs: ['a', 'b'], output: 'sum' },
-  'math:multiply': { label: 'Multiply', inputs: ['a', 'b'], output: 'product' },
-  'data:output': { label: 'Output', inputs: ['value'], output: 'value' },
+  'data:number': {
+    label: 'Number',
+    inputs: ['value'],
+    inputType: 'number',
+    output: 'value',
+  },
+  'math:add': {
+    label: 'Add',
+    inputs: ['a', 'b'],
+    inputType: 'number',
+    output: 'sum',
+  },
+  'math:multiply': {
+    label: 'Multiply',
+    inputs: ['a', 'b'],
+    inputType: 'number',
+    output: 'product',
+  },
+  'data:output': {
+    label: 'Output',
+    inputs: ['value'],
+    inputType: 'any',
+    output: 'value',
+  },
 } as const;
 type ParameterMetadata = {
   label: string;
@@ -273,6 +293,7 @@ function declaredPortType(
   definitions: Scope['definitions']
 ) {
   const definition = nodeDefinition(step.type, definitions);
+  const info = typeInfo(step.type);
   const child = (step.nodes ?? definition?.graph?.nodes)?.find(
     (node) => inputName(node) === port
   );
@@ -280,10 +301,7 @@ function declaredPortType(
     (port === 'value' ? boundaryValueType(step) : undefined) ??
     definition?.inputs?.find(({ name }) => name === port)?.type ??
     (child && boundaryValueType(child)) ??
-    (step.type !== 'data:output' &&
-    typeInfo(step.type)?.inputs.some((name) => name === port)
-      ? 'number'
-      : (step.props?.find(({ name }) => name === port)?.type ?? 'any'))
+    (info?.inputs.some((name) => name === port) ? info.inputType : undefined)
   );
 }
 
@@ -348,7 +366,10 @@ export function stepPorts(scope: Scope, node: Step) {
   return {
     inputs: [...inputNames].map((name) => ({
       name,
-      type: portKind(declaredPortType(node, name, scope.definitions)),
+      type: portKind(
+        declaredPortType(node, name, scope.definitions) ??
+          properties.find((prop) => prop.name === name)?.type
+      ),
     })),
     outputs: [...outputNames].map((name) => ({
       name,
