@@ -54,22 +54,27 @@ export const GRAPH_KIND = 'graph.canvas';
 export const EDITOR_KIND = 'flows.editor';
 export const GROUP = 'graph:subnet';
 export const stepCard = {
-  width: 140,
+  width: 126,
   height: 76,
   header: 28,
   row: 18,
   result: 20,
 };
-const grid = { origin: 28, columns: 3, width: 173, minRowHeight: 105, gap: 8 };
-export const subnetCard = { width: 88, pitch: 128, inset: 10 };
+const columnGap = 40;
+const grid = { origin: 28, columns: 3, minRowHeight: 105, gap: 8 };
+const subnetWidth = 88;
+export const subnetCard = {
+  width: subnetWidth,
+  pitch: subnetWidth + columnGap,
+  inset: 10,
+};
 export const cardWidth = (scope: Scope) =>
   scope.compact ? subnetCard.width : stepCard.width;
 const gridX = (index: number, scope: Scope) =>
-  grid.origin +
-  (index % grid.columns) * (scope.compact ? subnetCard.pitch : grid.width);
+  grid.origin + (index % grid.columns) * (cardWidth(scope) + columnGap);
 
 type CardRect = { x: number; y: number; height: number };
-const rightWithGap = ({ x }: CardRect, width: number) => x + width + grid.gap;
+const rightWithGap = ({ x }: CardRect, width: number) => x + width + columnGap;
 const bottomWithGap = ({ y, height }: CardRect) => y + height + grid.gap;
 const intersects = (a: CardRect, b: CardRect, width: number) =>
   a.x < rightWithGap(b, width) &&
@@ -132,7 +137,7 @@ export function freeStepPosition(scope: Scope, step: Step, leftLane = false) {
   if (!scope.compact && !leftLane) {
     const inset = grid.origin / 2;
     const right = Math.max(
-      inset + grid.columns * width + (grid.columns - 1) * grid.gap,
+      inset + grid.columns * width + (grid.columns - 1) * columnGap,
       ...occupied.map(({ x }) => x + width)
     );
     const lanes = [
@@ -486,7 +491,7 @@ export function makeExample(
   const type = multiply ? 'math:multiply' : 'math:add';
   const total = multiply ? 'Revenue' : 'Subtotal';
   const left = 14;
-  const columnWidth = stepCard.width + 20;
+  const columnWidth = stepCard.width + columnGap;
   const wire = (
     node: string,
     port: string,

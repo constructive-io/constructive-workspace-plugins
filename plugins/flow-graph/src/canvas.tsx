@@ -537,7 +537,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                     aria-pressed={selected}
                     aria-label={`Select ${node.name}`}
                     variant="ghost"
-                    className={`h-full w-full min-w-0 flex-1 cursor-grab touch-none select-none rounded-t-lg rounded-b-none px-1.5 text-left active:cursor-grabbing ${boundary || scope.compact || node.type.startsWith('asset:') ? 'flex-col items-start justify-center gap-0' : 'justify-between gap-1 px-2'}`}
+                    className={`h-full w-full min-w-0 flex-1 cursor-grab touch-none select-none rounded-t-lg rounded-b-none px-1.5 text-left active:cursor-grabbing ${boundary || scope.compact || node.type.startsWith('asset:') ? 'flex-col items-start justify-center gap-0' : 'justify-between gap-0.5'}`}
                     onClick={(event) => select(node.name, event.shiftKey)}
                     onDoubleClick={() =>
                       node.nodes &&

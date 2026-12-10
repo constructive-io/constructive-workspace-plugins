@@ -84,7 +84,7 @@ describe('flow graph processes', () => {
       ],
     };
     expect(stepLayout(scope)).toMatchObject([
-      { x: 256.03, y: 28.5 },
+      { x: 108.03 + stepCard.width + 40, y: 28.5 },
       { x: 108.03, y: 28.5 },
     ]);
   });
@@ -462,6 +462,12 @@ describe('flow graph processes', () => {
       layout[doc.nodes.findIndex(({ name }) => name === 'Subnet 2')]!;
     expect(instance.x).toBe(shipping.x);
     expect(instance.y + instance.height).toBeLessThan(shipping.y);
+    const neighbour =
+      layout[doc.nodes.findIndex(({ name }) => name === 'Subnet')]!;
+    expect(instance.y + instance.height).toBeGreaterThan(neighbour.y);
+    expect(neighbour.x - instance.x - cardWidth(doc)).toBeGreaterThanOrEqual(
+      40
+    );
     expect(canvasSize(layout).width).toBeLessThanOrEqual(485);
     expect(canvasSize(layout).height).toBeLessThanOrEqual(175);
   });
