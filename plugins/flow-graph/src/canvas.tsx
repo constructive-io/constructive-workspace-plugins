@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
-import { Card } from '@constructive-io/ui/card';
 import {
   Select,
   SelectItem,
@@ -16,20 +15,35 @@ import { graphCommands, isFlow } from './commands.ts';
 import {
   GROUP,
   localTypes,
+  portRows,
   previewValue,
   scopeOf,
   stepCard,
+  stepHeight,
+  stepPorts,
   stepPosition,
   typeInfo,
   type FlowContext,
+  type Port,
   type Step,
 } from './model.ts';
 
-const { width, height } = stepCard;
+const { width, header, row, result: resultHeight } = stepCard;
 const catalog = [
   ...Object.entries(localTypes).map(([value, { label }]) => ({ value, label })),
   { value: GROUP, label: 'Group' },
 ];
+const portColors = {
+  number: 'bg-success-foreground',
+  string: 'bg-info-foreground',
+  boolean: 'bg-warning-foreground',
+  json: 'bg-muted-foreground',
+};
+const bend = (from: Point, to: Point) => {
+  const tangent = Math.max(24, Math.abs(to.x - from.x) * 0.45);
+  return `M ${from.x} ${from.y} C ${from.x + tangent} ${from.y}, ${to.x - tangent} ${to.y}, ${to.x} ${to.y}`;
+};
+type Point = { x: number; y: number };
 
 export function revealOffset(start: number, end: number, viewport: number) {
   const padding = 8;
@@ -41,7 +55,15 @@ export function revealOffset(start: number, end: number, viewport: number) {
 export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const { leader, selection } = useFollowed(pane.id);
   const [notice, setNotice] = useState('');
-  const [wireFrom, setWireFrom] = useState<string | null>(null);
+  const [wireFrom, setWireFrom] = useState<{
+    port: Port;
+    process: string;
+  } | null>(null);
+  const [wireEnd, setWireEnd] = useState<Point | null>(null);
+  const gesture = useRef<{ x: number; y: number; dragged: boolean } | null>(
+    null
+  );
+  const suppressClick = useRef(false);
   const [drag, setDrag] = useState<null | {
     name: string;
     startX: number;
@@ -50,7 +72,8 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     dy: number;
   }>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const selectedRef = useRef<HTMLButtonElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const selectedRef = useRef<HTMLDivElement>(null);
   const reveal = useRef<{ id: string; name: string } | null>(null);
   const flow = leader && isFlow(leader) ? leader : null;
   const scope = flow ? scopeOf(flow.context.graph, flow.context.scope) : null;
@@ -81,25 +104,55 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   if (!flow || !scope) return null;
   const { id, context } = flow;
   const { graph, scope: path } = context;
-  const source = scope.nodes.find((step) => step.name === wireFrom);
-  const points = new Map(
+  const process = JSON.stringify([id, path]);
+  const steps = new Map(
     scope.nodes.map((node, index) => {
       const { x, y } = stepPosition(node, index);
-      return [
-        node.name,
+      const point =
         node.name === drag?.name
           ? { x: Math.max(0, x + drag.dx), y: Math.max(0, y + drag.dy) }
-          : { x, y },
+          : { x, y };
+      const ports = stepPorts(scope, node);
+      const result = previewValue(context.runs, path, node.name);
+      return [
+        node.name,
+        {
+          ...point,
+          ports,
+          result,
+          height: stepHeight(ports, result !== undefined),
+        },
       ];
     })
   );
+  const anchor = (port: Port, output: boolean) => {
+    const step = steps.get(port.node);
+    if (!step) return;
+    const index = (output ? step.ports.outputs : step.ports.inputs).findIndex(
+      ({ name }) => name === port.port
+    );
+    if (index < 0) return;
+    return {
+      x: step.x + (output ? width : 0),
+      y:
+        step.y +
+        (output && index === 0
+          ? header / 2
+          : header + row * (index + (output ? -0.5 : 0.5))),
+    };
+  };
+  const source =
+    wireFrom?.process === process && anchor(wireFrom.port, true)
+      ? wireFrom.port
+      : null;
+  const wireStart = source && anchor(source, true);
   const boardWidth = Math.max(
     530,
-    ...[...points.values()].map(({ x }) => x + width + 25)
+    ...[...steps.values()].map(({ x }) => x + width + 25)
   );
   const boardHeight = Math.max(
     235,
-    ...[...points.values()].map(({ y }) => y + height + 25)
+    ...[...steps.values()].map(({ y, height }) => y + height + 25)
   );
   const act = (run: () => unknown) => {
     try {
@@ -127,20 +180,118 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       );
     setDrag(null);
   };
-  const inputs = active
-    ? [
-        ...new Set<string>([
-          ...(typeInfo(active.type)?.inputs ?? []),
-          ...(active.props ?? []).map(({ name }) => name),
-          ...scope.edges
-            .filter(({ dst }) => dst.node === active.name)
-            .map(({ dst }) => dst.port),
-        ]),
-      ]
-    : [];
+  const cancelWire = () => {
+    gesture.current = null;
+    setWireFrom(null);
+    setWireEnd(null);
+  };
+  const connect = (from: Port, to: Port) => {
+    cancelWire();
+    act(() =>
+      store.run(graphCommands.connect, {
+        id,
+        from: from.node,
+        output: from.port,
+        to: to.node,
+        input: to.port,
+      })
+    );
+  };
+  const outputHandle = (
+    node: Step,
+    port: ReturnType<typeof stepPorts>['outputs'][number]
+  ) => {
+    const selected = source?.node === node.name && source.port === port.name;
+    const output = { node: node.name, port: port.name };
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        className="absolute top-1/2 left-full z-10 size-5 -translate-1/2 touch-none rounded-full p-0 hover:bg-transparent"
+        aria-label={`Wire from ${node.name}.${port.name} (${port.type})`}
+        aria-pressed={selected}
+        title={`${port.name} · ${port.type}`}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || !event.isPrimary) return;
+          suppressClick.current = false;
+          gesture.current = {
+            x: event.clientX,
+            y: event.clientY,
+            dragged: false,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const start = gesture.current;
+          const board = boardRef.current;
+          if (
+            !start ||
+            !board ||
+            !event.currentTarget.hasPointerCapture(event.pointerId)
+          )
+            return;
+          if (
+            !start.dragged &&
+            Math.hypot(event.clientX - start.x, event.clientY - start.y) < 5
+          )
+            return;
+          start.dragged = true;
+          setWireFrom({ port: output, process });
+          const bounds = board.getBoundingClientRect();
+          setWireEnd({
+            x: event.clientX - bounds.left,
+            y: event.clientY - bounds.top,
+          });
+        }}
+        onPointerUp={(event) => {
+          if (!gesture.current?.dragged) {
+            gesture.current = null;
+            return;
+          }
+          gesture.current = null;
+          suppressClick.current = true;
+          const target = document
+            .elementFromPoint(event.clientX, event.clientY)
+            ?.closest<HTMLElement>('[data-flow-input]');
+          const input = target?.dataset.flowInput;
+          const to = target?.dataset.flowNode;
+          if (
+            target &&
+            input !== undefined &&
+            to !== undefined &&
+            boardRef.current?.contains(target)
+          )
+            connect(output, { node: to, port: input });
+          else cancelWire();
+        }}
+        onPointerCancel={() => {
+          gesture.current = null;
+          cancelWire();
+        }}
+        onClick={(event) => {
+          if (event.detail && suppressClick.current) return;
+          if (selected) cancelWire();
+          else setWireFrom({ port: output, process });
+        }}
+      >
+        <span
+          className={`size-2.5 rounded-full ring-2 ring-card ${portColors[port.type]} ${selected ? 'outline-2 outline-offset-2 outline-ring' : ''}`}
+        />
+      </Button>
+    );
+  };
 
   return (
-    <section className="flex min-h-40 min-w-0 flex-1 flex-col overflow-hidden bg-card">
+    <section
+      className="flex min-h-40 min-w-0 flex-1 flex-col overflow-hidden bg-card"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && source) {
+          event.stopPropagation();
+          cancelWire();
+        }
+      }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-semibold">{graph.name}</span>
@@ -155,7 +306,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
               variant="ghost"
               onClick={() =>
                 act(() => {
-                  setWireFrom(null);
+                  cancelWire();
                   store.run(graphCommands.scope, { id });
                 })
               }
@@ -221,6 +372,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         className="min-h-0 flex-1 overflow-auto bg-muted/55 [background-image:radial-gradient(circle,var(--border)_1px,transparent_1px)] [background-size:16px_16px]"
       >
         <div
+          ref={boardRef}
           className="relative mx-auto"
           style={{ width: boardWidth, height: boardHeight }}
         >
@@ -228,31 +380,32 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             aria-hidden="true"
             width={boardWidth}
             height={boardHeight}
-            className="pointer-events-none absolute inset-0 text-info-foreground"
+            className="pointer-events-none absolute inset-0 text-muted-foreground"
           >
             {scope.edges.map(({ src, dst }, index) => {
-              const a = points.get(src.node);
-              const b = points.get(dst.node);
+              const a = anchor(src, true);
+              const b = anchor(dst, false);
               if (!a || !b) return null;
-              const x = a.x + width;
-              const y = a.y + height / 2;
-              const toY =
-                b.y +
-                height / 2 +
-                (dst.port === 'b' ? 9 : dst.port === 'a' ? -9 : 0);
-              const tangent = Math.max(24, Math.abs(b.x - x) * 0.45);
               return (
-                <g key={index} opacity=".72">
-                  <path
-                    d={`M ${x} ${y} C ${x + tangent} ${y}, ${b.x - tangent} ${toY}, ${b.x} ${toY}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                  />
-                  <circle cx={b.x} cy={toY} r="3" fill="currentColor" />
-                </g>
+                <path
+                  key={index}
+                  d={bend(a, b)}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
               );
             })}
+            {wireStart && wireEnd && (
+              <path
+                d={bend(wireStart, wireEnd)}
+                className="text-info-foreground"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeDasharray="4 3"
+              />
+            )}
           </svg>
           {scope.nodes.length === 0 && (
             <div className="absolute left-7 top-7 text-sm text-muted-foreground">
@@ -260,65 +413,139 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             </div>
           )}
           {scope.nodes.map((node) => {
-            const at = points.get(node.name)!;
+            const at = steps.get(node.name)!;
             const selected = active?.name === node.name;
-            const result = previewValue(context.runs, path, node.name);
+            const { ports, result } = at;
             return (
-              <Card
+              <div
                 key={node.name}
-                className={`absolute gap-0 overflow-hidden rounded-lg border bg-card p-0 shadow-sm ${selected ? 'border-info-foreground ring-2 ring-info/20' : 'border-border'}`}
-                style={{ left: at.x, top: at.y, width, height }}
+                ref={selected ? selectedRef : undefined}
+                className={`absolute rounded-lg bg-card shadow-sm ring-1 ${selected ? 'z-1 ring-info-foreground' : 'ring-border'}`}
+                style={{ left: at.x, top: at.y, width }}
               >
-                <Button
-                  ref={selected ? selectedRef : undefined}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={`Select ${node.name}`}
-                  variant="ghost"
-                  className="h-full w-full touch-none select-none flex-col items-start justify-center gap-1 rounded-none px-2.5 text-left"
-                  onClick={() => select(node.name)}
-                  onDoubleClick={() =>
-                    node.nodes &&
-                    act(() => {
-                      setWireFrom(null);
-                      store.run(graphCommands.scope, { id, group: node.name });
-                    })
-                  }
-                  onPointerDown={(event) => {
-                    if (event.button !== 0) return;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    setDrag({
-                      name: node.name,
-                      startX: event.clientX,
-                      startY: event.clientY,
-                      dx: 0,
-                      dy: 0,
-                    });
-                  }}
-                  onPointerMove={(event) => {
-                    if (drag?.name === node.name)
-                      setDrag({
-                        ...drag,
-                        dx: event.clientX - drag.startX,
-                        dy: event.clientY - drag.startY,
-                      });
-                  }}
-                  onPointerUp={(event) => finish(event, node)}
-                  onPointerCancel={() => setDrag(null)}
+                <div
+                  className="relative flex items-center rounded-t-lg border-b border-dashed border-border bg-muted"
+                  style={{ height: header }}
                 >
-                  <span className="w-full truncate text-xs font-semibold">
-                    {node.name}
-                  </span>
-                  <span className="w-full truncate font-mono text-2xs text-muted-foreground">
-                    {node.nodes ? 'group' : node.type}
-                  </span>
-                  {result !== undefined && (
-                    <span className="w-full truncate font-mono text-2xs text-info-foreground">
+                  <Button
+                    type="button"
+                    aria-pressed={selected}
+                    aria-label={`Select ${node.name}`}
+                    variant="ghost"
+                    className="h-full min-w-0 flex-1 cursor-grab touch-none select-none justify-between gap-1 rounded-t-lg rounded-b-none px-2 text-left active:cursor-grabbing"
+                    onClick={() => select(node.name)}
+                    onDoubleClick={() =>
+                      node.nodes &&
+                      act(() => {
+                        cancelWire();
+                        store.run(graphCommands.scope, {
+                          id,
+                          group: node.name,
+                        });
+                      })
+                    }
+                    onPointerDown={(event) => {
+                      if (event.button !== 0) return;
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      setDrag({
+                        name: node.name,
+                        startX: event.clientX,
+                        startY: event.clientY,
+                        dx: 0,
+                        dy: 0,
+                      });
+                    }}
+                    onPointerMove={(event) => {
+                      if (drag?.name === node.name)
+                        setDrag({
+                          ...drag,
+                          dx: event.clientX - drag.startX,
+                          dy: event.clientY - drag.startY,
+                        });
+                    }}
+                    onPointerUp={(event) => finish(event, node)}
+                    onPointerCancel={() => setDrag(null)}
+                  >
+                    <span
+                      className="min-w-0 truncate text-xs font-semibold"
+                      title={node.name}
+                    >
+                      {node.name}
+                    </span>
+                    <span
+                      className="max-w-[48%] shrink-0 truncate text-2xs font-normal text-muted-foreground"
+                      title={node.type}
+                    >
+                      {node.nodes
+                        ? 'Group'
+                        : (typeInfo(node.type)?.label ?? node.type)}
+                    </span>
+                  </Button>
+                  {ports.outputs[0] && outputHandle(node, ports.outputs[0])}
+                </div>
+                {Array.from({ length: portRows(ports) }, (_, index) => {
+                  const input = ports.inputs[index];
+                  const output = ports.outputs[index + 1];
+                  return (
+                    <div
+                      key={index}
+                      className="relative flex items-center justify-between gap-1 px-2 text-2xs text-muted-foreground"
+                      style={{ height: row }}
+                    >
+                      {input && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            className="absolute top-1/2 left-0 z-10 size-5 -translate-1/2 rounded-full p-0 hover:bg-transparent"
+                            aria-label={`Input ${node.name}.${input.name} (${input.type})`}
+                            title={`${input.name} · ${input.type}`}
+                            data-flow-input={input.name}
+                            data-flow-node={node.name}
+                            onClick={() =>
+                              source
+                                ? connect(source, {
+                                    node: node.name,
+                                    port: input.name,
+                                  })
+                                : select(node.name)
+                            }
+                          >
+                            <span
+                              className={`size-2.5 rounded-full ring-2 ring-card ${portColors[input.type]} ${source && source.node !== node.name ? 'outline-1 outline-offset-2 outline-ring/50' : ''}`}
+                            />
+                          </Button>
+                          <span className="truncate" title={input.name}>
+                            {input.name}
+                          </span>
+                        </>
+                      )}
+                      {output && (
+                        <>
+                          <span
+                            className="ml-auto truncate"
+                            title={output.name}
+                          >
+                            {output.name}
+                          </span>
+                          {outputHandle(node, output)}
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+                {result !== undefined && (
+                  <div
+                    className="flex items-center rounded-b-lg bg-info/10 px-2 font-mono text-2xs text-info-foreground"
+                    style={{ height: resultHeight }}
+                  >
+                    <span className="truncate" title={JSON.stringify(result)}>
                       {JSON.stringify(result)}
                     </span>
-                  )}
-                </Button>
-              </Card>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -332,7 +559,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                 variant="outline"
                 onClick={() =>
                   act(() => {
-                    setWireFrom(null);
+                    cancelWire();
                     store.run(graphCommands.scope, { id, group: active.name });
                   })
                 }
@@ -353,53 +580,6 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             </Button>
             <Button
               size="xs"
-              variant={source?.name === active.name ? 'secondary' : 'outline'}
-              onClick={() =>
-                setWireFrom(source?.name === active.name ? null : active.name)
-              }
-            >
-              {source?.name === active.name ? 'Cancel wire' : 'Wire from step'}
-            </Button>
-            {source && source !== active && inputs.length > 0 && (
-              <Select
-                value={null}
-                onValueChange={(input) => {
-                  if (!input) return;
-                  act(() => {
-                    const output =
-                      typeInfo(source.type)?.output ??
-                      scope.edges.find(({ src }) => src.node === source.name)
-                        ?.src.port ??
-                      'value';
-                    store.run(graphCommands.connect, {
-                      id,
-                      from: source.name,
-                      output,
-                      to: active.name,
-                      input,
-                    });
-                    setWireFrom(null);
-                  });
-                }}
-              >
-                <SelectTrigger
-                  aria-label="Connect input"
-                  size="sm"
-                  className="h-7 w-auto text-xs"
-                >
-                  <SelectValue placeholder="Connect input…" />
-                </SelectTrigger>
-                <SelectPopup>
-                  {inputs.map((input) => (
-                    <SelectItem key={input} value={input}>
-                      {input}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            )}
-            <Button
-              size="xs"
               variant="ghost"
               className="ml-auto text-muted-foreground"
               onClick={() =>
@@ -412,7 +592,12 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             </Button>
           </>
         )}
-        {!active && (
+        {source && (
+          <Button size="xs" variant="ghost" onClick={cancelWire}>
+            Cancel wire
+          </Button>
+        )}
+        {!active && !source && (
           <span className="text-xs text-muted-foreground">
             Select a step to inspect its parameters.
           </span>

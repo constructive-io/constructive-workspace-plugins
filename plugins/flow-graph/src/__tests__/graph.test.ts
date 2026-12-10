@@ -18,10 +18,53 @@ import graph, {
   previewValue,
   scopeOf,
   stepCard,
+  stepPorts,
   stepPosition,
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('derives typed handles without turning inspector-only choices into ports', () => {
+    const { graph: model } = makeExample('Example', 24, 8);
+    const units = model.nodes.find(({ name }) => name === 'Units')!;
+    const subtotal = model.nodes.find(({ name }) => name === 'Subtotal')!;
+    expect(stepPorts(model, units)).toEqual({
+      inputs: [{ name: 'value', type: 'number' }],
+      outputs: [{ name: 'value', type: 'number' }],
+    });
+    expect(stepPorts(model, subtotal)).toEqual({
+      inputs: [
+        { name: 'a', type: 'number' },
+        { name: 'b', type: 'number' },
+      ],
+      outputs: [{ name: 'sum', type: 'number' }],
+    });
+    expect(inspectedInputs(model, units).map(({ item }) => item)).toMatchObject(
+      [
+        { name: 'value', value: 24 },
+        { name: 'rounding', value: 'exact' },
+      ]
+    );
+  });
+  it('uses the selected rounding option when previewing a number', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.set, {
+      id,
+      node: 'Units',
+      parameter: 'value',
+      value: 24.567,
+    });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Units',
+      parameter: 'rounding',
+      value: 'hundredth',
+    });
+    expect(
+      evaluate(flowPane(store.getState(), id).context.graph, {}, 'Units').output
+    ).toBe(24.57);
+  });
   it('scrolls only as far as needed to reveal the new card', () => {
     expect(revealOffset(238, 314, 255)).toBe(67);
     expect(revealOffset(-20, 56, 255)).toBe(-28);
