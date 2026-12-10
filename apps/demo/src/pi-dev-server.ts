@@ -1,3 +1,4 @@
+import { mkdtempSync, rmSync } from 'node:fs';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,6 +20,7 @@ const sandboxCommands = new Set([
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 export function piChatDevServer(): Plugin {
+  let closeSessions: (() => Promise<void>) | undefined;
   return {
     name: 'workspace-pi-chat',
     apply: 'serve',
@@ -40,10 +42,21 @@ export function piChatDevServer(): Plugin {
         import('node:http').ServerResponse,
         string
       >();
-      const root = mkdtemp(join(tmpdir(), 'workspace-pi-chat-'));
+      const root = mkdtempSync(join(tmpdir(), 'workspace-pi-chat-'));
+      const removeRoot = () => {
+        try {
+          rmSync(root, { recursive: true, force: true });
+        } catch {
+          server.config.logger.error(
+            'Pi chat: could not remove the demo workspace.'
+          );
+        }
+      };
+      process.once('exit', removeRoot);
+      let closing: Promise<void> | undefined;
       async function start(id: string) {
         const pi = await loadPiRuntime();
-        const directory = await mkdtemp(join(await root, `${id}-`));
+        const directory = await mkdtemp(join(root, `${id}-`));
         const cwd = join(directory, 'sandbox');
         const agentDir = join(directory, 'agent');
         await Promise.all([
@@ -119,6 +132,10 @@ export function piChatDevServer(): Plugin {
         };
       }
       server.middlewares.use(endpoint, (request, response) => {
+        if (closing) {
+          response.writeHead(503).end();
+          return;
+        }
         const id = request.url?.slice(1);
         if (!id || !/^(welcome|[a-z0-9][a-z0-9-]{0,47})$/.test(id)) {
           response.writeHead(404).end();
@@ -178,14 +195,20 @@ export function piChatDevServer(): Plugin {
           }
         );
       });
-      server.httpServer?.on('close', () => {
-        for (const response of activeRequests.keys()) response.destroy();
-        void Promise.allSettled(
-          [...sessions.values()].map(async ({ ready }) => (await ready).close())
-        ).then(async () => {
-          await rm(await root, { recursive: true, force: true });
-        });
-      });
+      closeSessions = () =>
+        (closing ??= (async () => {
+          for (const response of activeRequests.keys()) response.destroy();
+          await Promise.allSettled(
+            [...sessions.values()].map(async ({ ready }) =>
+              (await ready).close()
+            )
+          );
+          process.off('exit', removeRoot);
+          removeRoot();
+        })());
+    },
+    async closeBundle() {
+      await closeSessions?.();
     },
   };
 }
