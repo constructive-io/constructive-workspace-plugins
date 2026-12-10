@@ -16,6 +16,15 @@ import {
 
 export type Point = { x: number; y: number };
 export const paletteMime = 'application/x-constructive-node-type';
+export function clampToViewport(
+  point: Point,
+  view: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
+) {
+  return {
+    x: Math.max(view.left, Math.min(point.x, view.right)),
+    y: Math.max(view.top, Math.min(point.y, view.bottom)),
+  };
+}
 export function quickPaletteAnchor(
   point: Point,
   cards: readonly {

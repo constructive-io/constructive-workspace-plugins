@@ -24,6 +24,7 @@ import {
 } from '@constructive-io/ui/popover';
 import {
   boxHits,
+  clampToViewport,
   copySteps,
   paletteMime,
   quickPaletteAnchor,
@@ -487,10 +488,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       const view = event.currentTarget.getBoundingClientRect();
       setBox({
         from: current.start,
-        to: {
-          x: Math.max(view.left, Math.min(screen.x, view.right)),
-          y: Math.max(view.top, Math.min(screen.y, view.bottom)),
-        },
+        to: clampToViewport(screen, view),
       });
     }
   };
@@ -500,9 +498,13 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     setBox(null);
     if (current?.mode !== 'box') return;
     const screen = { x: event.clientX, y: event.clientY };
+    const end = clampToViewport(
+      screen,
+      event.currentTarget.getBoundingClientRect()
+    );
     const items =
       Math.hypot(screen.x - current.start.x, screen.y - current.start.y) > 3
-        ? boxHits(steps, current.from, graphPoint(screen), width)
+        ? boxHits(steps, current.from, graphPoint(end), width)
         : [];
     act(() =>
       store.run('workspace.select', {

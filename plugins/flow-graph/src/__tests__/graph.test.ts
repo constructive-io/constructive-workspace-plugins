@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { canvasSize, dragFrame, revealOffset } from '../canvas.tsx';
 import {
   boxHits,
+  clampToViewport,
   copySteps,
   pasteSteps,
   quickPaletteAnchor,
@@ -36,6 +37,22 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('excludes offscreen steps when a selection box is released outside the viewport', () => {
+    const viewport = { left: 100, top: 100, right: 400, bottom: 250 };
+    const end = clampToViewport({ x: 500, y: 450 }, viewport);
+    const steps = new Map([
+      ['visible', { x: 20, y: 30, height: 50 }],
+      ['offscreen', { x: 20, y: 175, height: 50 }],
+    ]);
+    expect(
+      boxHits(
+        steps,
+        { x: 0, y: 0 },
+        toGraphPoint(end, { x: 100, y: 100 }, 1),
+        126
+      )
+    ).toEqual(['visible']);
+  });
   it('imports a copied type and remaps transitive conflicts without overwriting the destination', () => {
     const nested = {
       context: 'js',
