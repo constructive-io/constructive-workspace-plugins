@@ -30,18 +30,20 @@ export default function SessionsPane({ store }: PaneProps) {
   return (
     <nav
       aria-label="Pi sessions"
-      className="min-h-0 flex-1 space-y-4 overflow-auto p-3"
+      className="min-h-0 min-w-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto p-3"
     >
       <Button
         size="sm"
         variant="outline"
         className="w-full justify-start"
+        title="New chat"
         disabled={!service}
         onClick={() => {
           if (service) select(service.createSession().id);
         }}
       >
-        <RiAddLine aria-hidden /> New chat
+        <RiAddLine aria-hidden className="shrink-0" />
+        <span className="min-w-0 truncate">New chat</span>
       </Button>
       <div>
         <p className="mb-1 px-2 text-xs text-muted-foreground">
