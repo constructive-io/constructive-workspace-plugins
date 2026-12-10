@@ -17,6 +17,24 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('promotes two identically named properties without replacing the first input', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.add, { id, type: 'graph:subnet', name: 'Group' });
+    store.run(graphCommands.scope, { id, group: 'Group' });
+    for (const node of ['First', 'Second']) {
+      store.run(graphCommands.add, { id, type: 'data:number', name: node });
+      store.run(graphCommands.promote, { id, node, parameter: 'value' });
+    }
+    const group = flowPane(store.getState(), id).context.graph.nodes.find(
+      ({ name }) => name === 'Group'
+    );
+    expect(group?.props?.map(({ name }) => name)).toEqual([
+      'value',
+      'Second.value',
+    ]);
+  });
   it('adds cards in free space both before and after deleting a card', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

@@ -17,6 +17,7 @@ import {
   evaluate,
   freeStepPosition,
   prop,
+  promotionName,
   scopeOf,
   setProp,
   typeInfo,
@@ -209,7 +210,7 @@ const promote = defineCommand({
   args: {
     node: arg.string(),
     parameter: arg.string(),
-    name: arg.string(),
+    name: arg.string().optional(),
     id: flowId,
   },
   run(store, { id, node, parameter, name }) {
@@ -229,16 +230,15 @@ const promote = defineCommand({
         )
       )
         throw new Error('Choose a parameter without an incoming connection.');
-      const input = `Input: ${name}`;
-      if (!name.trim() || inside.nodes.some((step) => step.name === input))
-        throw new Error('Choose a unique input name.');
+      const alias = promotionName(graph, path, node, parameter, name);
+      const input = `Input: ${alias}`;
       const nested = editScope(graph, path, (scope) => ({
         nodes: [
           {
             name: input,
             type: 'graph:input',
             meta: freeStepPosition(scope.nodes),
-            props: [prop('portName', name), prop('value', item.value)],
+            props: [prop('portName', alias), prop('value', item.value)],
           },
           ...scope.nodes,
         ],
@@ -253,7 +253,7 @@ const promote = defineCommand({
       const next = editScope(nested, path.slice(0, -1), (parent) => ({
         ...parent,
         nodes: parent.nodes.map((step) =>
-          step.name === group ? setProp(step, name, item.value) : step
+          step.name === group ? setProp(step, alias, item.value) : step
         ),
       }));
       return updatePane<FlowContext>(state, target.id, (pane) => ({

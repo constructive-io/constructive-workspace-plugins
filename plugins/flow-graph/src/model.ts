@@ -118,6 +118,40 @@ export const setProp = (node: Step, name: string, value: Json): Step => ({
     : [...(node.props ?? []), prop(name, value)],
 });
 
+export const inputName = (node: Step) => {
+  if (node.type !== 'graph:input') return undefined;
+  const name = node.props?.find((item) => item.name === 'portName')?.value;
+  return typeof name === 'string' && name ? name : node.name;
+};
+
+export function promotionName(
+  graph: Graph,
+  path: string[],
+  node: string,
+  parameter: string,
+  alias?: string
+) {
+  const parent = scopeOf(graph, path.slice(0, -1)).nodes.find(
+    ({ name }) => name === path.at(-1)
+  );
+  const inside = scopeOf(graph, path);
+  const taken = (name: string) =>
+    parent?.props?.some((item) => item.name === name) ||
+    inside.nodes.some(
+      (step) => step.name === `Input: ${name}` || inputName(step) === name
+    );
+  if (alias !== undefined) {
+    if (!alias.trim() || taken(alias))
+      throw new Error('Choose a unique input name.');
+    return alias;
+  }
+  if (!taken(parameter)) return parameter;
+  const base = `${node}.${parameter}`;
+  let name = base;
+  for (let suffix = 2; taken(name); suffix++) name = `${base}.${suffix}`;
+  return name;
+}
+
 export function makeExample(
   name: string,
   a: number,

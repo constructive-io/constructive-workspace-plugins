@@ -16,6 +16,7 @@ import {
   FollowBar,
   graphCommands,
   isFlow,
+  promotionName,
   scopeOf,
   type Property,
 } from '@constructive-workspace/plugin-flow-graph';
@@ -179,7 +180,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                       />
                       {leader.context.scope.length > 0 && (
                         <Button
-                          className="w-fit"
+                          className="h-auto w-fit max-w-full whitespace-normal"
                           variant="outline"
                           size="xs"
                           onClick={() =>
@@ -188,12 +189,17 @@ export default function Inspector({ pane, store }: PaneProps) {
                                 id: leader.id,
                                 node: node.name,
                                 parameter: item.name,
-                                name: item.name,
                               })
                             )
                           }
                         >
-                          Expose on group
+                          Expose as{' '}
+                          {promotionName(
+                            leader.context.graph,
+                            leader.context.scope,
+                            node.name,
+                            item.name
+                          )}
                         </Button>
                       )}
                     </>
