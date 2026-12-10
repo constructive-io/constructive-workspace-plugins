@@ -375,7 +375,7 @@ function Files({
                     {file.status.toLowerCase()}
                   </ToneBadge>
                   {file.rejectionReason && (
-                    <p className="mt-1 whitespace-normal text-destructive">
+                    <p className="mt-1 whitespace-normal text-foreground">
                       {file.rejectionReason}
                     </p>
                   )}
@@ -463,7 +463,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
                 onClick={() => select(item.id)}
               >
                 <span className="truncate">{item.key}</span>
-                <span className="text-2xs text-muted-foreground">
+                <span className="text-2xs">
                   {item.isPublic ? 'public' : 'private'}
                 </span>
               </Button>

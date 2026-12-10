@@ -162,7 +162,7 @@ export function Table({ pane, store }: PaneProps<TableContext>) {
                       variant="ghost"
                       size="sm"
                       aria-label={`Open ${table} record ${row.id}`}
-                      className="font-mono text-primary"
+                      className="font-mono text-foreground underline decoration-muted-foreground underline-offset-4"
                       onClick={(event) => {
                         event.stopPropagation();
                         store.run(commands.row, {
