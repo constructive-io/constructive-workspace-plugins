@@ -317,10 +317,12 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     );
   };
   const arrange = () => {
-    store.run(graphCommands.arrange, { id });
-    setPinnedBoard(null);
-    setPan(origin);
-    viewportRef.current?.scrollTo(0, 0);
+    store.run(graphCommands.arrange, { id, nodes: selectedNames });
+    if (!selectedNames.length) {
+      setPinnedBoard(null);
+      setPan(origin);
+      viewportRef.current?.scrollTo(0, 0);
+    }
   };
   const act = (run: () => unknown) => {
     try {
@@ -1273,7 +1275,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             title="Auto-layout from inputs to outputs (L)"
             onClick={() => act(arrange)}
           >
-            Auto-layout
+            {selectedNames.length ? 'Layout selection' : 'Auto-layout'}
           </Button>
         )}
       </div>

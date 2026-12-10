@@ -176,9 +176,9 @@ const paste = defineCommand({
 });
 const arrange = defineCommand({
   title: 'Auto-layout the flow',
-  args: { id: flowId },
-  run(store, { id }) {
-    edit(store, id, arrangeSteps);
+  args: { id: flowId, nodes: arg.array(arg.string()).optional() },
+  run(store, { id, nodes }) {
+    edit(store, id, (scope) => arrangeSteps(scope, nodes));
   },
 });
 const remove = defineCommand({

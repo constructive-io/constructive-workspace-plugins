@@ -35,6 +35,27 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('lays out just the selected steps without moving disconnected neighbours', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.move, { id, node: 'Units', x: 375, y: 100 });
+    const before = flowPane(store.getState(), id).context.graph;
+    store.run(graphCommands.arrange, { id, nodes: ['Units', 'Subtotal'] });
+    const after = flowPane(store.getState(), id).context.graph;
+    const get = (name: string) =>
+      after.nodes.find((node) => node.name === name)!;
+    expect(get('Shipping')).toBe(
+      before.nodes.find(({ name }) => name === 'Shipping')
+    );
+    expect(get('Result')).toBe(
+      before.nodes.find(({ name }) => name === 'Result')
+    );
+    expect(Number(get('Subtotal').meta?.x) - Number(get('Units').meta?.x)).toBe(
+      cardWidth(after) + 40
+    );
+    expect(after.edges).toEqual(before.edges);
+  });
   it('inserts a palette drop in graph coordinates and offsets quick insert past the nearest card', () => {
     const store = createWorkspaceStore({ extensions: [graph] });
     store.run('workspace.open', { kind: 'graph.canvas' });

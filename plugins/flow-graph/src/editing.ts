@@ -148,8 +148,18 @@ export function pasteSteps(scope: Scope, fragment: GraphFragment) {
   };
 }
 
-export function arrangeSteps(scope: Scope): Scope {
-  const pending = new Map(scope.nodes.map(({ name }) => [name, 0]));
+export function arrangeSteps(
+  scope: Scope,
+  selection: readonly string[] = []
+): Scope {
+  const chosen = new Set(selection);
+  const selected = (name: string) => !chosen.size || chosen.has(name);
+  const pending = new Map(
+    scope.nodes
+      .filter(({ name }) => selected(name))
+      .map(({ name }) => [name, 0])
+  );
+  if (!pending.size) return scope;
   const dependents = new Map<string, string[]>();
   for (const { src, dst } of scope.edges) {
     if (!pending.has(src.node) || !pending.has(dst.node)) continue;
@@ -175,15 +185,41 @@ export function arrangeSteps(scope: Scope): Scope {
   const heights = stepLayout(scope);
   const columns = new Map<number, number>();
   const inset = scope.compact ? 10 : 14;
+  const moving = heights.filter((_, index) =>
+    selected(scope.nodes[index]!.name)
+  );
+  const baseX = chosen.size ? Math.min(...moving.map(({ x }) => x)) : inset;
+  const baseY = chosen.size ? Math.min(...moving.map(({ y }) => y)) : inset;
+  const obstacles = heights.filter(
+    (_, index) => !selected(scope.nodes[index]!.name)
+  );
+  const width = cardWidth(scope);
   return {
     ...scope,
     nodes: scope.nodes.map((node, index) => {
+      const old = heights[index]!;
+      if (!selected(node.name)) {
+        if (typeof node.meta?.x === 'number' && typeof node.meta.y === 'number')
+          return node;
+        return { ...node, meta: { ...node.meta, x: old.x, y: old.y } };
+      }
       const rank = pending.get(node.name)
         ? cyclicRank
         : (ranks.get(node.name) ?? 0);
-      const x = inset + rank * (cardWidth(scope) + columnGap);
-      const y = columns.get(rank) ?? inset;
-      columns.set(rank, y + heights[index]!.height + 12);
+      const x = baseX + rank * (width + columnGap);
+      let y = columns.get(rank) ?? baseY;
+      for (
+        let hit;
+        (hit = obstacles.find(
+          (other) =>
+            x < other.x + width + columnGap &&
+            other.x < x + width + columnGap &&
+            y < other.y + other.height + 12 &&
+            other.y < y + old.height + 12
+        ));
+      )
+        y = hit.y + hit.height + 12;
+      columns.set(rank, y + old.height + 12);
       return { ...node, meta: { ...node.meta, x, y } };
     }),
   };
