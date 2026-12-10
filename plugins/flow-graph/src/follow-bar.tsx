@@ -67,9 +67,12 @@ export function FollowBar({
         <SelectTrigger
           size="sm"
           aria-label="Follow a flow process"
-          className="h-7 w-auto min-w-0 max-w-full text-xs"
+          className="h-auto w-auto min-w-0 max-w-full py-1 text-xs"
         >
-          <SelectValue placeholder="Choose process" />
+          <SelectValue
+            className="min-w-0 overflow-visible leading-snug whitespace-normal [overflow-wrap:anywhere]"
+            placeholder="Choose process"
+          />
         </SelectTrigger>
         <SelectPopup alignItemWithTrigger={false}>
           {items.map(({ value, label }) => (

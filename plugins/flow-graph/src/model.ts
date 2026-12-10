@@ -42,29 +42,76 @@ export type Scope = { nodes: Step[]; edges: Wire[] };
 export const GRAPH_KIND = 'graph.canvas';
 export const EDITOR_KIND = 'flows.editor';
 export const GROUP = 'graph:subnet';
-export const stepCard = { width: 140, height: 76 };
-const gridPoint = (index: number) => ({
-  x: 28 + (index % 3) * 173,
-  y: 28 + Math.floor(index / 3) * 105,
-});
-export function stepPosition(node: Step, index: number) {
-  const fallback = gridPoint(index);
-  return {
-    x: typeof node.meta?.x === 'number' ? node.meta.x : fallback.x,
-    y: typeof node.meta?.y === 'number' ? node.meta.y : fallback.y,
-  };
+export const stepCard = {
+  width: 140,
+  height: 76,
+  header: 28,
+  row: 18,
+  result: 20,
+};
+const grid = { origin: 28, columns: 3, width: 173, minRowHeight: 105, gap: 8 };
+const gridX = (index: number) =>
+  grid.origin + (index % grid.columns) * grid.width;
+
+type CardRect = { x: number; y: number; height: number };
+const rightWithGap = ({ x }: CardRect) => x + stepCard.width + grid.gap;
+const bottomWithGap = ({ y, height }: CardRect) => y + height + grid.gap;
+const intersects = (a: CardRect, b: CardRect) =>
+  a.x < rightWithGap(b) &&
+  b.x < rightWithGap(a) &&
+  a.y < bottomWithGap(b) &&
+  b.y < bottomWithGap(a);
+
+export function stepLayout(scope: Scope) {
+  const cards = scope.nodes.map((node, index) => {
+    const ports = stepPorts(scope, node);
+    return {
+      x: typeof node.meta?.x === 'number' ? node.meta.x : gridX(index),
+      y: typeof node.meta?.y === 'number' ? node.meta.y : undefined,
+      hasSavedX: typeof node.meta?.x === 'number',
+      ports,
+      height: stepHeight(ports, true),
+    };
+  });
+  const occupied: CardRect[] = [];
+  for (const card of cards)
+    if (card.hasSavedX && card.y !== undefined)
+      occupied.push({ ...card, y: card.y });
+  for (const card of cards) {
+    if (card.hasSavedX || card.y === undefined) continue;
+    const rect = { x: card.x, y: card.y, height: card.height };
+    for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
+      rect.x = rightWithGap(hit);
+    card.x = rect.x;
+    occupied.push(rect);
+  }
+
+  let rowY = grid.origin;
+  let rowHeight = grid.minRowHeight;
+  return cards.map(({ x, y, ports, height }, index) => {
+    if (index > 0 && index % grid.columns === 0) {
+      rowY += rowHeight;
+      rowHeight = grid.minRowHeight;
+    }
+    rowHeight = Math.max(rowHeight, height + grid.gap);
+    if (y !== undefined) return { x, y, ports, height };
+    const rect = { x, y: rowY, height };
+    for (let hit; (hit = occupied.find((other) => intersects(rect, other)));)
+      rect.y = bottomWithGap(hit);
+    occupied.push(rect);
+    rowHeight = Math.max(rowHeight, rect.y - rowY + height + grid.gap);
+    return { ...rect, ports };
+  });
 }
-export function freeStepPosition(nodes: Step[]) {
-  const occupied = nodes.map(stepPosition);
+export function freeStepPosition(scope: Scope, step: Step) {
+  const height = stepHeight(stepPorts(scope, step), true);
+  const occupied = stepLayout(scope);
   for (let index = 0; ; index++) {
-    const point = gridPoint(index);
-    if (
-      occupied.every(
-        ({ x, y }) =>
-          Math.abs(x - point.x) >= stepCard.width + 8 ||
-          Math.abs(y - point.y) >= stepCard.height + 8
-      )
-    )
+    const point = {
+      x: gridX(index),
+      y: grid.origin + Math.floor(index / grid.columns) * grid.minRowHeight,
+    };
+    if (!occupied.some((other) => intersects({ ...point, height }, other)))
       return point;
   }
 }
@@ -74,10 +121,118 @@ export const localTypes = {
   'math:multiply': { label: 'Multiply', inputs: ['a', 'b'], output: 'product' },
   'data:output': { label: 'Output', inputs: ['value'], output: 'value' },
 } as const;
+type ParameterMetadata = {
+  label: string;
+  section?: string;
+  default?: Json;
+  range?: { min: number; max: number; step: number };
+  choices?: readonly { label: string; value: Json }[];
+};
+
+const parameters: Readonly<
+  Record<string, Readonly<Record<string, ParameterMetadata>>>
+> = {
+  'data:number': {
+    value: {
+      label: 'Value',
+      section: 'Number',
+      range: { min: 0, max: 100, step: 1 },
+    },
+    rounding: {
+      label: 'Rounding',
+      section: 'Number',
+      default: 'exact',
+      choices: [
+        { label: 'Exact', value: 'exact' },
+        { label: 'Whole', value: 'whole' },
+        { label: '2 decimals', value: 'hundredth' },
+      ],
+    },
+  },
+  'math:add': { a: { label: 'A' }, b: { label: 'B' } },
+  'math:multiply': { a: { label: 'A' }, b: { label: 'B' } },
+  'data:output': { value: { label: 'Value' } },
+};
+
+export function parameterMetadata(type: string, name: string) {
+  return Object.hasOwn(parameters, type) &&
+    Object.hasOwn(parameters[type]!, name)
+    ? parameters[type]![name]
+    : undefined;
+}
 export const typeInfo = (type: string) =>
   Object.hasOwn(localTypes, type)
     ? localTypes[type as keyof typeof localTypes]
     : undefined;
+
+type PortKind = 'number' | 'string' | 'boolean' | 'json';
+const portKind = (type: Json | undefined): PortKind =>
+  type === 'number' || type === 'string' || type === 'boolean' ? type : 'json';
+
+export function stepPorts(scope: Scope, node: Step) {
+  const info = typeInfo(node.type);
+  const properties = node.props ?? [];
+  const childInputs = (node.nodes ?? []).flatMap((child) => {
+    const name = inputName(child);
+    return name === undefined
+      ? []
+      : [
+          {
+            name,
+            type: portKind(
+              child.props?.find((prop) => prop.name === 'dataType')?.value ??
+                child.props?.find((prop) => prop.name === 'value')?.type
+            ),
+          },
+        ];
+  });
+  const typeOf = (name: string) =>
+    childInputs.find((port) => port.name === name)?.type ??
+    (info && node.type !== 'data:output'
+      ? 'number'
+      : portKind(properties.find((prop) => prop.name === name)?.type));
+  const inputNames = new Set([
+    ...(info?.inputs ?? properties.map((prop) => prop.name)),
+    ...childInputs.map((port) => port.name),
+    ...scope.edges
+      .filter(({ dst }) => dst.node === node.name)
+      .map(({ dst }) => dst.port),
+  ]);
+  const declaredOutput =
+    info?.output ??
+    (node.nodes || inputName(node) !== undefined || node.type === 'graph:prop'
+      ? 'value'
+      : undefined);
+  const outputNames = new Set([
+    ...(declaredOutput === undefined ? [] : [declaredOutput]),
+    ...scope.edges
+      .filter(({ src }) => src.node === node.name)
+      .map(({ src }) => src.port),
+  ]);
+  return {
+    inputs: [...inputNames].map((name) => ({ name, type: typeOf(name) })),
+    outputs: [...outputNames].map((name) => ({
+      name,
+      type:
+        info && node.type !== 'data:output'
+          ? ('number' as const)
+          : portKind(
+              properties.find((prop) => prop.name === 'dataType')?.value ??
+                properties.find((prop) => prop.name === name)?.type
+            ),
+    })),
+  };
+}
+
+export const portRows = (ports: ReturnType<typeof stepPorts>) =>
+  Math.max(ports.inputs.length, ports.outputs.length - 1);
+export const stepHeight = (
+  ports: ReturnType<typeof stepPorts>,
+  result: boolean
+) =>
+  stepCard.header +
+  portRows(ports) * stepCard.row +
+  (result ? stepCard.result : 0);
 export const scopeOf = (graph: Graph, path: string[]): Scope => {
   let scope: Scope = graph;
   for (const name of path) {
@@ -142,8 +297,19 @@ export function inspectedInputs(scope: Scope, node: Step) {
       .map((wire) => [wire.dst.port, wire])
   );
   const properties = new Map(node.props?.map((item) => [item.name, item]));
-  return [...new Set([...properties.keys(), ...wires.keys()])].map((name) => ({
-    item: properties.get(name) ?? prop(name, null),
+  const metadata = Object.hasOwn(parameters, node.type)
+    ? parameters[node.type]!
+    : {};
+  return [
+    ...new Set([
+      ...Object.keys(metadata),
+      ...properties.keys(),
+      ...wires.keys(),
+    ]),
+  ].map((name) => ({
+    item:
+      properties.get(name) ??
+      prop(name, parameterMetadata(node.type, name)?.default ?? null),
     wire: wires.get(name),
   }));
 }
@@ -184,6 +350,8 @@ export function makeExample(
 ): FlowContext {
   const type = multiply ? 'math:multiply' : 'math:add';
   const total = multiply ? 'Revenue' : 'Subtotal';
+  const left = 14;
+  const columnWidth = stepCard.width + 20;
   const wire = (
     node: string,
     port: string,
@@ -198,25 +366,25 @@ export function makeExample(
           name: 'Units',
           type: 'data:number',
           props: [prop('value', a)],
-          meta: { x: 28, y: 28 },
+          meta: { x: left, y: 14 },
         },
         {
           name: multiply ? 'Unit price' : 'Shipping',
           type: 'data:number',
           props: [prop('value', b)],
-          meta: { x: 28, y: 133 },
+          meta: { x: left, y: 94 },
         },
         {
           name: total,
           type,
           props: [prop('a', 0), prop('b', 0)],
-          meta: { x: 201, y: 79 },
+          meta: { x: left + columnWidth, y: 43 },
         },
         {
           name: 'Result',
           type: 'data:output',
           props: [prop('value', 0)],
-          meta: { x: 374, y: 79 },
+          meta: { x: left + 2 * columnWidth, y: 66 },
         },
       ],
       edges: [
@@ -293,7 +461,19 @@ function evaluateScope(
         case 'math:multiply':
           result = number('a') * number('b');
           break;
-        case 'data:number':
+        case 'data:number': {
+          const value = valueAt('value');
+          const rounding = valueAt('rounding');
+          result =
+            typeof value !== 'number'
+              ? value
+              : rounding === 'whole'
+                ? Math.round(value)
+                : rounding === 'hundredth'
+                  ? Number(value.toFixed(2))
+                  : value;
+          break;
+        }
         case 'data:output':
           result = valueAt('value');
           break;

@@ -6,7 +6,7 @@ import {
 } from '@constructive-workspace/core';
 import { describe, expect, it } from 'vitest';
 
-import { revealOffset } from '../canvas.tsx';
+import { canvasSize, revealOffset } from '../canvas.tsx';
 import { pinOptions } from '../follow-bar.tsx';
 import graph, {
   evaluate,
@@ -18,10 +18,162 @@ import graph, {
   previewValue,
   scopeOf,
   stepCard,
-  stepPosition,
+  stepPorts,
+  type Scope,
+  stepLayout,
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it.each([false, true])(
+    'fits the example with preview strips inside the compact canvas (multiply: %s)',
+    (multiply) => {
+      const { graph } = makeExample('Example', 24, 8, multiply);
+      const board = canvasSize(stepLayout(graph));
+      expect(board.width).toBeLessThanOrEqual(495);
+      expect(board.height).toBeLessThanOrEqual(190);
+    }
+  );
+  it('clears a fractional saved X without getting stuck on the gap boundary', () => {
+    const scope: Scope = {
+      edges: [],
+      nodes: [
+        { name: 'Saved Y', type: 'data:number', meta: { y: 28.5 } },
+        { name: 'Saved', type: 'data:number', meta: { x: 108.03, y: 28.5 } },
+      ],
+    };
+    expect(stepLayout(scope)).toMatchObject([
+      { x: 256.03, y: 28.5 },
+      { x: 108.03, y: 28.5 },
+    ]);
+  });
+  it('keeps a graph property output available after disconnecting its last wire', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Property output', 24, 8);
+    const source = {
+      name: 'Property',
+      type: 'graph:prop',
+      props: [prop('value', 11)],
+    };
+    context.graph.nodes.push(source);
+    openPane(store, 'graph.canvas', { id: 'properties', context });
+    const id = 'properties';
+    const read = () => flowPane(store.getState(), id).context.graph;
+    const connect = (output: string) =>
+      store.run(graphCommands.connect, {
+        id,
+        from: source.name,
+        output,
+        to: 'Subtotal',
+        input: 'b',
+      });
+    connect('value');
+    store.run(graphCommands.disconnect, { id, node: 'Subtotal', input: 'b' });
+    const outputs = stepPorts(read(), source).outputs;
+    expect(outputs).toEqual([{ name: 'value', type: 'number' }]);
+    connect(outputs[0]!.name);
+    expect(evaluate(read(), {}, 'Subtotal').output).toBe(35);
+  });
+  it('moves an inferred card below a tall prior row and a saved card in its path', () => {
+    const scope: Scope = {
+      edges: [],
+      nodes: [
+        {
+          name: 'Tall',
+          type: 'imported:task',
+          props: Array.from({ length: 6 }, (_, i) => prop(`input${i}`, 0)),
+        },
+        { name: 'Second', type: 'data:number' },
+        { name: 'Third', type: 'data:number' },
+        { name: 'Inferred', type: 'data:number' },
+        { name: 'Saved', type: 'data:number', meta: { x: 28, y: 192 } },
+        { name: 'Saved Y', type: 'data:number', meta: { y: 192 } },
+      ],
+    };
+    const [tall, , , inferred, saved, savedY] = stepLayout(scope);
+    expect(saved).toMatchObject({ x: 28, y: 192 });
+    expect(savedY!.y).toBe(192);
+    expect(inferred!.x).toBe(tall!.x);
+    expect(inferred!.y).toBeGreaterThan(saved!.y + saved!.height);
+  });
+  it('positions each fallback row below the tallest card in the previous row', () => {
+    const scope: Scope = {
+      edges: [],
+      nodes: [
+        { name: 'First', type: 'data:number' },
+        {
+          name: 'Tall',
+          type: 'imported:task',
+          props: Array.from({ length: 6 }, (_, index) =>
+            prop(`input${index}`, 0)
+          ),
+        },
+        { name: 'Third', type: 'data:number' },
+        { name: 'Below', type: 'data:number' },
+      ],
+    };
+    const [first, tall, third, below] = stepLayout(scope);
+    expect(first!.x).toBe(below!.x);
+    expect([first!.y, third!.y]).toEqual([tall!.y, tall!.y]);
+    expect(below!.y).toBeGreaterThan(tall!.y + tall!.height);
+  });
+  it('uses observed named outputs on unknown nodes without inventing a value port', () => {
+    const node = { name: 'Source', type: 'imported:task' };
+    const scope = {
+      nodes: [node, { name: 'Sink', type: 'data:output' }],
+      edges: [
+        {
+          src: { node: 'Source', port: 'response' },
+          dst: { node: 'Sink', port: 'value' },
+        },
+      ],
+    };
+    expect(stepPorts(scope, node).outputs).toEqual([
+      { name: 'response', type: 'json' },
+    ]);
+    expect(stepPorts({ ...scope, edges: [] }, node).outputs).toEqual([]);
+  });
+  it('derives typed handles without turning inspector-only choices into ports', () => {
+    const { graph: model } = makeExample('Example', 24, 8);
+    const units = model.nodes.find(({ name }) => name === 'Units')!;
+    const subtotal = model.nodes.find(({ name }) => name === 'Subtotal')!;
+    expect(stepPorts(model, units)).toEqual({
+      inputs: [{ name: 'value', type: 'number' }],
+      outputs: [{ name: 'value', type: 'number' }],
+    });
+    expect(stepPorts(model, subtotal)).toEqual({
+      inputs: [
+        { name: 'a', type: 'number' },
+        { name: 'b', type: 'number' },
+      ],
+      outputs: [{ name: 'sum', type: 'number' }],
+    });
+    expect(inspectedInputs(model, units).map(({ item }) => item)).toMatchObject(
+      [
+        { name: 'value', value: 24 },
+        { name: 'rounding', value: 'exact' },
+      ]
+    );
+  });
+  it('uses the selected rounding option when previewing a number', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    store.run('workspace.open', { kind: 'graph.canvas' });
+    const id = store.getState().active!;
+    store.run(graphCommands.set, {
+      id,
+      node: 'Units',
+      parameter: 'value',
+      value: 24.567,
+    });
+    store.run(graphCommands.set, {
+      id,
+      node: 'Units',
+      parameter: 'rounding',
+      value: 'hundredth',
+    });
+    expect(
+      evaluate(flowPane(store.getState(), id).context.graph, {}, 'Units').output
+    ).toBe(24.57);
+  });
   it('scrolls only as far as needed to reveal the new card', () => {
     expect(revealOffset(238, 314, 255)).toBe(67);
     expect(revealOffset(-20, 56, 255)).toBe(-28);
@@ -108,9 +260,11 @@ describe('flow graph processes', () => {
     openPane(store, 'graph.canvas', { id: 'imported', context });
     store.run(graphCommands.scope, { id: 'imported', group: 'Imported' });
     const read = () =>
-      scopeOf(flowPane(store.getState(), 'imported').context.graph, [
-        'Imported',
-      ]).nodes.map(stepPosition);
+      stepLayout(
+        scopeOf(flowPane(store.getState(), 'imported').context.graph, [
+          'Imported',
+        ])
+      ).map(({ x, y }) => ({ x, y }));
     const before = read();
     store.run(graphCommands.promote, {
       id: 'imported',
@@ -208,9 +362,7 @@ describe('flow graph processes', () => {
     const id = store.getState().active!;
     const add = (name: string) => {
       store.run(graphCommands.add, { id, type: 'data:number', name });
-      const points = flowPane(store.getState(), id).context.graph.nodes.map(
-        stepPosition
-      );
+      const points = stepLayout(flowPane(store.getState(), id).context.graph);
       const next = points.pop()!;
       expect(
         points.every(

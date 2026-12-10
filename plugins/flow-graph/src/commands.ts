@@ -17,11 +17,12 @@ import {
   evaluate,
   freeStepPosition,
   isLiveExecution,
+  parameterMetadata,
   prop,
   promotionName,
   scopeOf,
   setProp,
-  stepPosition,
+  stepLayout,
   typeInfo,
   localTypes,
   type FlowContext,
@@ -77,19 +78,23 @@ const add = defineCommand({
     edit(store, id, (scope) => {
       if (!name.trim() || scope.nodes.some((node) => node.name === name))
         throw new Error('Choose a unique, non-empty step name.');
-      const meta = freeStepPosition(scope.nodes);
       const step: Step =
         type === GROUP
-          ? { name, type, meta, nodes: [], edges: [] }
+          ? { name, type, nodes: [], edges: [] }
           : {
               name,
               type,
-              meta,
               props: (typeInfo(type)?.inputs ?? []).map((port) =>
                 prop(port, 0)
               ),
             };
-      return { ...scope, nodes: [...scope.nodes, step] };
+      return {
+        ...scope,
+        nodes: [
+          ...scope.nodes,
+          { ...step, meta: freeStepPosition(scope, step) },
+        ],
+      };
     });
   },
 });
@@ -222,9 +227,11 @@ const promote = defineCommand({
       const group = path.at(-1);
       if (!group) throw new Error('Open a group before promoting a parameter.');
       const inside = scopeOf(graph, path);
-      const item = find(inside, node).props?.find(
-        (entry) => entry.name === parameter
-      );
+      const step = find(inside, node);
+      const fallback = parameterMetadata(step.type, parameter)?.default;
+      const item =
+        step.props?.find((entry) => entry.name === parameter) ??
+        (fallback === undefined ? undefined : prop(parameter, fallback));
       if (
         !item ||
         inside.edges.some(
@@ -234,22 +241,24 @@ const promote = defineCommand({
         throw new Error('Choose a parameter without an incoming connection.');
       const alias = promotionName(graph, path, node, parameter, name);
       const input = `Input: ${alias}`;
+      const exposed: Step = {
+        name: input,
+        type: 'graph:input',
+        props: [prop('portName', alias), prop('value', item.value)],
+      };
+      const inferred = stepLayout(inside);
       const nested = editScope(graph, path, (scope) => ({
         nodes: [
-          {
-            name: input,
-            type: 'graph:input',
-            meta: freeStepPosition(scope.nodes),
-            props: [prop('portName', alias), prop('value', item.value)],
-          },
-          ...scope.nodes.map((step, index) =>
-            typeof step.meta?.x === 'number' && typeof step.meta.y === 'number'
-              ? step
-              : {
-                  ...step,
-                  meta: { ...step.meta, ...stepPosition(step, index) },
-                }
-          ),
+          { ...exposed, meta: freeStepPosition(scope, exposed) },
+          ...scope.nodes.map((step, index) => {
+            if (
+              typeof step.meta?.x === 'number' &&
+              typeof step.meta.y === 'number'
+            )
+              return step;
+            const { x, y } = inferred[index]!;
+            return { ...step, meta: { ...step.meta, x, y } };
+          }),
         ],
         edges: [
           ...scope.edges,
