@@ -30,7 +30,7 @@ const unique = (name: string, used: Set<string>) => {
 const portId = (name: string) =>
   name.replace(/[^a-zA-Z0-9_]+/g, '_') || 'value';
 const resultInput = (node: Step) =>
-  node.type === 'data:output'
+  node.type === 'data:output' || outputName(node) !== undefined
     ? 'value'
     : node.type === 'workspace:output'
       ? 'in'
@@ -87,21 +87,40 @@ export function wrapSubnet(
     inside.map(({ node }) => node),
     internalWires
   );
-  const lastRank = Math.max(...ranks.values());
+  const lastRank = Math.max(
+    0,
+    ...inside.flatMap(({ node }) =>
+      outputName(node) === undefined && inputName(node) === undefined
+        ? [ranks.get(node.name)!]
+        : []
+    )
+  );
   const nextY = new Map<number, number>();
   const nodes = inside.map(({ node, position }) => ({
     ...node,
     meta: (() => {
-      const rank = ranks.get(node.name)!;
+      const rank =
+        inputName(node) !== undefined
+          ? 0
+          : outputName(node) !== undefined
+            ? lastRank + 1
+            : ranks.get(node.name)!;
       const y =
-        nextY.get(rank) ?? subnetCard.inset + Math.min(16, (rank - 1) * 16);
+        nextY.get(rank) ??
+        subnetCard.inset + Math.min(16, Math.max(0, rank - 1) * 16);
       nextY.set(rank, y + position.height + 10);
       return { ...node.meta, x: subnetCard.inset + rank * subnetCard.pitch, y };
     })(),
   }));
   const byName = new Map(nodes.map((node) => [node.name, node]));
   const names = new Set(nodes.map((node) => node.name));
-  const aliases = new Set<string>();
+  const aliases = new Set(
+    nodes.flatMap((node) =>
+      [inputName(node), outputName(node)].filter(
+        (name): name is string => name !== undefined
+      )
+    )
+  );
   const inputs = new Map<string, string>();
   const outputs = new Map<string, string>();
   const edges: Wire[] = [];
@@ -111,6 +130,8 @@ export function wrapSubnet(
   const boundary = (wire: Wire, incoming: boolean) => {
     const port = incoming ? wire.dst : wire.src;
     const source = scope.nodes.find((node) => node.name === port.node)!;
+    const existingOutput = !incoming && outputName(source);
+    if (existingOutput) return existingOutput;
     const ports = stepPorts(scope, source);
     const type =
       (incoming ? ports.inputs : ports.outputs).find(
@@ -189,6 +210,14 @@ export function wrapSubnet(
       });
   }
   for (const { node } of inside) {
+    const input = inputName(node);
+    if (input !== undefined) {
+      outerResults.add(node.name);
+      edges.push({
+        src: { node: node.name, port: 'value' },
+        dst: { node: name, port: input },
+      });
+    }
     const parameter = resultInput(node);
     if (!parameter) continue;
     outerResults.add(node.name);

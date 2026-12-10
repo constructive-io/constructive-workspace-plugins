@@ -451,6 +451,69 @@ describe('flow graph processes', () => {
     expect(evaluate(doc, {}, 'Result').output).toBe(32);
   });
 
+  it('forwards existing boundary ports through another layer of wrapping', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Boundaries', 1, 2);
+    const inner = {
+      name: 'Original',
+      nodes: [
+        {
+          name: 'Incoming',
+          type: 'core:graphInput',
+          props: [prop('portName', 'inlet')],
+        },
+        {
+          name: 'Outgoing',
+          type: 'core:graphOutput',
+          props: [prop('portName', 'outlet')],
+        },
+      ],
+      edges: [
+        {
+          src: { node: 'Incoming', port: 'value' },
+          dst: { node: 'Outgoing', port: 'value' },
+        },
+      ],
+    };
+    context.graph = {
+      name: 'Boundaries',
+      nodes: [
+        {
+          name: 'Input',
+          type: 'core:graphInput',
+          props: [prop('portName', 'count')],
+        },
+        { ...inner, type: 'core:subnet' },
+        { name: 'Result', type: 'data:output' },
+      ],
+      edges: [
+        {
+          src: { node: 'Input', port: 'value' },
+          dst: { node: 'Original', port: 'inlet' },
+        },
+        {
+          src: { node: 'Original', port: 'outlet' },
+          dst: { node: 'Result', port: 'value' },
+        },
+      ],
+    };
+    openPane(store, 'graph.canvas', { id: 'test', context });
+    store.run(graphCommands.scope, { id: 'test', group: 'Original' });
+    store.run('workspace.select', {
+      id: 'test',
+      items: ['Incoming', 'Outgoing'],
+    });
+    store.run(graphCommands.wrap, { id: 'test', name: 'Nested' });
+    store.run(graphCommands.scope, { id: 'test', depth: 0 });
+    store.run('workspace.select', { id: 'test', items: ['Input'] });
+    store.run(graphCommands.wrap, { id: 'test', name: 'Wrapped input' });
+    const { graph: doc } = flowPane(store.getState(), 'test').context;
+    expect(evaluate(doc, { count: 17 }).output).toBe(17);
+    expect(
+      scopeOf(doc, ['Original', 'Nested']).nodes.map(({ name }) => name)
+    ).toEqual(['Incoming', 'Outgoing']);
+  });
+
   it('uses each named source output independently and accepts a selected output', () => {
     const doc: import('../model.ts').Graph = {
       name: 'Split',
