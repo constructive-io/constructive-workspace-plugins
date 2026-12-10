@@ -40,6 +40,54 @@ import graph, {
 } from '../index.ts';
 
 describe('flow graph processes', () => {
+  it('keeps a boolean-valued promoted input open to all JSON types', () => {
+    const store = createWorkspaceStore({ extensions: [graph] });
+    const context = makeExample('Promoted inputs', 1, 2);
+    context.graph.nodes.push({
+      name: 'Group',
+      type: 'core:subnet',
+      nodes: [
+        {
+          name: 'Command',
+          type: 'workspace:command',
+          props: [prop('when', true)],
+        },
+      ],
+    });
+    openPane(store, 'graph.canvas', { id: 'promoted', context });
+    const id = 'promoted';
+    store.run(graphCommands.scope, { id, group: 'Group' });
+    store.run(graphCommands.promote, {
+      id,
+      node: 'Command',
+      parameter: 'when',
+      name: 'enabled',
+    });
+    const doc = flowPane(store.getState(), id).context.graph;
+    const inside = scopeOf(doc, ['Group']);
+    const boundary = inside.nodes.find(
+      ({ name }) => name === 'Input: enabled'
+    )!;
+    const group = doc.nodes.find(({ name }) => name === 'Group')!;
+    for (const [scope, node, name] of [
+      [inside, boundary, 'value'],
+      [doc, group, 'enabled'],
+    ] as const) {
+      const { item, format } = inspectedInputs(scope, node).find(
+        ({ item }) => item.name === name
+      )!;
+      expect(item.value).toBe(true);
+      expect(format).toBe('json');
+      expect(parseParameterDraft('"off"', item.value, format)).toBe('off');
+      expect(parseParameterDraft('null', item.value, format)).toBeNull();
+    }
+    expect(stepPorts(inside, boundary).outputs).toEqual([
+      { name: 'value', type: 'json' },
+    ]);
+    expect(stepPorts(doc, group).inputs).toEqual([
+      { name: 'enabled', type: 'json' },
+    ]);
+  });
   it('parses an any-typed subnet input as JSON even when its default is a string', () => {
     const subnet = {
       name: 'Subnet',
@@ -133,7 +181,7 @@ describe('flow graph processes', () => {
       ],
     };
     expect(inspectedInputs({ nodes: [subnet], edges: [] }, subnet)).toEqual([
-      { item: prop('quantity', 5), wire: undefined },
+      { item: prop('quantity', 5), wire: undefined, format: 'json' },
     ]);
   });
   it('excludes offscreen steps when a selection box is released outside the viewport', () => {

@@ -264,16 +264,19 @@ const boundaryValueType = (node: Step) =>
   outputName(node) !== undefined ||
   node.type === 'core:graphProp' ||
   node.type === 'graph:prop'
-    ? (node.props?.find(({ name }) => name === 'dataType')?.value ??
-      node.props?.find(({ name }) => name === 'value' || name === 'default')
-        ?.type)
+    ? (node.props?.find(({ name }) => name === 'dataType')?.value ?? 'any')
     : undefined;
 
 export function stepPorts(scope: Scope, node: Step) {
   const info = typeInfo(node.type);
   const definition = nodeDefinition(node.type, scope.definitions);
   const properties = node.props ?? [];
-  const boundaryType = boundaryValueType(node);
+  const boundaryType =
+    node.type === 'graph:prop'
+      ? (properties.find(({ name }) => name === 'dataType')?.value ??
+        properties.find(({ name }) => name === 'value' || name === 'default')
+          ?.type)
+      : boundaryValueType(node);
   const childInputs = (node.nodes ?? []).flatMap((child) => {
     const name = inputName(child);
     return name === undefined
@@ -281,10 +284,7 @@ export function stepPorts(scope: Scope, node: Step) {
       : [
           {
             name,
-            type: portKind(
-              child.props?.find((prop) => prop.name === 'dataType')?.value ??
-                child.props?.find((prop) => prop.name === 'value')?.type
-            ),
+            type: portKind(boundaryValueType(child)),
           },
         ];
   });
@@ -513,7 +513,7 @@ export function inspectedInputs(scope: Scope, node: Step) {
           name,
           {
             value,
-            type: child.props?.find((prop) => prop.name === 'dataType')?.value,
+            type: boundaryValueType(child),
           },
         ] as const,
       ];
@@ -521,6 +521,8 @@ export function inspectedInputs(scope: Scope, node: Step) {
   );
   const type = node.type === 'const:number' ? 'data:number' : node.type;
   const metadata = Object.hasOwn(parameters, type) ? parameters[type]! : {};
+  const legacy = typeInfo(node.type);
+  const ports = new Set(stepPorts(scope, node).inputs.map(({ name }) => name));
   return [
     ...new Set([
       ...Object.keys(metadata),
@@ -534,7 +536,13 @@ export function inspectedInputs(scope: Scope, node: Step) {
     const declaredType =
       (name === 'value' ? boundaryValueType(node) : undefined) ??
       boundaryDefaults.get(name)?.type ??
-      definition?.inputs?.find((port) => port.name === name)?.type;
+      definition?.inputs?.find((port) => port.name === name)?.type ??
+      (legacy?.inputs.some((input) => input === name) &&
+      node.type !== 'data:output'
+        ? 'number'
+        : ports.has(name)
+          ? 'any'
+          : undefined);
     const format: ValueFormat | undefined =
       declaredType === 'string' ||
       declaredType === 'number' ||
