@@ -127,3 +127,34 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
     'cancelled'
   );
 });
+
+it('starts an execution with the chosen step’s output port', async () => {
+  const request = vi.fn(
+    async (_api: string, document: string, _variables: unknown) =>
+      document.includes('databaseImportGraphJson')
+        ? { databaseImportGraphJson: { result: 'imported' } }
+        : { databaseStartExecution: { result: 'execution' } }
+  );
+  const service = createComputeAdapter({
+    request: async <Data>(...args: Parameters<typeof request>) =>
+      (await request(...args)) as Data,
+  });
+  const flow = {
+    id: 'orders',
+    name: 'Orders',
+    databaseId: 'local',
+    graphId: null,
+    definitionsCommitId: null,
+  };
+  await service.start(
+    flow,
+    makeExample('Orders', 10, 20).graph,
+    {},
+    'Subtotal',
+    new AbortController().signal
+  );
+  const variables = request.mock.calls.at(-1)?.[2];
+  expect(variables).toMatchObject({
+    input: { graphId: 'imported', outputNode: 'Subtotal', outputPort: 'sum' },
+  });
+});

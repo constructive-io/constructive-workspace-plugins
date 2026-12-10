@@ -4,7 +4,11 @@ import type {
   Constructive,
   JsonValue,
 } from '@constructive-workspace/plugin-constructive';
-import type { Graph, Run } from '@constructive-workspace/plugin-flow-graph';
+import {
+  typeInfo,
+  type Graph,
+  type Run,
+} from '@constructive-workspace/plugin-flow-graph';
 
 export type FlowSummary = {
   id: string;
@@ -319,6 +323,17 @@ export function createComputeAdapter(
       };
     },
     async start(flow, graph, inputs, output, signal) {
+      const node =
+        output === undefined
+          ? undefined
+          : graph.nodes.find(({ name }) => name === output);
+      if (output !== undefined && !node)
+        throw new Error(`No output step named "${output}".`);
+      const port =
+        node &&
+        (typeInfo(node.type)?.output ??
+          graph.edges.find(({ src }) => src.node === node.name)?.src.port ??
+          'value');
       const db = await client(signal);
       const imported = await db.mutation
         .databaseImportGraphJson(
@@ -346,7 +361,9 @@ export function createComputeAdapter(
             input: {
               graphId,
               inputPayload: inputs,
-              ...(output ? { outputNode: output, outputPort: 'value' } : {}),
+              ...(node && port
+                ? { outputNode: node.name, outputPort: port }
+                : {}),
             },
           },
           { select: { result: true } }
