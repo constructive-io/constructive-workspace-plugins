@@ -1,6 +1,12 @@
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  popoverSurfaceClass,
+} from '@constructive-io/ui/popover';
+import {
   openPane,
   panesIn,
   type PaneProps,
@@ -29,7 +35,6 @@ export default function Editor(props: PaneProps<EditorContext>) {
   const save = useCommandRun(flowCommands.save);
   const run = useCommandRun(flowCommands.run);
   const [pollError, setPollError] = useState<Error | null>(null);
-  const [showRunOptions, setShowRunOptions] = useState(false);
   const [inputs, setInputs] = useState('{}');
   const [output, setOutput] = useState('');
   const [port, setPort] = useState('');
@@ -111,7 +116,7 @@ export default function Editor(props: PaneProps<EditorContext>) {
       </div>
     );
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="grid shrink-0 gap-1.5 border-b border-border px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-1 [&>button]:px-2">
           <Button
@@ -149,14 +154,44 @@ export default function Editor(props: PaneProps<EditorContext>) {
           >
             Executions
           </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            aria-expanded={showRunOptions}
-            onClick={() => setShowRunOptions((visible) => !visible)}
-          >
-            Run options
-          </Button>
+          <Popover>
+            <PopoverTrigger render={<Button size="xs" variant="ghost" />}>
+              Run options
+            </PopoverTrigger>
+            <PopoverContent
+              side="right"
+              align="start"
+              aria-label="Run options"
+              className={`${popoverSurfaceClass} w-64 gap-2 p-3`}
+            >
+              <label className="grid gap-1 text-xs">
+                Run inputs as JSON
+                <Input
+                  value={inputs}
+                  onChange={(event) => setInputs(event.target.value)}
+                  className="h-7 font-mono"
+                />
+              </label>
+              <label className="grid gap-1 text-xs">
+                Output step
+                <Input
+                  placeholder="Default"
+                  value={output}
+                  onChange={(event) => setOutput(event.target.value)}
+                  className="h-7"
+                />
+              </label>
+              <label className="grid gap-1 text-xs">
+                Output port
+                <Input
+                  placeholder="Default"
+                  value={port}
+                  onChange={(event) => setPort(event.target.value)}
+                  className="h-7"
+                />
+              </label>
+            </PopoverContent>
+          </Popover>
           <Button
             size="xs"
             variant="secondary"
@@ -167,31 +202,6 @@ export default function Editor(props: PaneProps<EditorContext>) {
             Run
           </Button>
         </div>
-        {showRunOptions && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Input
-              aria-label="Run inputs as JSON"
-              placeholder="Run inputs as JSON"
-              value={inputs}
-              onChange={(event) => setInputs(event.target.value)}
-              className="h-7 min-w-0 flex-[1_1_8rem] font-mono"
-            />
-            <Input
-              aria-label="Output step"
-              placeholder="Output step"
-              value={output}
-              onChange={(event) => setOutput(event.target.value)}
-              className="h-7 min-w-0 flex-[1_1_7rem]"
-            />
-            <Input
-              aria-label="Output port"
-              placeholder="Port"
-              value={port}
-              onChange={(event) => setPort(event.target.value)}
-              className="h-7 min-w-0 flex-[1_1_6rem]"
-            />
-          </div>
-        )}
         {(error || save.error || run.error || (liveId && pollError)) && (
           <p role="alert" className="text-xs text-destructive">
             {error ||

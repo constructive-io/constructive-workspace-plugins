@@ -326,6 +326,22 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       )
     );
   };
+  const fitOnOpen = useEffectEvent(fit);
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!compute || !viewport) return;
+    if (viewport.clientWidth && viewport.clientHeight) {
+      fitOnOpen();
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      if (!viewport.clientWidth || !viewport.clientHeight) return;
+      observer.disconnect();
+      fitOnOpen();
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [compute, flowId]);
   const arrange = () => {
     store.run(graphCommands.arrange, { id, nodes: selectedNames });
     if (!selectedNames.length) {
@@ -669,7 +685,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
 
   return (
     <section
-      className="flex min-h-40 min-w-0 flex-1 flex-col overflow-hidden bg-card"
+      className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-card ${compute ? 'min-h-0' : 'min-h-40'}`}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && source) {
           event.stopPropagation();
@@ -678,7 +694,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       }}
     >
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 ${compute ? 'py-1' : 'py-2'}`}
+        className={`flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 ${compute ? 'py-1' : 'py-2'}`}
       >
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-semibold">{graph.name}</span>
@@ -1148,7 +1164,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         )}
       </div>
       <div
-        className={`flex min-h-9 flex-wrap items-center border-t border-border py-1 ${compute ? 'gap-1 px-2 [&>button]:px-1.5' : 'gap-1.5 px-3'}`}
+        className={`flex min-h-9 shrink-0 flex-wrap items-center border-t border-border py-1 ${compute ? 'gap-1 px-2 [&>button]:px-1.5' : 'gap-1.5 px-3'}`}
       >
         {naming && (
           <form
