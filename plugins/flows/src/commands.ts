@@ -36,6 +36,29 @@ export type EditorContext = FlowContext & {
   savedGraph?: FlowContext['graph'];
 };
 
+type PersistedDraft = { graph: EditorContext['graph']; version: string | null };
+
+export function persistedDraft(
+  state: ReturnType<WorkspaceStore['getState']>,
+  id: string
+) {
+  return state.transient.flowDrafts?.[id] as PersistedDraft | undefined;
+}
+
+function recordDraft(
+  state: ReturnType<WorkspaceStore['getState']>,
+  id: string,
+  draft: PersistedDraft
+) {
+  return {
+    ...state,
+    transient: {
+      ...state.transient,
+      flowDrafts: { ...state.transient.flowDrafts, [id]: draft },
+    },
+  };
+}
+
 const adapter = (store: WorkspaceStore) =>
   store.services.flows ?? createComputeAdapter(constructiveOf(store));
 function editor(store: WorkspaceStore, id: string | undefined) {
@@ -106,20 +129,26 @@ const save = defineCommand({
   async run(store, { id }, { signal }) {
     const target = editor(store, id);
     const api = adapter(store);
+    const baseline = persistedDraft(store.getState(), target.id);
     const saved = await api.save(
       target.source,
       target.context.graph,
-      target.context.version,
+      baseline ? baseline.version : target.context.version,
       signal
     );
     signal.throwIfAborted();
     store.update(
-      (state) =>
-        updatePane<EditorContext>(state, target.id, (pane) => {
+      (state) => {
+        const sameBase = persistedDraft(state, target.id) === baseline;
+        const next =
+          sameBase && findPane(state, target.id)
+            ? recordDraft(state, target.id, {
+                graph: target.context.graph,
+                version: saved.id,
+              })
+            : state;
+        return updatePane<EditorContext>(next, target.id, (pane) => {
           const current = pane.context;
-          const sameBase =
-            current.version === target.context.version &&
-            current.savedGraph === target.context.savedGraph;
           return {
             ...pane,
             context: {
@@ -133,7 +162,8 @@ const save = defineCommand({
               ],
             },
           };
-        }),
+        });
+      },
       { history: false }
     );
     return `Saved ${target.context.graph.name}.`;
@@ -147,15 +177,19 @@ const restore = defineCommand({
     const snapshot = await adapter(store).open(target.source, version, signal);
     signal.throwIfAborted();
     store.update((state) =>
-      updatePane<EditorContext>(state, target.id, (pane) => ({
-        ...pane,
-        context: {
-          ...pane.context,
-          ...snapshot,
-          savedGraph: snapshot.graph,
-          scope: [],
-        },
-      }))
+      updatePane<EditorContext>(
+        recordDraft(state, target.id, snapshot),
+        target.id,
+        (pane) => ({
+          ...pane,
+          context: {
+            ...pane.context,
+            ...snapshot,
+            savedGraph: snapshot.graph,
+            scope: [],
+          },
+        })
+      )
     );
     if (findPane(store.getState(), target.id))
       store.run('workspace.select', { id: target.id, items: [] });

@@ -15,7 +15,11 @@ import {
 } from '@constructive-workspace/plugin-flow-graph';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { scheduleAutosave } from './autosave.ts';
-import { flowCommands, type EditorContext } from './commands.ts';
+import {
+  flowCommands,
+  persistedDraft,
+  type EditorContext,
+} from './commands.ts';
 
 export default function Editor(props: PaneProps<EditorContext>) {
   const { pane, store } = props;
@@ -34,9 +38,12 @@ export default function Editor(props: PaneProps<EditorContext>) {
     attempted.current = pane.context.graph;
     save.run({ id: pane.id });
   });
-  const { source, graph, savedGraph } = pane.context;
+  const { source, graph } = pane.context;
+  const savedGraph =
+    useWorkspace((state) => persistedDraft(state, pane.id)?.graph) ??
+    pane.context.savedGraph;
   useEffect(() => {
-    if (!autosave) attempted.current = null;
+    if (!autosave || graph === savedGraph) attempted.current = null;
     if (!source || !autosave || save.pending || attempted.current === graph)
       return;
     return scheduleAutosave(graph, savedGraph, autosaveDraft);

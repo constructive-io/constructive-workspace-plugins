@@ -11,6 +11,7 @@ import graph, {
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
 import { scheduleAutosave } from '../autosave.ts';
+import { persistedDraft } from '../commands.ts';
 import flows, {
   createComputeAdapter,
   flowCommands,
@@ -254,6 +255,27 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
   const saved = flowPane(store.getState(), editor).context as EditorContext;
   expect(saved.version).toBe(branch.id);
   expect(saved.savedGraph).toBe(edited.graph);
+  store.run('workspace.undo');
+  const undone = flowPane(store.getState(), editor).context as EditorContext;
+  expect(undone.graph).toBe(snapshot.graph);
+  expect(undone.savedGraph).toBe(undone.graph);
+  const persisted = persistedDraft(store.getState(), editor)!;
+  expect(persisted.graph).toBe(edited.graph);
+  vi.useFakeTimers();
+  try {
+    scheduleAutosave(undone.graph, persisted.graph, () => {
+      void store.run(flowCommands.save, { id: editor });
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(service.save).toHaveBeenLastCalledWith(
+      flow,
+      snapshot.graph,
+      branch.id,
+      expect.any(AbortSignal)
+    );
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('starts an execution with the chosen step’s output port', async () => {
