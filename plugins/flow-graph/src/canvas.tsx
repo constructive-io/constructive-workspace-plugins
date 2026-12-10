@@ -38,6 +38,14 @@ const bend = (from: Point, to: Point) => {
   return `M ${from.x} ${from.y} C ${from.x + tangent} ${from.y}, ${to.x - tangent} ${to.y}, ${to.x} ${to.y}`;
 };
 type Point = { x: number; y: number };
+type CardDrag = {
+  name: string;
+  startX: number;
+  startY: number;
+  scroll: Point;
+  origin: Point | null;
+  position: Point;
+};
 
 export function canvasSize(
   steps: Iterable<Point & { height: number }>,
@@ -74,13 +82,8 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     null
   );
   const suppressClick = useRef(false);
-  const [drag, setDrag] = useState<null | {
-    name: string;
-    startX: number;
-    startY: number;
-    dx: number;
-    dy: number;
-  }>(null);
+  const [pinnedBoard, setPinnedBoard] = useState<Point | null>(null);
+  const [drag, setDrag] = useState<CardDrag | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLDivElement>(null);
@@ -89,6 +92,11 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const scope = flow ? scopeOf(flow.context.graph, flow.context.scope) : null;
   const active = scope?.nodes.find((step) => step.name === selection[0]);
   const flowId = flow?.id;
+  const process = JSON.stringify([flowId, flow?.context.scope]);
+  useLayoutEffect(() => {
+    setPinnedBoard(null);
+    setDrag(null);
+  }, [process]);
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const selected = selectedRef.current;
@@ -114,16 +122,12 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   if (!flow || !scope) return null;
   const { id, context } = flow;
   const { graph, scope: path } = context;
-  const process = JSON.stringify([id, path]);
   const layout = stepLayout(scope);
   const width = cardWidth(scope);
   const steps = new Map(
     scope.nodes.map((node, index) => {
       const { x, y, ports } = layout[index]!;
-      const point =
-        node.name === drag?.name
-          ? { x: Math.max(0, x + drag.dx), y: Math.max(0, y + drag.dy) }
-          : { x, y };
+      const point = node.name === drag?.name ? drag.position : { x, y };
       const result = previewValue(context.runs, path, node.name);
       return [
         node.name,
@@ -158,6 +162,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       : null;
   const wireStart = source && anchor(source, true);
   const centered = scope.compact && scope.nodes.length > 0;
+  const boardOrigin = centered ? (drag?.origin ?? pinnedBoard) : null;
   const board = canvasSize(
     steps.values(),
     width,
@@ -186,20 +191,33 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       name = `${label} ${count}`;
     return name;
   };
+  const dragPosition = (event: PointerEvent, node: Step, drag: CardDrag) => {
+    const viewport = viewportRef.current!;
+    const { x, y } = layout[scope.nodes.indexOf(node)]!;
+    return {
+      x: Math.max(
+        0,
+        x + event.clientX - drag.startX + viewport.scrollLeft - drag.scroll.x
+      ),
+      y: Math.max(
+        0,
+        y + event.clientY - drag.startY + viewport.scrollTop - drag.scroll.y
+      ),
+    };
+  };
   const finish = (event: PointerEvent, node: Step) => {
     if (drag?.name !== node.name) return;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    const { x, y } = layout[scope.nodes.indexOf(node)]!;
-    if (Math.abs(dx) + Math.abs(dy) > 3)
-      act(() =>
+    const position = dragPosition(event, node, drag);
+    const start = layout[scope.nodes.indexOf(node)]!;
+    if (Math.abs(position.x - start.x) + Math.abs(position.y - start.y) > 3)
+      act(() => {
         store.run(graphCommands.move, {
           id,
           node: node.name,
-          x: x + dx,
-          y: y + dy,
-        })
-      );
+          ...position,
+        });
+        if (drag.origin) setPinnedBoard(drag.origin);
+      });
     setDrag(null);
   };
   const cancelWire = () => {
@@ -392,7 +410,16 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         <div
           ref={boardRef}
           className={`relative mx-auto ${centered ? 'my-auto shrink-0' : 'min-h-full'}`}
-          style={board}
+          style={
+            boardOrigin
+              ? {
+                  ...board,
+                  marginLeft: boardOrigin.x,
+                  marginTop: boardOrigin.y,
+                  marginBottom: 0,
+                }
+              : board
+          }
         >
           <svg
             aria-hidden="true"
@@ -473,21 +500,36 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                     }
                     onPointerDown={(event) => {
                       if (event.button !== 0) return;
+                      const viewport = viewportRef.current!;
+                      const boardRect =
+                        boardRef.current!.getBoundingClientRect();
+                      const view = viewport.getBoundingClientRect();
                       event.currentTarget.setPointerCapture(event.pointerId);
                       setDrag({
                         name: node.name,
                         startX: event.clientX,
                         startY: event.clientY,
-                        dx: 0,
-                        dy: 0,
+                        scroll: {
+                          x: viewport.scrollLeft,
+                          y: viewport.scrollTop,
+                        },
+                        origin: centered
+                          ? {
+                              x:
+                                boardRect.left -
+                                view.left +
+                                viewport.scrollLeft,
+                              y: boardRect.top - view.top + viewport.scrollTop,
+                            }
+                          : null,
+                        position: { x: at.x, y: at.y },
                       });
                     }}
                     onPointerMove={(event) => {
                       if (drag?.name === node.name)
                         setDrag({
                           ...drag,
-                          dx: event.clientX - drag.startX,
-                          dy: event.clientY - drag.startY,
+                          position: dragPosition(event, node, drag),
                         });
                     }}
                     onPointerUp={(event) => finish(event, node)}
