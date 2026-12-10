@@ -235,12 +235,24 @@ describe('flow graph processes', () => {
   it('shows Compute node states without confusing a local preview or nested names', () => {
     const base = { status: 'running', message: '', output: null, values: {} };
     const step = { id: 'step', name: 'Units', status: 'running', error: null };
+    const nested = {
+      ...step,
+      id: 'child-step',
+      path: ['Group'],
+      status: 'queued',
+    };
     const runs = [
       { ...base, id: 'preview', status: 'completed' },
-      { ...base, id: 'execution', kind: 'compute' as const, steps: [step] },
+      {
+        ...base,
+        id: 'execution',
+        kind: 'compute' as const,
+        steps: [step, nested],
+      },
     ];
     expect(executionSteps(runs, []).get('Units')).toEqual(step);
-    expect(executionSteps(runs, ['Group']).size).toBe(0);
+    expect(executionSteps(runs, ['Group']).get('Units')).toEqual(nested);
+    expect(executionSteps(runs, ['Other group']).size).toBe(0);
   });
   const edgeDrag = {
     startPointer: { x: 50, y: 120 },

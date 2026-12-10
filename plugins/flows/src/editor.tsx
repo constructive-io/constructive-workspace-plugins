@@ -152,7 +152,7 @@ export default function Editor(props: PaneProps<EditorContext>) {
           />
           <Input
             aria-label="Output port"
-            placeholder="Output port"
+            placeholder="Port"
             value={port}
             onChange={(event) => setPort(event.target.value)}
             className="h-7 min-w-0 flex-[1_1_6rem]"

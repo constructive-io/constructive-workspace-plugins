@@ -387,7 +387,91 @@ export function createComputeAdapter(
     },
     async status(id, signal) {
       const db = await client(signal);
-      const [result, details] = await Promise.all([
+      const steps: NonNullable<Run['steps']> = [];
+      const pending = new Map<string, string[]>([[id, []]]);
+      const visited = new Set([id]);
+      const collect = async () => {
+        while (pending.size) {
+          signal.throwIfAborted();
+          const batch = new Map([...pending].slice(0, 100));
+          for (const key of batch.keys()) pending.delete(key);
+          const ids = [...batch.keys()];
+          const readStates = async () => {
+            let after: string | undefined;
+            do {
+              const { databaseFunctionGraphExecutionNodeStates: page } =
+                await db.databaseFunctionGraphExecutionNodeState
+                  .findMany({
+                    select: {
+                      id: true,
+                      executionId: true,
+                      nodeName: true,
+                      status: true,
+                      errorMessage: true,
+                    },
+                    where: { executionId: { in: ids } },
+                    orderBy: ['PRIMARY_KEY_ASC'],
+                    first: 100,
+                    after,
+                  })
+                  .unwrap();
+              signal.throwIfAborted();
+              for (const step of rows(page))
+                steps.push({
+                  id: step.id,
+                  name: step.nodeName ?? 'Unnamed step',
+                  status: step.status ?? 'unknown',
+                  error: step.errorMessage ?? null,
+                  path: batch.get(step.executionId ?? '') ?? [],
+                });
+              after = page?.pageInfo?.hasNextPage
+                ? (page.pageInfo.endCursor ?? undefined)
+                : undefined;
+            } while (after);
+          };
+          const readChildren = async () => {
+            let after: string | undefined;
+            do {
+              const { databaseFunctionGraphExecutions: page } =
+                await db.databaseFunctionGraphExecution
+                  .findMany({
+                    select: {
+                      id: true,
+                      parentExecutionId: true,
+                      parentNodeName: true,
+                      status: true,
+                      errorMessage: true,
+                    },
+                    where: { parentExecutionId: { in: ids } },
+                    orderBy: ['PRIMARY_KEY_ASC'],
+                    first: 100,
+                    after,
+                  })
+                  .unwrap();
+              signal.throwIfAborted();
+              for (const child of rows(page)) {
+                const path = batch.get(child.parentExecutionId ?? '');
+                if (!path || !child.parentNodeName || visited.has(child.id))
+                  continue;
+                visited.add(child.id);
+                pending.set(child.id, [...path, child.parentNodeName]);
+                steps.push({
+                  id: child.id,
+                  name: child.parentNodeName,
+                  path,
+                  status: child.status ?? 'unknown',
+                  error: child.errorMessage ?? null,
+                });
+              }
+              after = page?.pageInfo?.hasNextPage
+                ? (page.pageInfo.endCursor ?? undefined)
+                : undefined;
+            } while (after);
+          };
+          await Promise.all([readStates(), readChildren()]);
+        }
+      };
+      const [result] = await Promise.all([
         db.databaseFunctionGraphExecution
           .findMany({
             select: { status: true, errorMessage: true, outputPayload: true },
@@ -395,19 +479,7 @@ export function createComputeAdapter(
             first: 1,
           })
           .unwrap(),
-        db.databaseFunctionGraphExecutionNodeState
-          .findMany({
-            select: {
-              id: true,
-              nodeName: true,
-              status: true,
-              errorMessage: true,
-            },
-            where: { executionId: { equalTo: id } },
-            orderBy: ['NODE_NAME_ASC'],
-            first: 100,
-          })
-          .unwrap(),
+        collect(),
       ]);
       const run = rows(result.databaseFunctionGraphExecutions)[0];
       if (!run) throw new Error('Compute did not find this execution.');
@@ -417,14 +489,7 @@ export function createComputeAdapter(
         message: run.errorMessage ?? 'Compute run',
         output: json(run.outputPayload),
         values: {},
-        steps: rows(details.databaseFunctionGraphExecutionNodeStates).map(
-          (step) => ({
-            id: step.id,
-            name: step.nodeName ?? 'Unnamed step',
-            status: step.status ?? 'unknown',
-            error: step.errorMessage ?? null,
-          })
-        ),
+        steps,
       };
     },
     async cancel(id, signal) {

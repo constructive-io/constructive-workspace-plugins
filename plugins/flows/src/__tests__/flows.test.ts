@@ -41,6 +41,75 @@ it('debounces graph edits for one second and ignores an unchanged snapshot', () 
   }
 });
 
+it('follows child executions to map repeated step names to their subnet paths', async () => {
+  const calls: string[] = [];
+  const request = async <Data>(
+    _api: string,
+    document: string,
+    variables: unknown
+  ) => {
+    calls.push(document);
+    const args = variables as {
+      where?: {
+        id?: { equalTo?: string };
+        executionId?: { in?: string[] };
+        parentExecutionId?: { in?: string[] };
+      };
+    };
+    const parent = args.where?.parentExecutionId?.in?.[0];
+    const execution = args.where?.executionId?.in?.[0];
+    const data = execution
+      ? {
+          databaseFunctionGraphExecutionNodeStates: {
+            nodes: [
+              {
+                id: `${execution}-step`,
+                executionId: execution,
+                nodeName: 'Number',
+                status: 'running',
+                errorMessage: null,
+              },
+            ],
+          },
+        }
+      : {
+          databaseFunctionGraphExecutions: {
+            nodes:
+              parent === 'root'
+                ? [
+                    {
+                      id: 'child',
+                      parentExecutionId: 'root',
+                      parentNodeName: 'Outer',
+                      status: 'running',
+                    },
+                  ]
+                : parent === 'child'
+                  ? [
+                      {
+                        id: 'leaf',
+                        parentExecutionId: 'child',
+                        parentNodeName: 'Inner',
+                        status: 'running',
+                      },
+                    ]
+                  : parent === 'leaf'
+                    ? []
+                    : [{ status: 'running' }],
+          },
+        };
+    return data as Data;
+  };
+  const service = createComputeAdapter({ request });
+  const run = await service.status('root', new AbortController().signal);
+  expect(
+    run.steps?.filter(({ name }) => name === 'Number').map(({ path }) => path)
+  ).toEqual([[], ['Outer'], ['Outer', 'Inner']]);
+  expect(calls.some((document) => document.includes('parentExecutionId'))).toBe(
+    true
+  );
+});
+
 it('routes generated Compute documents through the Constructive service', async () => {
   const request = vi.fn(async (_name: string, document: string) =>
     document.includes('databaseGraphStores')

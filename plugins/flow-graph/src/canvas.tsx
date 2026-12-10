@@ -158,7 +158,6 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const [drag, setDrag] = useState<CardDrag | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>(origin);
-  const [fitted, setFitted] = useState(false);
   const [quick, setQuick] = useState<{
     screen: ReturnType<typeof quickPaletteAnchor>;
     at: Point;
@@ -187,7 +186,6 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     setDrag(null);
     setZoom(1);
     setPan(origin);
-    setFitted(false);
     setQuick(null);
     setBox(null);
     background.current = null;
@@ -296,7 +294,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
       ? wireFrom.port
       : null;
   const wireStart = source && anchor(source, true);
-  const centered = (scope.compact || fitted) && scope.nodes.length > 0;
+  const centered = scope.compact && scope.nodes.length > 0;
   const padding = scope.compact ? subnetCard.inset : canvasPadding;
   const boardOrigin = drag?.origin ?? (centered ? pinnedBoard : null);
   const board = drag?.extent ?? canvasSize(steps.values(), width, padding);
@@ -307,7 +305,6 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
     viewport.scrollTo(0, 0);
     setPan(origin);
     setPinnedBoard(null);
-    setFitted(true);
     setZoom(
       Math.min(
         1,
@@ -887,8 +884,14 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                   style={{ left: at.x, top: at.y, width }}
                 >
                   <div
-                    className="relative flex items-center rounded-t-lg border-b border-dashed border-border bg-muted"
+                    className={`relative flex items-center rounded-t-lg border-b border-dashed border-border bg-muted ${execution ? `before:pointer-events-none before:absolute before:inset-x-1.5 before:top-0 before:z-1 before:h-0.5 before:rounded-full ${execution.error || execution.status === 'failed' ? 'before:bg-destructive' : execution.status === 'completed' ? 'before:bg-success-foreground' : execution.status === 'running' ? 'before:bg-info-foreground' : 'before:bg-warning-foreground'}` : ''}`}
                     style={{ height: header }}
+                    title={
+                      execution &&
+                      (execution.error
+                        ? `Compute: ${execution.status} — ${execution.error}`
+                        : `Compute: ${execution.status}`)
+                    }
                   >
                     <Button
                       type="button"
@@ -971,15 +974,6 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                       >
                         {boundaryName}
                       </span>
-                      {execution && (
-                        <span
-                          aria-hidden="true"
-                          title={
-                            execution.error || `Compute: ${execution.status}`
-                          }
-                          className={`absolute top-0.5 right-0.5 size-1.5 rounded-full ${execution.error || execution.status === 'failed' ? 'bg-destructive' : execution.status === 'completed' ? 'bg-success-foreground' : execution.status === 'running' ? 'bg-info-foreground' : execution.status === 'queued' ? 'bg-warning-foreground' : 'bg-muted-foreground'}`}
-                        />
-                      )}
                       {boundary ? (
                         <span className="text-2xs leading-none font-normal text-muted-foreground">
                           {inputName(node) !== undefined ? 'In' : 'Out'}

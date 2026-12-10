@@ -22,7 +22,13 @@ export type Run = {
   id: string;
   scope?: string[];
   kind?: 'compute';
-  steps?: { id: string; name: string; status: string; error: string | null }[];
+  steps?: {
+    id: string;
+    name: string;
+    status: string;
+    error: string | null;
+    path?: string[];
+  }[];
   status: string;
   output: Json;
   message: string;
@@ -39,10 +45,16 @@ const finishedRuns = new Set([
 export const isLiveExecution = (run: Run) =>
   run.kind === 'compute' && !finishedRuns.has(run.status);
 export function executionSteps(runs: Run[], path: string[]) {
-  const execution = !path.length
-    ? runs.find(({ kind }) => kind === 'compute')
-    : undefined;
-  return new Map(execution?.steps?.map((step) => [step.name, step]));
+  const execution = runs.find(({ kind }) => kind === 'compute');
+  return new Map(
+    execution?.steps
+      ?.filter(
+        (step) =>
+          (step.path?.length ?? 0) === path.length &&
+          path.every((segment, i) => step.path?.[i] === segment)
+      )
+      .map((step) => [step.name, step])
+  );
 }
 export type FlowContext = JsonObject & {
   graph: Graph;

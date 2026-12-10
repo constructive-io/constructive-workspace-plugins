@@ -8,6 +8,15 @@
 @source "../node_modules/@constructive-workspace/example-terminal/src";
 @source "../../../plugins";
 
+header:has(> h2[title='flow-log']) > h2 {
+  flex-shrink: 0;
+}
+
+header:has(> h2[title='flow-log']) > [data-slot='badge'] {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
 @theme inline {
   --radius-2xl: 1rem;
 
