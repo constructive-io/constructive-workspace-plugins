@@ -45,6 +45,22 @@ describe('Data Studio', () => {
     );
   });
 
+  it('skips a more recently focused blank table when filtering from the console', async () => {
+    const store = studio();
+    await runLine(store, 'open data.table');
+    expect(findPane(store.getState(), store.getState().active!)?.kind).toBe(
+      'data.table'
+    );
+    expect(
+      findPane(store.getState(), store.getState().active!)?.context.table
+    ).toBeUndefined();
+    store.run('workspace.focus', { id: 'data-console' });
+    await runLine(store, 'where status refunded');
+    expect(findPane(store.getState(), 'orders')?.context.filters).toEqual({
+      status: 'refunded',
+    });
+  });
+
   it('opens both layouts and displays sample SQL and console alongside the reference panes', async () => {
     const store = studio();
     expect(panesIn(store.getState().content).map(({ kind }) => kind)).toEqual([

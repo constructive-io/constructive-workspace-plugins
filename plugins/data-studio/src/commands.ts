@@ -95,7 +95,9 @@ function changeFilters(
   next: (context: TableContext & { table: TableName }) => Record<string, string>
 ) {
   store.update((state) => {
-    const tables = ofKind(state, 'data.table');
+    const tables = ofKind(state, 'data.table').filter(({ context }) =>
+      tableOf(context.table)
+    );
     const id =
       target ??
       (tables.some(({ id }) => id === state.active)
