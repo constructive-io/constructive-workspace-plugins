@@ -259,19 +259,21 @@ type PortKind = 'number' | 'string' | 'boolean' | 'json';
 const portKind = (type: Json | undefined): PortKind =>
   type === 'number' || type === 'string' || type === 'boolean' ? type : 'json';
 
+const boundaryValueType = (node: Step) =>
+  inputName(node) !== undefined ||
+  outputName(node) !== undefined ||
+  node.type === 'core:graphProp' ||
+  node.type === 'graph:prop'
+    ? (node.props?.find(({ name }) => name === 'dataType')?.value ??
+      node.props?.find(({ name }) => name === 'value' || name === 'default')
+        ?.type)
+    : undefined;
+
 export function stepPorts(scope: Scope, node: Step) {
   const info = typeInfo(node.type);
   const definition = nodeDefinition(node.type, scope.definitions);
   const properties = node.props ?? [];
-  const boundaryType =
-    inputName(node) !== undefined ||
-    outputName(node) !== undefined ||
-    node.type === 'core:graphProp' ||
-    node.type === 'graph:prop'
-      ? (properties.find(({ name }) => name === 'dataType')?.value ??
-        properties.find(({ name }) => name === 'value' || name === 'default')
-          ?.type)
-      : undefined;
+  const boundaryType = boundaryValueType(node);
   const childInputs = (node.nodes ?? []).flatMap((child) => {
     const name = inputName(child);
     return name === undefined
@@ -445,17 +447,28 @@ export const outputName = (node: Step) => {
   return typeof name === 'string' && name ? name : node.name;
 };
 
-export function formatParameterValue(value: Json, jsonMode = false) {
-  return !jsonMode && typeof value === 'string' ? value : JSON.stringify(value);
+type ValueFormat = 'json' | 'text';
+
+export function formatParameterValue(value: Json, format?: ValueFormat) {
+  if (format === 'text')
+    return typeof value === 'string'
+      ? value
+      : value === null
+        ? ''
+        : JSON.stringify(value);
+  return format !== 'json' && typeof value === 'string'
+    ? value
+    : JSON.stringify(value);
 }
 
 export function parseParameterValue(
   text: string,
   value: Json,
-  jsonMode = false
+  format?: ValueFormat
 ): Json {
-  if (!jsonMode && typeof value === 'string') return text;
-  if (!jsonMode && typeof value === 'number') {
+  if (format === 'text' || (format !== 'json' && typeof value === 'string'))
+    return text;
+  if (format !== 'json' && typeof value === 'number') {
     const number = Number(text);
     if (!text.trim() || !Number.isFinite(number))
       throw new Error('Enter a finite number.');
@@ -504,21 +517,31 @@ export function inspectedInputs(scope: Scope, node: Step) {
       ...(definition?.inputs?.map(({ name }) => name) ?? []),
       ...wires.keys(),
     ]),
-  ].map((name) => ({
-    item:
-      properties.get(name) ??
-      prop(
-        name,
-        defaults.get(name) ??
-          boundaryDefaults.get(name)?.value ??
-          parameterMetadata(node.type, name)?.default ??
-          null
-      ),
-    wire: wires.get(name),
-    ...((boundaryDefaults.get(name)?.type ??
-      definition?.inputs?.find((port) => port.name === name)?.type) ===
-      'any' && { jsonMode: true }),
-  }));
+  ].map((name) => {
+    const declaredType =
+      (name === 'value' ? boundaryValueType(node) : undefined) ??
+      boundaryDefaults.get(name)?.type ??
+      definition?.inputs?.find((port) => port.name === name)?.type;
+    const format: ValueFormat | undefined =
+      declaredType === 'any'
+        ? 'json'
+        : declaredType === 'string'
+          ? 'text'
+          : undefined;
+    return {
+      item:
+        properties.get(name) ??
+        prop(
+          name,
+          defaults.get(name) ??
+            boundaryDefaults.get(name)?.value ??
+            parameterMetadata(node.type, name)?.default ??
+            null
+        ),
+      wire: wires.get(name),
+      ...(format && { format }),
+    };
+  });
 }
 
 export function promotionName(

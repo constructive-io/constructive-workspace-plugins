@@ -56,13 +56,29 @@ describe('flow graph processes', () => {
       ],
     };
     const field = inspectedInputs({ nodes: [subnet], edges: [] }, subnet)[0]!;
-    expect(formatParameterValue(field.item.value, field.jsonMode)).toBe(
-      '"yes"'
-    );
-    expect(parseInlineValue('false', field.item.value, field.jsonMode)).toBe(
+    expect(formatParameterValue(field.item.value, field.format)).toBe('"yes"');
+    expect(parseInlineValue('false', field.item.value, field.format)).toBe(
       false
     );
-    expect(parseInlineValue('"false"', field.item.value, field.jsonMode)).toBe(
+    expect(parseInlineValue('"false"', field.item.value, field.format)).toBe(
+      'false'
+    );
+  });
+  it('treats a graph output value as text when its declared port type is string', () => {
+    const output = {
+      name: 'Result',
+      type: 'core:graphOutput',
+      props: [prop('dataType', 'string')],
+    };
+    const scope = { nodes: [output], edges: [] };
+    const field = inspectedInputs(scope, output).find(
+      ({ item }) => item.name === 'value'
+    )!;
+    expect(stepPorts(scope, output).inputs).toEqual([
+      { name: 'value', type: 'string' },
+    ]);
+    expect(formatParameterValue(field.item.value, field.format)).toBe('');
+    expect(parseInlineValue('false', field.item.value, field.format)).toBe(
       'false'
     );
   });

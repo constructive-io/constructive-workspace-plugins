@@ -79,21 +79,21 @@ function Parameter({
   item,
   label,
   metadata,
-  jsonMode,
+  valueFormat,
   onChange,
   className = '',
 }: {
   item: Property;
   label: string;
   metadata?: ReturnType<typeof parameterMetadata>;
-  jsonMode?: boolean;
+  valueFormat?: Parameters<typeof formatParameterValue>[1];
   onChange: (value: Json) => void;
   className?: string;
 }) {
-  const format = (value: Json) => formatParameterValue(value, jsonMode);
+  const format = (value: Json) => formatParameterValue(value, valueFormat);
   const [text, setText] = useState(format(item.value));
   const [error, setError] = useState('');
-  const choices = jsonMode ? undefined : metadata?.choices;
+  const choices = valueFormat === 'json' ? undefined : metadata?.choices;
   if (choices?.some(({ value }) => value === item.value))
     return (
       <div
@@ -114,7 +114,7 @@ function Parameter({
         ))}
       </div>
     );
-  if (!jsonMode && typeof item.value === 'boolean')
+  if (!valueFormat && typeof item.value === 'boolean')
     return (
       <Switch
         aria-label={label}
@@ -124,7 +124,7 @@ function Parameter({
     );
   const commit = () => {
     try {
-      const value = parseParameterValue(text, item.value, jsonMode);
+      const value = parseParameterValue(text, item.value, valueFormat);
       if (JSON.stringify(item.value) !== JSON.stringify(value)) onChange(value);
       setError('');
     } catch (cause) {
@@ -137,7 +137,9 @@ function Parameter({
       <Input
         aria-label={label}
         aria-invalid={!!error}
-        type={!jsonMode && typeof item.value === 'number' ? 'number' : 'text'}
+        type={
+          !valueFormat && typeof item.value === 'number' ? 'number' : 'text'
+        }
         step="any"
         size="sm"
         value={text}
@@ -201,11 +203,11 @@ export default function Inspector({ pane, store }: PaneProps) {
               <legend className="mb-2 flex w-full items-center gap-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground after:h-px after:flex-1 after:bg-border">
                 {section}
               </legend>
-              {fields.map(({ item, wire, jsonMode }) => {
+              {fields.map(({ item, wire, format }) => {
                 const metadata = parameterMetadata(node.type, item.name);
                 const label = metadata?.label ?? item.name;
                 const range =
-                  !jsonMode &&
+                  !format &&
                   !wire &&
                   metadata?.range &&
                   typeof item.value === 'number'
@@ -279,7 +281,7 @@ export default function Inspector({ pane, store }: PaneProps) {
                             item={item}
                             label={label}
                             metadata={metadata}
-                            jsonMode={jsonMode}
+                            valueFormat={format}
                             onChange={change}
                           />
                         )}

@@ -9,12 +9,12 @@ export function hasInlineValueChanged(next: Json, value: Json) {
 export function InlineValue({
   label,
   value,
-  jsonMode,
+  format,
   onChange,
 }: {
   label: string;
   value: Json;
-  jsonMode?: boolean;
+  format?: Parameters<typeof formatParameterValue>[1];
   onChange: (value: Json) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -24,7 +24,7 @@ export function InlineValue({
       aria-label={label}
       aria-invalid={!!error}
       title={error || label}
-      value={draft ?? formatParameterValue(value, jsonMode)}
+      value={draft ?? formatParameterValue(value, format)}
       className="h-full min-w-0 w-12 rounded bg-transparent px-0.5 text-right font-mono text-2xs text-foreground outline-none hover:bg-muted focus:bg-muted focus:ring-1 focus:ring-ring aria-invalid:text-destructive"
       onChange={(event) => {
         setDraft(event.target.value);
@@ -33,7 +33,7 @@ export function InlineValue({
       onBlur={() => {
         if (draft === null) return;
         try {
-          const next = parseParameterValue(draft, value, jsonMode);
+          const next = parseParameterValue(draft, value, format);
           if (hasInlineValueChanged(next, value)) onChange(next);
           setDraft(null);
         } catch (cause) {

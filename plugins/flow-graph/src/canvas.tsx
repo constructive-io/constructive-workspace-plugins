@@ -1016,7 +1016,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                           className={`${popoverSurfaceClass} w-40 gap-1 p-2`}
                           align="end"
                         >
-                          {extra.map(({ item, jsonMode }) => (
+                          {extra.map(({ item, format }) => (
                             <label
                               key={item.name}
                               className="flex min-w-0 justify-between gap-1 text-xs"
@@ -1027,7 +1027,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                               <InlineValue
                                 label={`${node.name}: ${item.name}`}
                                 value={item.value}
-                                jsonMode={jsonMode}
+                                format={format}
                                 onChange={(value) =>
                                   updateValue(item.name, value)
                                 }
@@ -1082,7 +1082,7 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
                               <InlineValue
                                 label={`${node.name}: ${input.name}`}
                                 value={parameter.item.value}
-                                jsonMode={parameter.jsonMode}
+                                format={parameter.format}
                                 onChange={(value) =>
                                   updateValue(input.name, value)
                                 }
