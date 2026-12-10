@@ -105,7 +105,7 @@ export function Viewport({ text, label, className, children }: ViewportProps) {
         size="icon-sm"
         aria-label="Reset view"
         title="Reset view"
-        className="absolute top-2 right-2 text-muted-foreground hover:text-foreground"
+        className="absolute top-2 right-2 z-20 text-muted-foreground hover:text-foreground"
         onClick={() => {
           view.current = undefined;
           controls.current?.reset();

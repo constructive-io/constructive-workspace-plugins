@@ -26,7 +26,7 @@ export default function ViewPane({ pane, store }: PaneProps) {
             pane={pane}
             store={store}
             leader={leader}
-            className="absolute inset-x-0 top-0 z-10 pr-12 pl-4 pt-2.5"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 pr-12 pl-4 pt-2.5 [&>*]:pointer-events-auto"
           />
         </Viewport>
       ) : (
