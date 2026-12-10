@@ -34,6 +34,7 @@ export type EditorContext = FlowContext & {
   version: string | null;
   versions: Version[];
   savedGraph?: FlowContext['graph'];
+  draftSession?: string;
 };
 
 type PersistedDraft = { graph: EditorContext['graph']; version: string | null };
@@ -42,19 +43,24 @@ export function persistedDraft(
   state: ReturnType<WorkspaceStore['getState']>,
   id: string
 ) {
-  return state.transient.flowDrafts?.[id] as PersistedDraft | undefined;
+  const pane = findPane(state, id);
+  const session =
+    pane?.kind === EDITOR_KIND && (pane.context as EditorContext).draftSession;
+  return session
+    ? (state.transient.flowDrafts?.[session] as PersistedDraft | undefined)
+    : undefined;
 }
 
 function recordDraft(
   state: ReturnType<WorkspaceStore['getState']>,
-  id: string,
+  session: string,
   draft: PersistedDraft
 ) {
   return {
     ...state,
     transient: {
       ...state.transient,
-      flowDrafts: { ...state.transient.flowDrafts, [id]: draft },
+      flowDrafts: { ...state.transient.flowDrafts, [session]: draft },
     },
   };
 }
@@ -112,6 +118,7 @@ const open = defineCommand({
       source: item,
       versions,
       savedGraph: snapshot.graph,
+      draftSession: crypto.randomUUID(),
       scope: [],
       runs: [],
     };
@@ -139,10 +146,17 @@ const save = defineCommand({
     signal.throwIfAborted();
     store.update(
       (state) => {
+        const pane = findPane(state, target.id);
+        if (
+          pane?.kind !== EDITOR_KIND ||
+          (pane.context as EditorContext).draftSession !==
+            target.context.draftSession
+        )
+          return state;
         const sameBase = persistedDraft(state, target.id) === baseline;
         const next =
-          sameBase && findPane(state, target.id)
-            ? recordDraft(state, target.id, {
+          sameBase && target.context.draftSession
+            ? recordDraft(state, target.context.draftSession, {
                 graph: target.context.graph,
                 version: saved.id,
               })
@@ -178,7 +192,9 @@ const restore = defineCommand({
     signal.throwIfAborted();
     store.update((state) =>
       updatePane<EditorContext>(
-        recordDraft(state, target.id, snapshot),
+        target.context.draftSession
+          ? recordDraft(state, target.context.draftSession, snapshot)
+          : state,
         target.id,
         (pane) => ({
           ...pane,

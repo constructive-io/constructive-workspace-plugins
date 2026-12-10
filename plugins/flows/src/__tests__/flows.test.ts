@@ -294,6 +294,16 @@ it('opens, saves, restores, and cancels executions through the injected adapter'
   } finally {
     vi.useRealTimers();
   }
+  await store.run('workspace.close', { id: editor });
+  await store.run(flowCommands.open, { id: catalog, flow: flow.id });
+  expect(store.getState().active).toBe(editor);
+  await store.run(flowCommands.save, { id: editor });
+  expect(service.save).toHaveBeenLastCalledWith(
+    flow,
+    doc,
+    null,
+    expect.any(AbortSignal)
+  );
 });
 
 it('starts an execution with the chosen step’s output port', async () => {
