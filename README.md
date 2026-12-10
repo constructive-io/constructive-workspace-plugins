@@ -4,11 +4,12 @@ Panes and plugins for the Constructive workspace. The workspace itself (the
 core, the default chrome and the app shell) is
 [constructive-workspace-starter](https://github.com/constructive-io/constructive-workspace-starter).
 
-| Plugin                                         | What it adds                                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`plugins/notes`](plugins/notes)               | `notes.notes`, a free-text pane, and the `notes.page` layout                          |
-| [`plugins/inspector`](plugins/inspector)       | `inspector.tree`, a live outline of the workspace layout tree and focus               |
-| [`plugins/constructive`](plugins/constructive) | Named Constructive APIs and sign-in: see [its README](plugins/constructive/README.md) |
+| Plugin                                               | What it adds                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`plugins/notes`](plugins/notes)                     | `notes.notes`, a free-text pane, and the `notes.page` layout                          |
+| [`plugins/inspector`](plugins/inspector)             | `inspector.tree`, a live outline of the workspace layout tree and focus               |
+| [`plugins/constructive`](plugins/constructive)       | Named Constructive APIs and sign-in: see [its README](plugins/constructive/README.md) |
+| [`plugins/building-studio`](plugins/building-studio) | Procedural floor plans, process-following parameters, 3D massing, and a BIM schedule  |
 
 ## Use a plugin in a workspace app
 
@@ -27,7 +28,7 @@ else is edited.
 
 The packages are not on npm yet, so they are installed from git.
 
-The Notes and Inspector panes use Blocks UI. In a Tailwind v4 host, add
+The Notes, Inspector, and Building Studio panes use Blocks UI. In a Tailwind v4 host, add
 `@source` paths for the installed plugins' `src` directories, relative to
 the host stylesheet. Also load the Blocks theme and scan the UI package's
 `dist`, as shown in [the demo stylesheet](apps/demo/src/index.css).
@@ -58,6 +59,7 @@ Node 22.18 or later and pnpm 10. The core is a dev dependency pinned to a
 commit of the starter; plugins declare it as a peer dependency so the app
 supplies the one copy.
 
-`pnpm dev` opens the demo host for Notes, Inspector and Constructive. It
+`pnpm dev` opens Building Studio in the demo host. Run `layout demo.overview`
+to see Notes, Inspector, and Constructive. The host
 uses the starter's chrome, follows your system color scheme, and includes
 the starter's command palette (Ctrl/Cmd+K) and terminal drawer (Ctrl/Cmd+J).

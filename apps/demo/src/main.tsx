@@ -5,6 +5,7 @@ import chrome from '@constructive-workspace/chrome';
 import { Workspace } from '@constructive-workspace/core/react';
 import hello from '@constructive-workspace/example-hello';
 import terminal from '@constructive-workspace/example-terminal';
+import buildingStudio from '@constructive-workspace/plugin-building-studio';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
 import inspector from '@constructive-workspace/plugin-inspector';
 import notes from '@constructive-workspace/plugin-notes';
@@ -20,9 +21,9 @@ updateTheme();
 scheme.addEventListener('change', updateTheme);
 
 const { store, dispose } = createConstructiveWorkspace({
-  extensions: [chrome, terminal, notes, inspector, hello, demo],
+  extensions: [chrome, terminal, notes, inspector, hello, demo, buildingStudio],
   frame: 'terminal.drawer',
-  layout: 'demo.overview',
+  layout: 'building.studio',
 });
 
 for (const { id, reason } of store.registry.refused)
