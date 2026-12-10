@@ -18,14 +18,15 @@
   },
   "peerDependencies": {
     "@constructive-workspace/core": "*",
+    "@constructive-workspace/plugin-flow-graph": "*",
     "react": "^19.0.0"
   },
   "devDependencies": {
     "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#69fb7c531e6c2b5f1915aa06964b1458ce824147&path:/packages/workspace",
+    "@constructive-workspace/plugin-flow-graph": "workspace:*",
     "react": "^19.2.6"
   },
   "dependencies": {
-    "@constructive-io/ui": "^0.17.2",
-    "@constructive-workspace/plugin-flow-graph": "workspace:*"
+    "@constructive-io/ui": "^0.17.2"
   }
 }

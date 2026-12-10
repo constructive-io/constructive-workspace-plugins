@@ -28,6 +28,12 @@ else is edited.
 
 The packages are not on npm yet, so they are installed from git.
 
+When installing Flows, Parameters, or Run Log from git, also add
+`@constructive-workspace/plugin-flow-graph` from `/plugins/flow-graph` to the
+app. Flows also needs `@constructive-workspace/plugin-constructive` from
+`/plugins/constructive`. Install these peers from the same revision so the
+host registers the same command definitions used by the follower panes.
+
 The Notes, Inspector, and Building Studio panes use Blocks UI. In a Tailwind v4 host, add
 `@source` paths for the installed plugins' `src` directories, relative to
 the host stylesheet. Also load the Blocks theme and scan the UI package's
