@@ -10,11 +10,13 @@ import {
   useWorkspace,
 } from '@constructive-workspace/core/react';
 import {
+  flowPane,
   GraphCanvas,
   isLiveExecution,
 } from '@constructive-workspace/plugin-flow-graph';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { scheduleAutosave } from './autosave.ts';
+import { pollExecution } from './poll.ts';
 import {
   flowCommands,
   persistedDraft,
@@ -25,7 +27,7 @@ export default function Editor(props: PaneProps<EditorContext>) {
   const { pane, store } = props;
   const save = useCommandRun(flowCommands.save);
   const run = useCommandRun(flowCommands.run);
-  const refresh = useCommandRun(flowCommands.refresh);
+  const [pollError, setPollError] = useState<Error | null>(null);
   const [inputs, setInputs] = useState('{}');
   const [output, setOutput] = useState('');
   const [port, setPort] = useState('');
@@ -51,17 +53,21 @@ export default function Editor(props: PaneProps<EditorContext>) {
   const execution = pane.context.runs.find(({ kind }) => kind === 'compute');
   const liveId =
     execution && isLiveExecution(execution) ? execution.id : undefined;
-  const refreshExecution = useEffectEvent((id: string) =>
-    refresh.run({ id: pane.id, run: id })
-  );
   useEffect(() => {
-    if (!liveId || refresh.pending) return;
-    const timer = setTimeout(
-      () => refreshExecution(liveId),
-      refresh.error ? 5000 : 1500
-    );
-    return () => clearTimeout(timer);
-  }, [liveId, refresh.pending, refresh.error]);
+    if (!liveId) return;
+    return pollExecution(async (signal) => {
+      await store.run(
+        flowCommands.refresh,
+        { id: pane.id, run: liveId },
+        { signal }
+      );
+      if (signal.aborted) return false;
+      const result = flowPane(store.getState(), pane.id).context.runs.find(
+        ({ id }) => id === liveId
+      );
+      return !!result && isLiveExecution(result);
+    }, setPollError);
+  }, [liveId, pane.id, store]);
   const open = (kind: string) => {
     const existing = panesIn(store.getState().content).find(
       (item) =>
@@ -173,12 +179,12 @@ export default function Editor(props: PaneProps<EditorContext>) {
             Run on Compute
           </Button>
         </div>
-        {(error || save.error || run.error || (liveId && refresh.error)) && (
+        {(error || save.error || run.error || (liveId && pollError)) && (
           <p role="alert" className="text-xs text-destructive">
             {error ||
               save.error?.message ||
               run.error?.message ||
-              refresh.error?.message}
+              (liveId && pollError?.message)}
           </p>
         )}
         {!error && !save.error && !run.error && (save.output || run.output) && (

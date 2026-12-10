@@ -12,12 +12,30 @@ import graph, {
 import { expect, it, vi } from 'vitest';
 import { scheduleAutosave } from '../autosave.ts';
 import { persistedDraft } from '../commands.ts';
+import { pollExecution } from '../poll.ts';
 import flows, {
   createComputeAdapter,
   flowCommands,
   type EditorContext,
   type FlowAdapter,
 } from '../index.ts';
+
+it('polls repeatedly even when refresh resolves immediately, until the run is terminal', async () => {
+  vi.useFakeTimers();
+  try {
+    const refresh = vi
+      .fn()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    const stop = pollExecution(refresh, vi.fn());
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(refresh).toHaveBeenCalledTimes(3);
+    stop();
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('debounces graph edits for one second and ignores an unchanged snapshot', () => {
   vi.useFakeTimers();
