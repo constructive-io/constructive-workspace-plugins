@@ -95,40 +95,44 @@ function Form({
   const s = summary(city);
   return (
     <>
-      <dl className="grid grid-cols-3 gap-3">
-        {[
-          ['Buildings', String(s.buildings), ''],
-          ['Tallest', String(s.tallest), 'fl'],
-          ['Floor area', compact.format(s.floorArea), 'm²'],
-        ].map(([term, value, unit]) => (
-          <div key={term} className="grid min-w-0 gap-0.5">
-            <dt className="truncate text-2xs text-muted-foreground">{term}</dt>
-            <dd className="truncate text-lg font-light tracking-tight tabular-nums">
-              {value}
-              {unit && (
-                <span className="ml-0.5 text-xs text-muted-foreground">
-                  {unit}
-                </span>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <Group title="Streets">
-        {field('blocks', 'Blocks per side')}
-        {field('blockSize', 'Block size', metres)}
-        {field('streetWidth', 'Street width', metres)}
-      </Group>
-      <Group title="Skyline">
-        {field('maxFloors', 'Tallest tower', (v) => `${v} floors`)}
-        {field('sprawl', 'Spread', (v) => v.toFixed(2))}
-      </Group>
-      <Group title="Lots">
-        {field('lots', 'Lots per side')}
-        {field('coverage', 'Coverage', percent)}
-        {field('parks', 'Parks', percent)}
-      </Group>
-      <div className="flex items-center gap-1 pt-1">
+      <div className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto px-5 pt-3 pb-4">
+        <dl className="grid grid-cols-3 gap-3">
+          {[
+            ['Buildings', String(s.buildings), ''],
+            ['Tallest', String(s.tallest), 'fl'],
+            ['Floor area', compact.format(s.floorArea), 'm²'],
+          ].map(([term, value, unit]) => (
+            <div key={term} className="grid min-w-0 gap-0.5">
+              <dt className="truncate text-2xs text-muted-foreground">
+                {term}
+              </dt>
+              <dd className="truncate text-lg font-light tracking-tight tabular-nums">
+                {value}
+                {unit && (
+                  <span className="ml-0.5 text-xs text-muted-foreground">
+                    {unit}
+                  </span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Group title="Streets">
+          {field('blocks', 'Blocks per side')}
+          {field('blockSize', 'Block size', metres)}
+          {field('streetWidth', 'Street width', metres)}
+        </Group>
+        <Group title="Skyline">
+          {field('maxFloors', 'Tallest tower', (v) => `${v} floors`)}
+          {field('sprawl', 'Spread', (v) => v.toFixed(2))}
+        </Group>
+        <Group title="Lots">
+          {field('lots', 'Lots per side')}
+          {field('coverage', 'Coverage', percent)}
+          {field('parks', 'Parks', percent)}
+        </Group>
+      </div>
+      <div className="flex shrink-0 items-center gap-1 px-5 pt-1 pb-3">
         <Button
           size="sm"
           variant="ghost"
@@ -167,13 +171,11 @@ export default function ParametersPane({ pane, store }: PaneProps) {
         className="px-5 pt-4 pb-2"
       />
       {leader?.kind === PLAN_KIND ? (
-        <div className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto px-5 pt-3 pb-6">
-          <Form
-            id={leader.id}
-            city={normalizeCity(leader.context)}
-            store={store}
-          />
-        </div>
+        <Form
+          id={leader.id}
+          city={normalizeCity(leader.context)}
+          store={store}
+        />
       ) : (
         <NoCity />
       )}
