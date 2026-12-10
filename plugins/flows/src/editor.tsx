@@ -29,6 +29,7 @@ export default function Editor(props: PaneProps<EditorContext>) {
   const save = useCommandRun(flowCommands.save);
   const run = useCommandRun(flowCommands.run);
   const [pollError, setPollError] = useState<Error | null>(null);
+  const [showRunOptions, setShowRunOptions] = useState(false);
   const [inputs, setInputs] = useState('{}');
   const [output, setOutput] = useState('');
   const [port, setPort] = useState('');
@@ -111,8 +112,8 @@ export default function Editor(props: PaneProps<EditorContext>) {
     );
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
-      <div className="grid shrink-0 gap-2 border-b border-border px-3 py-2">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="grid shrink-0 gap-1.5 border-b border-border px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-1 [&>button]:px-2">
           <Button
             size="xs"
             variant="outline"
@@ -148,38 +149,49 @@ export default function Editor(props: PaneProps<EditorContext>) {
           >
             Executions
           </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Input
-            aria-label="Run inputs as JSON"
-            placeholder="Run inputs as JSON"
-            value={inputs}
-            onChange={(event) => setInputs(event.target.value)}
-            className="h-7 min-w-0 flex-[1_1_8rem] font-mono"
-          />
-          <Input
-            aria-label="Output step"
-            placeholder="Output step"
-            value={output}
-            onChange={(event) => setOutput(event.target.value)}
-            className="h-7 min-w-0 flex-[1_1_7rem]"
-          />
-          <Input
-            aria-label="Output port"
-            placeholder="Port"
-            value={port}
-            onChange={(event) => setPort(event.target.value)}
-            className="h-7 min-w-0 flex-[1_1_6rem]"
-          />
+          <Button
+            size="xs"
+            variant="ghost"
+            aria-expanded={showRunOptions}
+            onClick={() => setShowRunOptions((visible) => !visible)}
+          >
+            Run options
+          </Button>
           <Button
             size="xs"
             variant="secondary"
+            aria-label="Run on Compute"
             disabled={run.pending}
             onClick={start}
           >
-            Run on Compute
+            Run
           </Button>
         </div>
+        {showRunOptions && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Input
+              aria-label="Run inputs as JSON"
+              placeholder="Run inputs as JSON"
+              value={inputs}
+              onChange={(event) => setInputs(event.target.value)}
+              className="h-7 min-w-0 flex-[1_1_8rem] font-mono"
+            />
+            <Input
+              aria-label="Output step"
+              placeholder="Output step"
+              value={output}
+              onChange={(event) => setOutput(event.target.value)}
+              className="h-7 min-w-0 flex-[1_1_7rem]"
+            />
+            <Input
+              aria-label="Output port"
+              placeholder="Port"
+              value={port}
+              onChange={(event) => setPort(event.target.value)}
+              className="h-7 min-w-0 flex-[1_1_6rem]"
+            />
+          </div>
+        )}
         {(error || save.error || run.error || (liveId && pollError)) && (
           <p role="alert" className="text-xs text-destructive">
             {error ||

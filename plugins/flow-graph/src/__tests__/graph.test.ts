@@ -14,6 +14,7 @@ import {
   pasteSteps,
   quickPaletteAnchor,
   toGraphPoint,
+  fitZoom,
   zoomScroll,
 } from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
@@ -425,6 +426,13 @@ describe('flow graph processes', () => {
     expect(evaluate(flowPane(store.getState(), id).context.graph).output).toBe(
       5.25
     );
+  });
+  it('keeps Compute Fit readable when the board is taller than the pane', () => {
+    const board = { width: 480, height: 200 };
+    expect(fitZoom(board, { width: 496, height: 98 }, 0.75)).toBe(0.75);
+    expect(fitZoom(board, { width: 496, height: 98 })).toBeCloseTo(0.41);
+    expect(fitZoom(board, { width: 496, height: 196 }, 0.75)).toBe(0.9);
+    expect(fitZoom(board, { width: 600, height: 300 }, 0.75)).toBe(1);
   });
   it('keeps the content under the cursor across zoom steps and scroll limits', () => {
     const screen = { x: 650, y: 227 };

@@ -170,6 +170,21 @@ export function zoomScroll(
   };
 }
 
+export function fitZoom(
+  board: { width: number; height: number },
+  viewport: { width: number; height: number },
+  minimum = 0
+) {
+  return Math.max(
+    minimum,
+    Math.min(
+      1,
+      Math.max(1, viewport.width - 16) / board.width,
+      Math.max(1, viewport.height - 16) / board.height
+    )
+  );
+}
+
 export function boxHits<T extends Point & { height: number }>(
   steps: ReadonlyMap<string, T>,
   from: Point,

@@ -26,6 +26,7 @@ import {
   boxHits,
   clampToViewport,
   copySteps,
+  fitZoom,
   paletteMime,
   quickPaletteAnchor,
   toGraphPoint,
@@ -35,6 +36,7 @@ import {
 } from './editing.ts';
 import { NodePalette } from './palette.tsx';
 import {
+  EDITOR_KIND,
   cardWidth,
   executionSteps,
   inputName,
@@ -308,18 +310,19 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
   const padding = scope.compact ? subnetCard.inset : canvasPadding;
   const boardOrigin = drag?.origin ?? (centered ? pinnedBoard : null);
   const board = drag?.extent ?? canvasSize(steps.values(), width, padding);
+  const compute = flow.kind === EDITOR_KIND;
   const fit = () => {
     const viewport = viewportRef.current!;
-    const { width: w, height: h } = canvasSize(steps.values(), width, padding);
+    const size = canvasSize(steps.values(), width, padding);
     zoomAnchor.current = null;
     viewport.scrollTo(0, 0);
     setPan(origin);
     setPinnedBoard(null);
     setZoom(
-      Math.min(
-        1,
-        Math.max(1, viewport.clientWidth - 16) / w,
-        Math.max(1, viewport.clientHeight - 16) / h
+      fitZoom(
+        size,
+        { width: viewport.clientWidth, height: viewport.clientHeight },
+        compute ? 0.75 : undefined
       )
     );
   };
@@ -674,7 +677,9 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
         }
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 ${compute ? 'py-1' : 'py-2'}`}
+      >
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-semibold">{graph.name}</span>
           <Badge variant="outline" className="shrink-0 font-mono text-2xs">
@@ -1142,7 +1147,9 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
           />
         )}
       </div>
-      <div className="flex min-h-9 flex-wrap items-center gap-1.5 border-t border-border px-3 py-1">
+      <div
+        className={`flex min-h-9 flex-wrap items-center border-t border-border py-1 ${compute ? 'gap-1 px-2 [&>button]:px-1.5' : 'gap-1.5 px-3'}`}
+      >
         {naming && (
           <form
             className="flex w-full flex-wrap items-center gap-1.5"
@@ -1265,7 +1272,11 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             <Button
               size="xs"
               variant="ghost"
-              className="ml-auto text-muted-foreground"
+              className={
+                compute
+                  ? 'text-muted-foreground'
+                  : 'ml-auto text-muted-foreground'
+              }
               onClick={() => act(() => removeSelection())}
             >
               Remove
@@ -1287,9 +1298,16 @@ export function GraphCanvas({ pane, store }: PaneProps<FlowContext>) {
             size="xs"
             variant="ghost"
             title="Auto-layout from inputs to outputs (L)"
+            aria-label={
+              selectedNames.length ? 'Layout selection' : 'Auto-layout'
+            }
             onClick={() => act(arrange)}
           >
-            {selectedNames.length ? 'Layout selection' : 'Auto-layout'}
+            {compute
+              ? 'Layout'
+              : selectedNames.length
+                ? 'Layout selection'
+                : 'Auto-layout'}
           </Button>
         )}
       </div>
