@@ -53,7 +53,7 @@ export default function Notes({ pane, store }: PaneProps<NotesContext>) {
           edited.current = false;
           if (draft !== saved) setText(store, pane.id, draft);
         }}
-        className="min-h-0 flex-1 leading-relaxed [&>textarea]:field-sizing-fixed [&>textarea]:max-h-none [&>textarea]:min-h-0 [&>textarea]:resize-none"
+        className="min-h-0 flex-1 leading-relaxed has-focus-visible:border-info-foreground has-focus-visible:ring-info-foreground [&>textarea]:field-sizing-fixed [&>textarea]:max-h-none [&>textarea]:min-h-0 [&>textarea]:resize-none"
       />
     </div>
   );
