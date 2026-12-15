@@ -482,3 +482,48 @@ it('round-trips graph definitions and sends the selected non-default output to C
     input: { outputNode: 'Split', outputPort: 'fraction' },
   });
 });
+
+it('opens a flow the platform imported, whose saved tree keeps its graph in child objects', async () => {
+  // databaseImportGraphJson writes a nested tree: the commit's root object
+  // holds no data, only kids, so the graph is read through the platform's reader.
+  const graph = {
+    name: 'Imported',
+    nodes: [{ name: 'parse', type: 'document:parse' }],
+    edges: [],
+  };
+  const request = vi.fn(
+    async (_api: string, document: string, _variables?: unknown) => {
+      if (document.includes('databaseGraphRefs'))
+        return {
+          databaseGraphRefs: {
+            nodes: [{ id: 'ref', name: 'main', commitId: 'imported' }],
+          },
+        };
+      if (document.includes('databaseGraphCommits'))
+        return { databaseGraphCommits: { nodes: [{ treeId: 'root' }] } };
+      if (document.includes('databaseGraphObjects'))
+        return { databaseGraphObjects: { nodes: [{ data: null }] } };
+      if (document.includes('databaseReadFunctionGraph'))
+        return { databaseReadFunctionGraph: JSON.stringify(graph) };
+      throw new Error(document);
+    }
+  );
+  const service = createComputeAdapter({
+    request: async <Data>(...args: Parameters<typeof request>) =>
+      (await request(...args)) as Data,
+  });
+  const flow = {
+    id: 'imported',
+    name: 'Imported',
+    databaseId: 'local',
+    graphId: 'graph',
+    definitionsCommitId: 'definitions',
+  };
+  const opened = await service.open(flow, null, new AbortController().signal);
+  expect(opened).toEqual({ graph, version: 'imported' });
+  expect(
+    request.mock.calls.find(([, document]) =>
+      document.includes('databaseReadFunctionGraph')
+    )?.[2]
+  ).toEqual({ graphId: 'graph' });
+});
