@@ -201,10 +201,19 @@ export function createComputeAdapter(
             },
           })
           .unwrap();
-        return {
-          graph: readGraph(rows(data.databaseGraphObjects)[0]?.data, flow.name),
-          version: id,
-        };
+        const object = rows(data.databaseGraphObjects)[0]?.data;
+        // A graph the platform imported (databaseImportGraphJson) is a nested
+        // tree whose root holds no data; the platform's reader assembles it.
+        if ((object === null || object === undefined) && flow.graphId) {
+          const whole = await db.query
+            .databaseReadFunctionGraph({ graphId: flow.graphId })
+            .unwrap();
+          return {
+            graph: readGraph(whole.databaseReadFunctionGraph, flow.name),
+            version: id,
+          };
+        }
+        return { graph: readGraph(object, flow.name), version: id };
       }
       if (!flow.graphId) throw new Error('This flow has no saved graph.');
       const result = await db.query
