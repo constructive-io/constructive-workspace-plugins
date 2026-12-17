@@ -37,7 +37,7 @@ export function InferenceOnboardingStep({
 }: OnboardingStepProps) {
   const service = store.services.inference;
   useEffect(() => {
-    if (!service) setNavigation({ disabled: true });
+    if (!service) setNavigation({ disabled: false });
   }, [service, setNavigation]);
   return service ? (
     <ConnectedStep service={service} setNavigation={setNavigation} />

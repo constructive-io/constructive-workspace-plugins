@@ -195,6 +195,16 @@ it('registers provider settings and guards onboarding navigation using current c
     await expect(navigation().onNext!()).resolves.toBe(true);
     snapshot = { ...snapshot, configured: false };
     await expect(navigation().onNext!()).resolves.toBe(false);
+    const unconfiguredStore = createWorkspaceStore({ extensions: [inference] });
+    await act(async () =>
+      root.render(
+        <Step store={unconfiguredStore} setNavigation={setNavigation} />
+      )
+    );
+    expect(container.textContent).toContain(
+      'This app has not configured inference.'
+    );
+    expect(navigation()).toEqual({ disabled: false });
   } finally {
     act(() => root.unmount());
     container.remove();
