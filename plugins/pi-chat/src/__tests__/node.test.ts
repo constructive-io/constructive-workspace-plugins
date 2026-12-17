@@ -35,8 +35,21 @@ it('delivers UTF-8 prompts even when a character spans body chunks', async () =>
 });
 
 it('refreshes the model scope before each turn and replaces a disconnected model', async () => {
-  const before = { provider: 'first', id: 'old', name: 'Old' };
-  const after = { provider: 'second', id: 'new', name: 'New' };
+  type LoadModels = NonNullable<Parameters<typeof createPiHarnessSession>[2]>;
+  type Model = Awaited<ReturnType<LoadModels>>[number]['model'];
+  const before: Model = {
+    provider: 'first',
+    id: 'old',
+    name: 'Old',
+    api: 'openai-completions',
+    baseUrl: 'https://example.test',
+    input: ['text'],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    reasoning: false,
+    contextWindow: 1024,
+    maxTokens: 128,
+  };
+  const after: Model = { ...before, provider: 'second', id: 'new', name: 'New' };
   const native = {
     model: before,
     setModel: vi.fn(async (model: typeof before) => {
@@ -57,7 +70,7 @@ it('refreshes the model scope before each turn and replaces a disconnected model
   const chat = await createPiHarnessSession(
     options as Parameters<typeof createPiHarnessSession>[0],
     () => true,
-    load as Parameters<typeof createPiHarnessSession>[2]
+    load
   );
   try {
     await chat.session.send('Test');
