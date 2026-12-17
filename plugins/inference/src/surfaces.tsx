@@ -7,7 +7,6 @@ import type {
   OnboardingStepProps,
   SettingsSectionProps,
 } from '@constructive-workspace/core';
-import { RiKey2Line } from '@remixicon/react';
 import { ProviderConnection, useInference } from './connection.tsx';
 import type { InferenceService } from './model.ts';
 
@@ -61,7 +60,6 @@ function ConnectedSettings({ service }: { service: InferenceService }) {
       <SettingsGroup title="Inference">
         <SettingsRow
           title="Connection status"
-          icon={RiKey2Line}
           description={
             !ready
               ? 'Checking provider connections…'

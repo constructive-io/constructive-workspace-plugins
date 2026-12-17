@@ -20,7 +20,6 @@ import { Spinner } from '@constructive-io/ui/spinner';
 import { OnboardingOption } from '@constructive-workspace/chrome/onboarding';
 import {
   RiArrowRightUpLine,
-  RiCheckLine,
   RiClaudeFill,
   RiKey2Line,
   RiOpenaiFill,
@@ -52,38 +51,17 @@ function providerIcon(provider: InferenceProvider, method: ConnectionMethod) {
         : RiRouteLine;
 }
 
-function ProviderIcon({
-  provider,
-  method,
-  size = 'row',
-}: {
-  provider: InferenceProvider;
-  method: ConnectionMethod;
-  size?: 'row' | 'dialog';
-}) {
-  const Icon = providerIcon(provider, method);
-  return (
-    <span
-      className={`grid shrink-0 place-items-center rounded-xl bg-muted text-foreground ${size === 'row' ? 'size-9' : 'size-12'}`}
-    >
-      <Icon size={size === 'row' ? 18 : 24} aria-hidden />
-    </span>
-  );
-}
-
 function ProviderRow({
   provider,
   method,
   selected,
   disabled,
-  onboarding,
   onSelect,
 }: {
   provider: InferenceProvider;
   method: ConnectionMethod;
   selected: boolean;
   disabled: boolean;
-  onboarding: boolean;
   onSelect(): void;
 }) {
   const connected =
@@ -100,47 +78,20 @@ function ProviderRow({
         : provider.id === 'anthropic'
           ? 'Use your Claude subscription'
           : 'Use your ChatGPT subscription';
-  if (onboarding)
-    return (
-      <li>
-        <fieldset
-          disabled={disabled}
-          className="min-w-0 [&_button>div]:min-h-0 [&_button>div]:py-2.5"
-        >
-          <OnboardingOption
-            title={providerLabel(provider, method)}
-            description={description}
-            icon={providerIcon(provider, method)}
-            selected={selected || connected}
-            onClick={onSelect}
-          />
-        </fieldset>
-      </li>
-    );
   return (
     <li>
-      <button
-        type="button"
+      <fieldset
         disabled={disabled}
-        onClick={onSelect}
-        aria-pressed={selected || connected}
-        className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset enabled:hover:bg-accent/60 ${selected ? 'bg-primary/8' : ''}`}
+        className="min-w-0 [&_button]:rounded-md [&_button>div]:min-h-0 [&_button>div]:py-2"
       >
-        <ProviderIcon provider={provider} method={method} />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">
-            {providerLabel(provider, method)}
-          </span>
-          <span className="block text-sm text-muted-foreground">
-            {description}
-          </span>
-        </span>
-        <span
-          className={`grid size-5 shrink-0 place-items-center rounded-full ${selected || connected ? 'bg-primary text-primary-foreground' : 'border border-border'}`}
-        >
-          {(selected || connected) && <RiCheckLine size={14} aria-hidden />}
-        </span>
-      </button>
+        <OnboardingOption
+          title={providerLabel(provider, method)}
+          description={description}
+          icon={providerIcon(provider, method)}
+          selected={selected || connected}
+          onClick={onSelect}
+        />
+      </fieldset>
     </li>
   );
 }
@@ -253,7 +204,6 @@ export function ProviderConnection({
           provider={entry}
           method={method}
           disabled={!snapshot.ready || Boolean(snapshot.login)}
-          onboarding={surface === 'onboarding'}
           selected={
             entry.id === selection?.provider && method === selection.method
           }
@@ -284,14 +234,16 @@ export function ProviderConnection({
     </form>
   );
 
+  const DialogIcon =
+    provider && selection ? providerIcon(provider, selection.method) : null;
   return (
     <section className={className}>
       {surface === 'pane' && (
-        <header className="mb-6 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight">
+        <header className="mb-4 text-center">
+          <h2 className="text-base font-semibold">
             Connect your AI subscription
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Sign in to a provider you already use, or connect with an API key.
           </p>
         </header>
@@ -330,14 +282,14 @@ export function ProviderConnection({
           {subscriptions.length > 0 && (
             <ul
               aria-label="Subscriptions"
-              className="divide-y divide-border overflow-hidden rounded-xl border bg-background"
+              className="divide-y divide-border/60 rounded-xl border border-border/70 bg-background p-1"
             >
               {subscriptions}
             </ul>
           )}
           <div className="mt-2 text-center">
             <Button
-              className="text-primary"
+              className="h-8 px-2 text-xs font-medium text-primary"
               variant="link"
               onClick={() => setMore(!more)}
               aria-expanded={more}
@@ -349,7 +301,7 @@ export function ProviderConnection({
           {more && (
             <div id={apiOptionsId} className="mt-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium">API keys</h3>
+                <h3 className="px-1 text-xs font-semibold">API keys</h3>
                 <div className="relative">
                   <RiSearchLine
                     size={15}
@@ -362,14 +314,14 @@ export function ProviderConnection({
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.currentTarget.value)}
-                    className="h-8 w-44 pl-8"
+                    className="h-8 w-40 rounded-lg border-border/70 bg-background pl-8 text-xs shadow-none"
                   />
                 </div>
               </div>
               {apiKeys.length ? (
                 <ul
                   aria-label="API key providers"
-                  className="divide-y divide-border overflow-hidden rounded-xl border bg-background"
+                  className="divide-y divide-border/60 rounded-xl border border-border/70 bg-background p-1"
                 >
                   {apiKeys}
                 </ul>
@@ -392,22 +344,18 @@ export function ProviderConnection({
         }}
       >
         <DialogContent
-          className="max-w-sm"
+          className="max-w-[22rem] rounded-xl border-border/80 bg-background text-foreground shadow-2xl [--primary:var(--info-foreground)] [--primary-foreground:var(--background)] [font-family:system-ui,sans-serif]"
           showCloseButton={false}
           bottomStickOnMobile={false}
         >
-          <DialogHeader className="items-center text-center">
-            {provider && selection && (
-              <ProviderIcon
-                provider={provider}
-                method={selection.method}
-                size="dialog"
-              />
+          <DialogHeader className="items-start gap-1.5 px-5 pt-5 pb-4">
+            {DialogIcon && (
+              <DialogIcon size={22} className="mb-1 text-primary" aria-hidden />
             )}
-            <DialogTitle className="pe-0">
+            <DialogTitle className="pe-0 text-base font-semibold [font-family:inherit]">
               Connect with {dialogName}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-[13px] leading-relaxed">
               {connected
                 ? 'This provider is connected.'
                 : provider?.connection === 'environment' && !oauth
@@ -418,10 +366,10 @@ export function ProviderConnection({
             </DialogDescription>
           </DialogHeader>
           {(login || error || snapshot.error) && (
-            <div className="space-y-3 px-6 pb-5">
+            <div className="space-y-3 px-5 pb-4">
               <Separator />
               {login && (
-                <div role="status" className="space-y-1 pt-1 text-sm">
+                <div role="status" className="space-y-0.5 text-[13px]">
                   <p className="font-medium">
                     {waiting
                       ? 'Waiting for sign-in to complete'
@@ -441,7 +389,7 @@ export function ProviderConnection({
                   href={login.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
                 >
                   Continue in browser{' '}
                   <RiArrowRightUpLine size={15} aria-hidden />
@@ -480,8 +428,8 @@ export function ProviderConnection({
                 </div>
               )}
               {manualCode ? (
-                <Collapsible key={prompt.id} className="rounded-md border">
-                  <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm font-medium hover:bg-accent/60">
+                <Collapsible key={prompt.id} className="rounded-lg bg-muted/50">
+                  <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-xs font-medium hover:bg-muted">
                     {dialogName} didn’t return to Workspace?
                     <CollapsibleIcon className="size-4 text-muted-foreground" />
                   </CollapsibleTrigger>
@@ -499,7 +447,7 @@ export function ProviderConnection({
               )}
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="flex-row flex-wrap justify-end rounded-b-xl border-border/70 bg-muted/30 px-5 py-3 [&_button]:h-8 [&_button]:rounded-lg [&_button]:text-xs">
             <Button
               type="button"
               variant="outline"

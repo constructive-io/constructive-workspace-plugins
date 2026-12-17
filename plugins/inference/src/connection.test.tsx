@@ -3,6 +3,7 @@ import {
   createWorkspaceStore,
   type OnboardingNavigation,
 } from '@constructive-workspace/core';
+import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
@@ -11,6 +12,7 @@ import inference from './index.ts';
 import type { InferenceService, InferenceSnapshot } from './model.ts';
 
 it('filters the API-key group and keeps manual OAuth input behind a disclosure', async () => {
+  vi.stubGlobal('React', React);
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const container = document.createElement('div');
   document.body.append(container);
