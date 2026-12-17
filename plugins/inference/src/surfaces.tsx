@@ -1,31 +1,40 @@
 import { useEffect } from 'react';
-import type { WorkspaceStore } from '@constructive-workspace/core';
+import {
+  SettingsGroup,
+  SettingsRow,
+} from '@constructive-workspace/chrome/settings';
+import type {
+  OnboardingStepProps,
+  SettingsSectionProps,
+} from '@constructive-workspace/core';
+import { RiKey2Line } from '@remixicon/react';
 import { ProviderConnection, useInference } from './connection.tsx';
 import type { InferenceService } from './model.ts';
-
-type Navigation = (navigation: { disabled: boolean }) => void;
 
 function ConnectedStep({
   service,
   setNavigation,
 }: {
   service: InferenceService;
-  setNavigation: Navigation;
+  setNavigation: OnboardingStepProps['setNavigation'];
 }) {
   const { ready, configured } = useInference(service);
   useEffect(() => {
-    setNavigation({ disabled: !ready || !configured });
-  }, [ready, configured, setNavigation]);
-  return <ProviderConnection service={service} />;
+    setNavigation({
+      disabled: !ready || !configured,
+      async onNext() {
+        const current = service.getSnapshot();
+        return current.ready && current.configured;
+      },
+    });
+  }, [ready, configured, service, setNavigation]);
+  return <ProviderConnection service={service} surface="onboarding" />;
 }
 
 export function InferenceOnboardingStep({
   store,
   setNavigation,
-}: {
-  store: WorkspaceStore;
-  setNavigation: Navigation;
-}) {
+}: OnboardingStepProps) {
   const service = store.services.inference;
   useEffect(() => {
     if (!service) setNavigation({ disabled: true });
@@ -37,7 +46,7 @@ export function InferenceOnboardingStep({
   );
 }
 
-function Unavailable() {
+export function Unavailable() {
   return (
     <p className="text-sm text-muted-foreground">
       This app has not configured inference.
@@ -45,7 +54,29 @@ function Unavailable() {
   );
 }
 
-export function InferenceSettingsSection({ store }: { store: WorkspaceStore }) {
+function ConnectedSettings({ service }: { service: InferenceService }) {
+  const { configured, ready } = useInference(service);
+  return (
+    <div className="space-y-5">
+      <SettingsGroup title="Inference">
+        <SettingsRow
+          title="Connection status"
+          icon={RiKey2Line}
+          description={
+            !ready
+              ? 'Checking provider connections…'
+              : configured
+                ? 'A provider is connected to Workspace.'
+                : 'Connect a provider to use AI in Workspace.'
+          }
+        />
+      </SettingsGroup>
+      <ProviderConnection service={service} surface="settings" />
+    </div>
+  );
+}
+
+export function InferenceSettingsSection({ store }: SettingsSectionProps) {
   const service = store.services.inference;
-  return service ? <ProviderConnection service={service} /> : <Unavailable />;
+  return service ? <ConnectedSettings service={service} /> : <Unavailable />;
 }

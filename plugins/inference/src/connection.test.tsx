@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
+import {
+  createWorkspaceStore,
+  type OnboardingNavigation,
+} from '@constructive-workspace/core';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { ProviderConnection } from './connection.tsx';
+import inference from './index.ts';
 import type { InferenceService, InferenceSnapshot } from './model.ts';
 
 it('filters the API-key group and keeps manual OAuth input behind a disclosure', async () => {
@@ -108,11 +113,17 @@ it('filters the API-key group and keeps manual OAuth input behind a disclosure',
     await act(async () =>
       root.render(<ProviderConnection service={service} />)
     );
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await act(async () => button('Resume connection').click());
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       'Connect with Claude'
     );
     expect(button('Claude didn’t return').getAttribute('aria-expanded')).toBe(
       'false'
+    );
+    await act(async () => root.render(null));
+    await act(async () =>
+      root.render(<ProviderConnection service={service} />)
     );
     const pendingSnapshot = snapshot;
     await act(async () => {
@@ -130,8 +141,60 @@ it('filters the API-key group and keeps manual OAuth input behind a disclosure',
       snapshot = pendingSnapshot;
       listeners.forEach((listener) => listener());
     });
+    await act(async () => button('Resume connection').click());
     await act(async () => button('Cancel').click());
     expect(dispatch).toHaveBeenCalledWith({ action: 'cancel', id: 'login' });
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('registers provider settings and guards onboarding navigation using current connection status', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  let snapshot: InferenceSnapshot = {
+    ready: true,
+    configured: false,
+    providers: [],
+  };
+  const listeners = new Set<() => void>();
+  const service: InferenceService = {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    dispatch: async () => {},
+  };
+  const store = createWorkspaceStore({
+    extensions: [inference],
+    services: { inference: service },
+  });
+  const Step = store.registry.onboardingSteps.get(
+    'inference.providers'
+  )!.Visual;
+  const settings = store.registry.settingsSections.get('inference.providers');
+  const setNavigation = vi.fn<(navigation: OnboardingNavigation) => void>();
+  const navigation = () => setNavigation.mock.lastCall![0];
+  try {
+    expect(settings).toMatchObject({ title: 'AI Providers', group: 'Agent' });
+    await act(async () =>
+      root.render(<Step store={store} setNavigation={setNavigation} />)
+    );
+    expect(navigation().disabled).toBe(true);
+    await expect(navigation().onNext!()).resolves.toBe(false);
+    await act(async () => {
+      snapshot = { ...snapshot, configured: true };
+      listeners.forEach((listener) => listener());
+    });
+    expect(navigation().disabled).toBe(false);
+    await expect(navigation().onNext!()).resolves.toBe(true);
+    snapshot = { ...snapshot, configured: false };
+    await expect(navigation().onNext!()).resolves.toBe(false);
   } finally {
     act(() => root.unmount());
     container.remove();

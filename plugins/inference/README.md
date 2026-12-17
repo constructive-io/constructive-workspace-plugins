@@ -45,8 +45,8 @@ const store = createWorkspaceStore({
 
 To use those connections with Pi Chat, call `getConnectedModels(runtime)` from the Node entry and pass `session: { modelRuntime: runtime, model, scopedModels }` to `createPiHarnessSession`, along with your app's tool policy. The demo in `apps/demo/src/pi-dev-server.ts` shows the complete wiring. Choose tools that operate on your app's documents or other narrowly scoped resources.
 
-`InferenceOnboardingStep` and `InferenceSettingsSection` are the shared block wrapped for the starter's upcoming registration contract. The step disables Next until inference is configured. Register the two visuals once the host has upgraded to a starter revision with onboarding and settings support.
+`inference.providers` is registered in both onboarding and settings. With the starter's default chrome installed, open onboarding with `store.run('chrome.onboard')`, or open the provider settings directly with `store.run('chrome.settings', { section: 'inference.providers' })`. The setup step disables Next until a provider is connected.
 
 ## Demo
 
-Run `pnpm dev` and open the loopback URL printed by Vite. In the layout picker, open **AI Providers** to connect a subscription or expand **Show more options** for API keys. Then open **Pi Harness Chat**. Dev chat uses the mock before a provider is available and the shared live runtime afterward. Production demo builds use the mock only. The demo keeps credentials in `~/.config/constructive-workspace/plugins-demo/auth.json`; override that path with `WORKSPACE_INFERENCE_AUTH_PATH`.
+Run `pnpm dev` and open the loopback URL printed by Vite. In the command palette, choose **Set up workspace** to see the onboarding step, or open **Settings → Agent → AI Providers**. The layout picker also offers a standalone **AI Providers** pane. Choose **Show more options** to enter an API key, then open **Pi Harness Chat**. Dev chat uses the mock before a provider is available and the shared live runtime afterward. Production demo builds use the mock only. The demo keeps credentials in `~/.config/constructive-workspace/plugins-demo/auth.json`; override that path with `WORKSPACE_INFERENCE_AUTH_PATH`.

@@ -17,6 +17,7 @@ import {
 import { Input } from '@constructive-io/ui/input';
 import { Separator } from '@constructive-io/ui/separator';
 import { Spinner } from '@constructive-io/ui/spinner';
+import { OnboardingOption } from '@constructive-workspace/chrome/onboarding';
 import {
   RiArrowRightUpLine,
   RiCheckLine,
@@ -41,6 +42,16 @@ export function useInference(service: InferenceService) {
   );
 }
 
+function providerIcon(provider: InferenceProvider, method: ConnectionMethod) {
+  return method === 'api_key'
+    ? RiKey2Line
+    : provider.id === 'openai-codex'
+      ? RiOpenaiFill
+      : provider.id === 'anthropic'
+        ? RiClaudeFill
+        : RiRouteLine;
+}
+
 function ProviderIcon({
   provider,
   method,
@@ -50,14 +61,7 @@ function ProviderIcon({
   method: ConnectionMethod;
   size?: 'row' | 'dialog';
 }) {
-  const Icon =
-    method === 'api_key'
-      ? RiKey2Line
-      : provider.id === 'openai-codex'
-        ? RiOpenaiFill
-        : provider.id === 'anthropic'
-          ? RiClaudeFill
-          : RiRouteLine;
+  const Icon = providerIcon(provider, method);
   return (
     <span
       className={`grid shrink-0 place-items-center rounded-xl bg-muted text-foreground ${size === 'row' ? 'size-9' : 'size-12'}`}
@@ -72,12 +76,14 @@ function ProviderRow({
   method,
   selected,
   disabled,
+  onboarding,
   onSelect,
 }: {
   provider: InferenceProvider;
   method: ConnectionMethod;
   selected: boolean;
   disabled: boolean;
+  onboarding: boolean;
   onSelect(): void;
 }) {
   const connected =
@@ -94,6 +100,23 @@ function ProviderRow({
         : provider.id === 'anthropic'
           ? 'Use your Claude subscription'
           : 'Use your ChatGPT subscription';
+  if (onboarding)
+    return (
+      <li>
+        <fieldset
+          disabled={disabled}
+          className="min-w-0 [&_button>div]:min-h-0 [&_button>div]:py-2.5"
+        >
+          <OnboardingOption
+            title={providerLabel(provider, method)}
+            description={description}
+            icon={providerIcon(provider, method)}
+            selected={selected || connected}
+            onClick={onSelect}
+          />
+        </fieldset>
+      </li>
+    );
   return (
     <li>
       <button
@@ -131,9 +154,11 @@ function providerLabel(provider: InferenceProvider, method: ConnectionMethod) {
 export function ProviderConnection({
   service,
   className,
+  surface = 'pane',
 }: {
   service: InferenceService;
   className?: string;
+  surface?: 'pane' | 'onboarding' | 'settings';
 }) {
   const snapshot = useInference(service);
   const [more, setMore] = useState(false);
@@ -146,8 +171,13 @@ export function ProviderConnection({
   const [error, setError] = useState<string>();
   const formId = useId();
   const apiOptionsId = useId();
-  const login = snapshot.login;
-  const selection = login ?? selectedProvider;
+  const selection = selectedProvider;
+  const pending = snapshot.login;
+  const login =
+    pending?.provider === selection?.provider &&
+    pending?.method === selection?.method
+      ? pending
+      : undefined;
   const provider = snapshot.providers.find(
     ({ id }) => id === selection?.provider
   );
@@ -223,6 +253,7 @@ export function ProviderConnection({
           provider={entry}
           method={method}
           disabled={!snapshot.ready || Boolean(snapshot.login)}
+          onboarding={surface === 'onboarding'}
           selected={
             entry.id === selection?.provider && method === selection.method
           }
@@ -255,14 +286,16 @@ export function ProviderConnection({
 
   return (
     <section className={className}>
-      <header className="mb-6 text-center">
-        <h2 className="text-2xl font-semibold tracking-tight">
-          Connect your AI subscription
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Sign in to a provider you already use, or connect with an API key.
-        </p>
-      </header>
+      {surface === 'pane' && (
+        <header className="mb-6 text-center">
+          <h2 className="text-2xl font-semibold tracking-tight">
+            Connect your AI subscription
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sign in to a provider you already use, or connect with an API key.
+          </p>
+        </header>
+      )}
       {!snapshot.ready && (
         <p role="status" className="text-center text-sm text-muted-foreground">
           {snapshot.error ?? 'Loading providers…'}
@@ -271,9 +304,28 @@ export function ProviderConnection({
       {snapshot.ready && (
         <>
           {!provider && snapshot.error && (
-            <p role="alert" className="mb-4 text-center text-sm text-destructive">
+            <p
+              role="alert"
+              className="mb-4 text-center text-sm text-destructive"
+            >
               {snapshot.error}
             </p>
+          )}
+          {pending && !login && (
+            <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+              <p role="status" className="text-sm text-muted-foreground">
+                A provider connection is in progress.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  select({ provider: pending.provider, method: pending.method })
+                }
+              >
+                Resume connection
+              </Button>
+            </div>
           )}
           {subscriptions.length > 0 && (
             <ul
