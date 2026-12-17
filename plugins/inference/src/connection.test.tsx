@@ -104,6 +104,16 @@ it('filters the API-key group and keeps manual OAuth input behind a disclosure',
     await act(async () => disclosure.click());
     expect(disclosure.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('input[name="response"]')).not.toBeNull();
+    await act(async () => root.render(null));
+    await act(async () =>
+      root.render(<ProviderConnection service={service} />)
+    );
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Connect with Claude'
+    );
+    expect(button('Claude didn’t return').getAttribute('aria-expanded')).toBe(
+      'false'
+    );
     await act(async () => button('Cancel').click());
     expect(dispatch).toHaveBeenCalledWith({ action: 'cancel', id: 'login' });
   } finally {

@@ -138,7 +138,7 @@ export function ProviderConnection({
   const snapshot = useInference(service);
   const [more, setMore] = useState(false);
   const [query, setQuery] = useState('');
-  const [selection, select] = useState<{
+  const [selectedProvider, select] = useState<{
     provider: string;
     method: ConnectionMethod;
   }>();
@@ -146,11 +146,8 @@ export function ProviderConnection({
   const [error, setError] = useState<string>();
   const formId = useId();
   const apiOptionsId = useId();
-  const login =
-    snapshot.login?.provider === selection?.provider &&
-    snapshot.login?.method === selection?.method
-      ? snapshot.login
-      : undefined;
+  const login = snapshot.login;
+  const selection = login ?? selectedProvider;
   const provider = snapshot.providers.find(
     ({ id }) => id === selection?.provider
   );
