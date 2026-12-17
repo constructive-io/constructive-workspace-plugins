@@ -1,5 +1,11 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Button } from '@constructive-io/ui/button';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleIcon,
+  CollapsibleTrigger,
+} from '@constructive-io/ui/collapsible';
 import {
   Dialog,
   DialogContent,
@@ -9,6 +15,8 @@ import {
   DialogTitle,
 } from '@constructive-io/ui/dialog';
 import { Input } from '@constructive-io/ui/input';
+import { Separator } from '@constructive-io/ui/separator';
+import { Spinner } from '@constructive-io/ui/spinner';
 import {
   RiArrowRightUpLine,
   RiCheckLine,
@@ -16,6 +24,7 @@ import {
   RiKey2Line,
   RiOpenaiFill,
   RiRouteLine,
+  RiSearchLine,
 } from '@remixicon/react';
 import {
   type ConnectionMethod,
@@ -32,6 +41,32 @@ export function useInference(service: InferenceService) {
   );
 }
 
+function ProviderIcon({
+  provider,
+  method,
+  size = 'row',
+}: {
+  provider: InferenceProvider;
+  method: ConnectionMethod;
+  size?: 'row' | 'dialog';
+}) {
+  const Icon =
+    method === 'api_key'
+      ? RiKey2Line
+      : provider.id === 'openai-codex'
+        ? RiOpenaiFill
+        : provider.id === 'anthropic'
+          ? RiClaudeFill
+          : RiRouteLine;
+  return (
+    <span
+      className={`grid shrink-0 place-items-center rounded-xl bg-muted text-foreground ${size === 'row' ? 'size-9' : 'size-12'}`}
+    >
+      <Icon size={size === 'row' ? 18 : 24} aria-hidden />
+    </span>
+  );
+}
+
 function ProviderRow({
   provider,
   method,
@@ -45,14 +80,6 @@ function ProviderRow({
   disabled: boolean;
   onSelect(): void;
 }) {
-  const Icon =
-    method === 'api_key'
-      ? RiKey2Line
-      : provider.id === 'openai-codex'
-        ? RiOpenaiFill
-        : provider.id === 'anthropic'
-          ? RiClaudeFill
-          : RiRouteLine;
   const connected =
     provider.connection === method ||
     (method === 'api_key' && provider.connection === 'environment');
@@ -68,29 +95,30 @@ function ProviderRow({
           ? 'Use your Claude subscription'
           : 'Use your ChatGPT subscription';
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onSelect}
-      className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-start outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 ${selected ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}
-    >
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
-        <Icon size={19} aria-hidden />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">
-          {providerLabel(provider, method)}
-        </span>
-        <span className="block text-sm text-muted-foreground">
-          {description}
-        </span>
-      </span>
-      <span
-        className={`grid size-5 shrink-0 place-items-center rounded-full border ${selected || connected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/30'}`}
+    <li>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onSelect}
+        aria-pressed={selected || connected}
+        className={`flex w-full items-center gap-3 px-3.5 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset enabled:hover:bg-accent/60 ${selected ? 'bg-primary/8' : ''}`}
       >
-        {(selected || connected) && <RiCheckLine size={14} aria-hidden />}
-      </span>
-    </button>
+        <ProviderIcon provider={provider} method={method} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">
+            {providerLabel(provider, method)}
+          </span>
+          <span className="block text-sm text-muted-foreground">
+            {description}
+          </span>
+        </span>
+        <span
+          className={`grid size-5 shrink-0 place-items-center rounded-full ${selected || connected ? 'bg-primary text-primary-foreground' : 'border border-border'}`}
+        >
+          {(selected || connected) && <RiCheckLine size={14} aria-hidden />}
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -109,12 +137,15 @@ export function ProviderConnection({
 }) {
   const snapshot = useInference(service);
   const [more, setMore] = useState(false);
+  const [query, setQuery] = useState('');
   const [selection, select] = useState<{
     provider: string;
     method: ConnectionMethod;
   }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const formId = useId();
+  const apiOptionsId = useId();
   const login =
     snapshot.login?.provider === selection?.provider &&
     snapshot.login?.method === selection?.method
@@ -125,6 +156,16 @@ export function ProviderConnection({
   );
   const connected = provider?.connection === selection?.method;
   const prompt = login?.prompt;
+  const oauth = selection?.method === 'oauth';
+  const waiting = Boolean(login && oauth && prompt?.type !== 'select');
+  const manualCode = prompt?.type === 'manual_code';
+  const acceptsInput = prompt && prompt.type !== 'select';
+  const dialogName =
+    provider &&
+    selection &&
+    (oauth && provider.id === 'anthropic'
+      ? 'Claude'
+      : providerLabel(provider, selection.method));
 
   async function dispatch(action: InferenceAction) {
     setBusy(true);
@@ -170,13 +211,14 @@ export function ProviderConnection({
     }
   }
 
-  const rows = (method: ConnectionMethod) =>
+  const rows = (method: ConnectionMethod, filter = '') =>
     snapshot.providers
       .filter(
         (entry) =>
-          entry.methods.includes(method) ||
-          entry.connection === method ||
-          (method === 'api_key' && entry.connection === 'environment')
+          (entry.methods.includes(method) ||
+            entry.connection === method ||
+            (method === 'api_key' && entry.connection === 'environment')) &&
+          `${entry.name} ${entry.id}`.toLowerCase().includes(filter)
       )
       .map((entry) => (
         <ProviderRow
@@ -193,32 +235,100 @@ export function ProviderConnection({
           }}
         />
       ));
+  const subscriptions = rows('oauth');
+  const apiKeys = more ? rows('api_key', query.trim().toLowerCase()) : [];
+  const responseForm = acceptsInput && (
+    <form key={prompt.id} id={formId} onSubmit={submit} className="space-y-2">
+      <label className="flex flex-col gap-2 text-sm">
+        <span>{prompt.message}</span>
+        <Input
+          name="response"
+          type={prompt.type === 'text' ? 'text' : 'password'}
+          autoComplete="off"
+          required
+        />
+      </label>
+      {manualCode && (
+        <Button size="sm" type="submit" variant="outline" disabled={busy}>
+          Submit code
+        </Button>
+      )}
+    </form>
+  );
 
   return (
     <section className={className}>
-      <h2 className="text-xl font-semibold tracking-tight">
-        Connect your AI subscription
-      </h2>
-      <p className="mt-1 mb-5 text-sm text-muted-foreground">
-        Sign in to a provider you already use, or connect with an API key.
-      </p>
+      <header className="mb-6 text-center">
+        <h2 className="text-2xl font-semibold tracking-tight">
+          Connect your AI subscription
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Sign in to a provider you already use, or connect with an API key.
+        </p>
+      </header>
       {!snapshot.ready && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-center text-sm text-muted-foreground">
           {snapshot.error ?? 'Loading providers…'}
         </p>
       )}
       {snapshot.ready && (
         <>
-          <div className="space-y-2">{rows('oauth')}</div>
-          <Button
-            className="my-2 px-0"
-            variant="link"
-            onClick={() => setMore(!more)}
-            aria-expanded={more}
-          >
-            {more ? 'Show fewer options' : 'Show more options'}
-          </Button>
-          {more && <div className="space-y-2">{rows('api_key')}</div>}
+          {subscriptions.length > 0 && (
+            <ul
+              aria-label="Subscriptions"
+              className="divide-y divide-border overflow-hidden rounded-xl border bg-background"
+            >
+              {subscriptions}
+            </ul>
+          )}
+          <div className="mt-2 text-center">
+            <Button
+              className="text-primary"
+              variant="link"
+              onClick={() => setMore(!more)}
+              aria-expanded={more}
+              aria-controls={apiOptionsId}
+            >
+              {more ? 'Show fewer options' : 'Show more options'}
+            </Button>
+          </div>
+          {more && (
+            <div id={apiOptionsId} className="mt-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">API keys</h3>
+                <div className="relative">
+                  <RiSearchLine
+                    size={15}
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 left-2.5 z-10 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    aria-label="Filter API key providers"
+                    placeholder="Filter providers"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.currentTarget.value)}
+                    className="h-8 w-44 pl-8"
+                  />
+                </div>
+              </div>
+              {apiKeys.length ? (
+                <ul
+                  aria-label="API key providers"
+                  className="divide-y divide-border overflow-hidden rounded-xl border bg-background"
+                >
+                  {apiKeys}
+                </ul>
+              ) : (
+                <p
+                  role="status"
+                  className="py-3 text-center text-sm text-muted-foreground"
+                >
+                  No providers match your search.
+                </p>
+              )}
+            </div>
+          )}
         </>
       )}
       <Dialog
@@ -232,137 +342,158 @@ export function ProviderConnection({
           showCloseButton={false}
           bottomStickOnMobile={false}
         >
-          <DialogHeader>
-            <DialogTitle>
-              Connect{' '}
-              {provider &&
-                selection &&
-                providerLabel(provider, selection.method)}
-            </DialogTitle>
-            <DialogDescription aria-live="polite">
-              {login?.message ??
-                (connected
-                  ? 'This provider is connected.'
-                  : provider?.connection === 'environment' &&
-                      selection?.method === 'api_key'
-                    ? 'An API key is already available through the host environment.'
-                    : selection?.method === 'oauth'
-                      ? 'Continue to your provider to sign in.'
-                      : 'Add an API key to use this provider.')}
-            </DialogDescription>
-            {login?.url && (
-              <a
-                href={login.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sm underline"
-              >
-                Continue in browser <RiArrowRightUpLine size={15} aria-hidden />
-              </a>
+          <DialogHeader className="items-center text-center">
+            {provider && selection && (
+              <ProviderIcon
+                provider={provider}
+                method={selection.method}
+                size="dialog"
+              />
             )}
-            {login?.deviceCode && (
-              <p className="text-sm">
-                Visit{' '}
+            <DialogTitle className="pe-0">
+              Connect with {dialogName}
+            </DialogTitle>
+            <DialogDescription>
+              {connected
+                ? 'This provider is connected.'
+                : provider?.connection === 'environment' && !oauth
+                  ? 'An API key is already available through the host environment.'
+                  : oauth
+                    ? `Sign in to ${dialogName} to use your account with Workspace.`
+                    : 'Add an API key to use this provider in Workspace.'}
+            </DialogDescription>
+          </DialogHeader>
+          {(login || error || snapshot.error) && (
+            <div className="space-y-3 px-6 pb-5">
+              <Separator />
+              {login && (
+                <div role="status" className="space-y-1 pt-1 text-sm">
+                  <p className="font-medium">
+                    {waiting
+                      ? 'Waiting for sign-in to complete'
+                      : prompt?.type === 'select' && oauth
+                        ? prompt.message
+                        : login.message}
+                  </p>
+                  {waiting && (
+                    <p className="text-muted-foreground">
+                      Finish the sign-in in the popup.
+                    </p>
+                  )}
+                </div>
+              )}
+              {login?.url && (
                 <a
-                  href={login.deviceCode.url}
+                  href={login.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  the sign-in page
-                </a>{' '}
-                and enter <code>{login.deviceCode.code}</code>.
-              </p>
-            )}
-            {prompt?.type === 'select' && (
-              <div className="space-y-2">
-                <p className="text-sm">{prompt.message}</p>
-                <div className="flex flex-wrap gap-2">
-                  {prompt.options?.map((option) => (
-                    <Button
-                      key={option.id}
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => answer(option.id)}
-                    >
-                      {option.label}
-                    </Button>
-                  ))}
+                  Continue in browser{' '}
+                  <RiArrowRightUpLine size={15} aria-hidden />
+                </a>
+              )}
+              {login?.deviceCode && (
+                <p className="text-sm">
+                  Visit{' '}
+                  <a
+                    href={login.deviceCode.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    the sign-in page
+                  </a>{' '}
+                  and enter <code>{login.deviceCode.code}</code>.
+                </p>
+              )}
+              {prompt?.type === 'select' && (
+                <div className="space-y-2">
+                  {!oauth && <p className="text-sm">{prompt.message}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    {prompt.options?.map((option) => (
+                      <Button
+                        key={option.id}
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => answer(option.id)}
+                      >
+                        {option.label}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-            {(error || snapshot.error) && (
-              <p role="alert" className="text-sm text-destructive">
-                {error ?? snapshot.error}
-              </p>
-            )}
-          </DialogHeader>
-          {prompt && prompt.type !== 'select' && (
-            <form key={prompt.id} onSubmit={submit} className="flex flex-col">
-              <label className="mx-6 mb-4 flex flex-col gap-2 text-sm">
-                {prompt.message}
-                <Input
-                  name="response"
-                  type={prompt.type === 'text' ? 'text' : 'password'}
-                  autoComplete="off"
-                  required
-                />
-              </label>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => void dismiss()}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={busy}>
-                  Connect
-                </Button>
-              </DialogFooter>
-            </form>
+              )}
+              {manualCode ? (
+                <Collapsible key={prompt.id} className="rounded-md border">
+                  <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm font-medium hover:bg-accent/60">
+                    {dialogName} didn’t return to Workspace?
+                    <CollapsibleIcon className="size-4 text-muted-foreground" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="px-3 pb-3">
+                    {responseForm}
+                  </CollapsibleContent>
+                </Collapsible>
+              ) : (
+                responseForm
+              )}
+              {(error || snapshot.error) && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error ?? snapshot.error}
+                </p>
+              )}
+            </div>
           )}
-          {(!prompt || prompt.type === 'select') && (
-            <DialogFooter>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void dismiss()}
+            >
+              {connected && !login ? 'Done' : 'Cancel'}
+            </Button>
+            {connected && !login && provider && (
               <Button
                 type="button"
-                variant="outline"
+                variant="destructive"
                 disabled={busy}
-                onClick={() => void dismiss()}
+                onClick={() =>
+                  void dispatch({
+                    action: 'disconnect',
+                    provider: provider.id,
+                  })
+                }
               >
-                {connected && !login ? 'Done' : 'Cancel'}
+                Disconnect
               </Button>
-              {connected && !login && provider && (
+            )}
+            {waiting ? (
+              <Button type="button" disabled aria-busy="true">
+                <Spinner decorative />
+                Connect
+              </Button>
+            ) : (
+              acceptsInput && (
+                <Button type="submit" form={formId} disabled={busy}>
+                  Connect
+                </Button>
+              )
+            )}
+            {!connected &&
+              !login &&
+              selection &&
+              provider?.methods.includes(selection.method) && (
                 <Button
                   type="button"
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() =>
-                    void dispatch({
-                      action: 'disconnect',
-                      provider: provider.id,
-                    })
-                  }
+                  disabled={busy || Boolean(snapshot.login)}
+                  onClick={start}
                 >
-                  Disconnect
+                  Connect
                 </Button>
               )}
-              {!connected &&
-                !login &&
-                selection &&
-                provider?.methods.includes(selection.method) && (
-                  <Button
-                    type="button"
-                    disabled={busy || Boolean(snapshot.login)}
-                    onClick={start}
-                  >
-                    Connect
-                  </Button>
-                )}
-            </DialogFooter>
-          )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </section>

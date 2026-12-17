@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { expect, it, vi } from 'vitest';
+import { ProviderConnection } from './connection.tsx';
+import type { InferenceService, InferenceSnapshot } from './model.ts';
+
+it('filters the API-key group and keeps manual OAuth input behind a disclosure', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const dispatch = vi
+    .fn<InferenceService['dispatch']>()
+    .mockResolvedValue(undefined);
+  let snapshot: InferenceSnapshot = {
+    ready: true,
+    configured: false,
+    providers: [
+      {
+        id: 'anthropic',
+        name: 'Anthropic',
+        oauthName: 'Claude Pro / Max',
+        methods: ['oauth', 'api_key'],
+        models: [],
+      },
+      { id: 'deepseek', name: 'DeepSeek', methods: ['api_key'], models: [] },
+    ],
+  };
+  const listeners = new Set<() => void>();
+  const service: InferenceService = {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    dispatch,
+  };
+  const button = (label: string) =>
+    [...document.querySelectorAll('button')].find((element) =>
+      element.textContent?.trim().startsWith(label)
+    )!;
+
+  try {
+    await act(async () =>
+      root.render(<ProviderConnection service={service} />)
+    );
+    expect(
+      container.querySelector('[aria-label="Subscriptions"]')?.textContent
+    ).toContain('Claude Pro / Max');
+    expect(
+      container.querySelector('[aria-label="API key providers"]')
+    ).toBeNull();
+    await act(async () => button('Show more options').click());
+    const filter = container.querySelector('input[type="search"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value'
+      )!.set!.call(filter, 'deep');
+      filter.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(
+      container.querySelector('[aria-label="API key providers"]')?.textContent
+    ).toContain('DeepSeek');
+    expect(
+      container.querySelector('[aria-label="API key providers"]')?.textContent
+    ).not.toContain('Anthropic');
+    await act(async () => button('Claude Pro / Max').click());
+    expect(button('Claude Pro / Max').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Connect with Claude'
+    );
+    await act(async () => button('Connect').click());
+    expect(dispatch).toHaveBeenCalledWith({
+      action: 'connect',
+      provider: 'anthropic',
+      method: 'oauth',
+    });
+    await act(async () => {
+      snapshot = {
+        ...snapshot,
+        login: {
+          id: 'login',
+          provider: 'anthropic',
+          method: 'oauth',
+          message: 'Waiting',
+          url: 'https://example.test/login',
+          prompt: {
+            id: 'prompt',
+            type: 'manual_code',
+            message: 'Paste your authorization code',
+          },
+        },
+      };
+      listeners.forEach((listener) => listener());
+    });
+    const disclosure = button('Claude didn’t return');
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(disclosure.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('input[name="response"]')).toBeNull();
+    await act(async () => disclosure.click());
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('input[name="response"]')).not.toBeNull();
+    await act(async () => button('Cancel').click());
+    expect(dispatch).toHaveBeenCalledWith({ action: 'cancel', id: 'login' });
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
