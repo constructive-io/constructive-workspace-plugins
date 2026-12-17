@@ -71,6 +71,9 @@ importers:
       '@constructive-workspace/plugin-flows':
         specifier: workspace:*
         version: link:../../plugins/flows
+      '@constructive-workspace/plugin-inference':
+        specifier: workspace:*
+        version: link:../../plugins/inference
       '@constructive-workspace/plugin-inspector':
         specifier: workspace:*
         version: link:../../plugins/inspector
@@ -253,6 +256,28 @@ importers:
       '@constructive-workspace/plugin-flow-graph':
         specifier: workspace:*
         version: link:../flow-graph
+      react:
+        specifier: ^19.2.6
+        version: 19.3.1
+
+  plugins/inference:
+    dependencies:
+      '@constructive-io/ui':
+        specifier: ^0.17.2
+        version: 0.17.2(9a6b7d1cc0b7327496c2f1650a303c36)
+      '@earendil-works/pi-ai':
+        specifier: 1.7.0
+        version: 1.7.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(undici@8.12.4)(ws@8.23.1)(zod@4.6.7)
+      '@earendil-works/pi-coding-agent':
+        specifier: 1.7.0
+        version: 1.7.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
+      '@remixicon/react':
+        specifier: ^4.8.0
+        version: 4.8.0(react@19.3.1)
+    devDependencies:
+      '@constructive-workspace/core':
+        specifier: github:constructive-io/constructive-workspace-starter#2a86429e9847646519a3b9e10e32ff580facdfee&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/2a86429e9847646519a3b9e10e32ff580facdfee#path:/packages/workspace(react@19.3.1)
       react:
         specifier: ^19.2.6
         version: 19.3.1

@@ -19,6 +19,8 @@ import flowGraph, {
 } from '@constructive-workspace/plugin-flow-graph';
 import flows from '@constructive-workspace/plugin-flows';
 import inspector from '@constructive-workspace/plugin-inspector';
+import inference from '@constructive-workspace/plugin-inference';
+import { createBrowserInference } from '@constructive-workspace/plugin-inference/browser';
 import notes from '@constructive-workspace/plugin-notes';
 import parameters from '@constructive-workspace/plugin-parameters';
 import piChat from '@constructive-workspace/plugin-pi-chat';
@@ -27,7 +29,7 @@ import { createDemoPiChat } from '@constructive-workspace/plugin-pi-chat/demo';
 import runLog from '@constructive-workspace/plugin-run-log';
 import storage from '@constructive-workspace/plugin-storage';
 import vim3d from '@constructive-workspace/plugin-vim3d';
-import { StrictMode } from 'react';
+import { StrictMode, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import demo from './demo.ts';
@@ -39,6 +41,15 @@ const updateTheme = () =>
   document.documentElement.classList.toggle('dark', scheme.matches);
 updateTheme();
 scheme.addEventListener('change', updateTheme);
+
+const inferenceService = import.meta.env.DEV
+  ? createBrowserInference('/__inference')
+  : undefined;
+const demoChat = createDemoPiChat();
+const liveChat = createBrowserPiChat('/__pi-chat');
+const hasLiveChat = () => Boolean(inferenceService?.getSnapshot().configured);
+const chat = () => (hasLiveChat() ? liveChat : demoChat);
+const noSubscription = () => () => {};
 
 const { store, dispose } = createConstructiveWorkspace({
   extensions: [
@@ -54,6 +65,7 @@ const { store, dispose } = createConstructiveWorkspace({
     flows,
     parameters,
     piChat,
+    inference,
     runLog,
     vim3d,
     cityBuilder,
@@ -65,9 +77,16 @@ const { store, dispose } = createConstructiveWorkspace({
   services: {
     flows: createDemoFlows(),
     storageDemo: createDemoStorage(),
-    piChat: import.meta.env.PI_CHAT_LIVE
-      ? createBrowserPiChat('/__pi-chat')
-      : createDemoPiChat(),
+    inference: inferenceService,
+    piChat: {
+      get mode() {
+        return chat().mode;
+      },
+      getSession: (id) => chat().getSession(id),
+      listSessions: () => chat().listSessions(),
+      subscribe: (listener) => chat().subscribe(listener),
+      createSession: () => chat().createSession(),
+    },
   },
 });
 
@@ -87,15 +106,26 @@ if (import.meta.hot) {
   });
 }
 
+function DemoWorkspace() {
+  const live = useSyncExternalStore(
+    inferenceService?.subscribe ?? noSubscription,
+    hasLiveChat
+  );
+  return (
+    <Workspace
+      key={live ? 'live' : 'demo'}
+      store={store}
+      className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
+    />
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <TooltipProvider delay={350}>
       <WorkspaceProvider store={store}>
         <WorkspaceDrawerProvider>
-          <Workspace
-            store={store}
-            className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
-          />
+          <DemoWorkspace />
         </WorkspaceDrawerProvider>
       </WorkspaceProvider>
     </TooltipProvider>

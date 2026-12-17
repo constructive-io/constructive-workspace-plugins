@@ -12,6 +12,10 @@ export default defineExtension({
   id: 'demo',
   apiVersion: API_VERSION,
   layouts: {
+    inference: {
+      title: 'AI Providers',
+      build: () => pane('inference.providers'),
+    },
     'pi-chat': {
       title: 'Pi Harness Chat',
       build: () =>
