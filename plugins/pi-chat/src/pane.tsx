@@ -192,31 +192,38 @@ function Conversation({
   );
 }
 
+const noSubscription = () => () => {};
+
 export default function PiChatPane({ pane, store }: PaneProps<PiChatContext>) {
   const [drafts, setDrafts] = useState(() => new Map<string, string>());
   const service = store.services.piChat;
-  if (!service)
+  const mode = useSyncExternalStore(
+    service?.subscribe ?? noSubscription,
+    () => service?.mode
+  );
+  if (!service || !mode)
     return (
       <p className="m-auto px-5 text-sm text-muted-foreground">
         Connect a Pi chat service to start a conversation.
       </p>
     );
   const id = pane.context.sessionId ?? pane.id;
+  const draftKey = `${mode}:${id}`;
   return (
     <Conversation
-      key={id}
+      key={draftKey}
       session={service.getSession(id)}
-      mode={service.mode}
-      draft={drafts.get(id) ?? ''}
+      mode={mode}
+      draft={drafts.get(draftKey) ?? ''}
       setDraft={(update) => {
         setDrafts((current) => {
-          const previous = current.get(id) ?? '';
+          const previous = current.get(draftKey) ?? '';
           const draft =
             typeof update === 'function' ? update(previous) : update;
           if (draft === previous) return current;
           const next = new Map(current);
-          if (draft) next.set(id, draft);
-          else next.delete(id);
+          if (draft) next.set(draftKey, draft);
+          else next.delete(draftKey);
           return next;
         });
       }}
