@@ -113,6 +113,8 @@ async function connectKey(
           return answer;
         },
       });
+      if (credential.key?.startsWith('!') || credential.key?.includes('$'))
+        throw new Error('Only literal API keys are supported.');
       interaction.notify({
         type: 'progress',
         message: 'Sending a test message…',

@@ -70,6 +70,21 @@ function answer(service: InferenceService, value: string) {
   });
 }
 
+it.each(['!not-a-literal-key', '$WORKSPACE_TEST_KEY', 'key-${WORKSPACE_TEST_KEY}'])(
+  'rejects nonliteral API keys before probing or saving (%s)',
+  async (key) => {
+    const { runtime, service } = await setup();
+    const probe = vi.spyOn(runtime, 'completeSimple').mockRejectedValue(new Error());
+    const login = vi.spyOn(runtime, 'login');
+    await connectKey(service);
+    await answer(service, key);
+    await vi.waitFor(() => expect(service.getSnapshot().login).toBeUndefined());
+    expect(service.getSnapshot().error).toBeDefined();
+    expect(probe).not.toHaveBeenCalled();
+    expect(login).not.toHaveBeenCalled();
+  }
+);
+
 it('probes the candidate, does not store it on failure, and saves only after explicit confirmation', async () => {
   const { authPath, runtime, service } = await setup();
   const probe = vi
