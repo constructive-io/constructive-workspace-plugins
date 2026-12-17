@@ -152,7 +152,9 @@ export function piChatDevServer(): Plugin {
               ? typeof input.command === 'string' &&
                 sandboxCommands.has(input.command.trim())
               : (name === 'read' || name === 'edit') &&
-                input.path === 'README.md'
+                input.path === 'README.md',
+          async () =>
+            (await getConnectedModels(runtime)).map((model) => ({ model }))
         );
         return {
           session: live.session,

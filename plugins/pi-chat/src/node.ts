@@ -14,13 +14,18 @@ type ToolPolicy = (
   input: Record<string, unknown>
 ) => boolean | Promise<boolean>;
 
+type ScopedModels = NonNullable<
+  NonNullable<StartRunOptions['session']>['scopedModels']
+>;
+
 function format(value: unknown) {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
 
 export async function createPiHarnessSession(
   options: StartRunOptions,
-  allowTool: ToolPolicy
+  allowTool: ToolPolicy,
+  loadScopedModels?: () => Promise<ScopedModels>
 ) {
   const approvals = new Map<string, (approved: boolean) => void>();
   const tools = new Map<string, Tool>();
@@ -89,8 +94,14 @@ export async function createPiHarnessSession(
     async prompt(prompt, signal) {
       failure = undefined;
       activeSignal = signal;
-      emit({ type: 'message', message: { ...prompt, role: 'user' } });
       try {
+        if (loadScopedModels) {
+          await refreshModels();
+          signal.throwIfAborted();
+          if (!models.length)
+            throw new Error('Connect an inference provider before sending.');
+        }
+        emit({ type: 'message', message: { ...prompt, role: 'user' } });
         await native.prompt(prompt.text, { expandPromptTemplates: false });
         if (failure) throw new Error(failure);
       } finally {
@@ -125,12 +136,27 @@ export async function createPiHarnessSession(
   const native = run.session;
   const modelKey = (model: { provider: string; id: string }) =>
     `${model.provider}/${model.id}`;
-  const models = (options.session?.scopedModels ?? []).map(
+  let models = (options.session?.scopedModels ?? []).map(
     ({ model }) => model
   );
+  async function refreshModels(requested?: string) {
+    if (loadScopedModels) {
+      const scope = await loadScopedModels();
+      models = scope.map(({ model }) => model);
+      native.setScopedModels(scope);
+    }
+    const current = native.model && modelKey(native.model);
+    const next =
+      models.find((model) => modelKey(model) === requested) ??
+      (loadScopedModels &&
+        (models.find((model) => modelKey(model) === current) ?? models[0]));
+    if (next && modelKey(next) !== current) await native.setModel(next);
+    refreshSettings();
+  }
   function refreshSettings() {
     if (!native.model) return;
-    const available = models.length ? models : [native.model];
+    const available =
+      loadScopedModels || models.length ? models : [native.model];
     emit({
       type: 'settings',
       settings: {
@@ -242,10 +268,7 @@ export async function createPiHarnessSession(
       ...session,
       async setModel(id) {
         if (session.getSnapshot().status !== 'idle') return;
-        const model = models.find((candidate) => modelKey(candidate) === id);
-        if (!model) return;
-        await native.setModel(model);
-        refreshSettings();
+        await refreshModels(id);
       },
       async setThinking(level) {
         if (session.getSnapshot().status !== 'idle') return;
