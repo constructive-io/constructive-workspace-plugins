@@ -1,7 +1,13 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+  createInference,
+  getConnectedModels,
+  serveInference,
+} from '@constructive-workspace/plugin-inference/node';
 import type { Plugin } from 'vite';
 import {
   createPiHarnessSession,
@@ -19,20 +25,46 @@ const sandboxCommands = new Set([
 ]);
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
+function isLocalRequest(request: IncomingMessage) {
+  const host = request.headers.host ?? '';
+  const origin = request.headers.origin;
+  return (
+    loopback.has(request.socket.remoteAddress ?? '') &&
+    /^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(host) &&
+    (!origin || origin === `http://${host}`) &&
+    (request.method !== 'POST' || origin === `http://${host}`)
+  );
+}
+
 export function piChatDevServer(): Plugin {
   let closeSessions: (() => Promise<void>) | undefined;
   return {
     name: 'workspace-pi-chat',
     apply: 'serve',
-    config: () => ({
-      define: {
-        'import.meta.env.PI_CHAT_LIVE': JSON.stringify(
-          Boolean(process.env.DEEPSEEK_API_KEY)
-        ),
-      },
-    }),
     configureServer(server) {
-      if (!process.env.DEEPSEEK_API_KEY) return;
+      let inference: ReturnType<typeof createInference> | undefined;
+      const getInference = () =>
+        (inference ??= createInference({
+          authPath:
+            process.env.WORKSPACE_INFERENCE_AUTH_PATH ??
+            join(
+              homedir(),
+              '.config',
+              'constructive-workspace',
+              'plugins-demo',
+              'auth.json'
+            ),
+        }));
+      const inferenceRequests = new Set<ServerResponse>();
+      server.middlewares.use('/__inference', (request, response) => {
+        inferenceRequests.add(response);
+        response.once('close', () => inferenceRequests.delete(response));
+        void serveInference(request, response, async () =>
+          !closing && isLocalRequest(request)
+            ? (await getInference()).service
+            : undefined
+        );
+      });
       type LiveSession = Awaited<ReturnType<typeof start>>;
       const sessions = new Map<
         string,
@@ -61,6 +93,15 @@ export function piChatDevServer(): Plugin {
       let closing: Promise<void> | undefined;
       async function start(id: string) {
         const pi = await loadPiRuntime();
+        const { runtime } = await getInference();
+        const models = await getConnectedModels(runtime);
+        const model =
+          models.find(
+            ({ provider, id }) =>
+              provider === 'deepseek' && id === 'deepseek-flash'
+          ) ?? models[0];
+        if (!model)
+          throw new Error('Connect a provider in AI Providers first.');
         const directory = await mkdtemp(join(root, `${id}-`));
         const cwd = join(directory, 'sandbox');
         const agentDir = join(directory, 'agent');
@@ -72,18 +113,6 @@ export function piChatDevServer(): Plugin {
           join(cwd, 'README.md'),
           '# Workspace starter\n\nA small workspace demo for composing Constructive panes.\n'
         );
-        const runtime = await pi.ModelRuntime.create({
-          authPath: join(agentDir, 'auth.json'),
-          modelsPath: null,
-          modelsStorePath: join(agentDir, 'models.sqlite'),
-        });
-        const models = runtime
-          .getModels('deepseek')
-          .filter(
-            ({ id }) => id === 'deepseek-flash' || id === 'deepseek-v4-pro'
-          );
-        const model = models.find(({ id }) => id === 'deepseek-flash');
-        if (!model) throw new Error('Pi could not find DeepSeek Flash.');
         const settingsManager = pi.SettingsManager.inMemory();
         const live = await createPiHarnessSession(
           {
@@ -123,7 +152,9 @@ export function piChatDevServer(): Plugin {
               ? typeof input.command === 'string' &&
                 sandboxCommands.has(input.command.trim())
               : (name === 'read' || name === 'edit') &&
-                input.path === 'README.md'
+                input.path === 'README.md',
+          async () =>
+            (await getConnectedModels(runtime)).map((model) => ({ model }))
         );
         return {
           session: live.session,
@@ -146,13 +177,7 @@ export function piChatDevServer(): Plugin {
           response.writeHead(404).end();
           return;
         }
-        const host = request.headers.host ?? '';
-        const origin = request.headers.origin;
-        const authorize = () =>
-          loopback.has(request.socket.remoteAddress ?? '') &&
-          /^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(host) &&
-          (!origin || origin === `http://${host}`) &&
-          (request.method !== 'POST' || origin === `http://${host}`);
+        const authorize = () => isLocalRequest(request);
         const resolve = async () => {
           const existing = sessions.get(id);
           if (existing) {
@@ -206,12 +231,14 @@ export function piChatDevServer(): Plugin {
       });
       closeSessions = () =>
         (closing ??= (async () => {
+          for (const response of inferenceRequests) response.destroy();
           for (const response of activeRequests.keys()) response.destroy();
-          await Promise.allSettled(
-            [...sessions.values()].map(async ({ ready }) =>
+          await Promise.allSettled([
+            ...[...sessions.values()].map(async ({ ready }) =>
               (await ready).close()
-            )
-          );
+            ),
+            inference?.then(({ service }) => service.close()),
+          ]);
           process.off('SIGTERM', onTerminate);
           process.off('exit', removeRoot);
           removeRoot();

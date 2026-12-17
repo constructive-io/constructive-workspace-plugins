@@ -1,0 +1,43 @@
+{
+  "name": "@constructive-workspace/plugin-inference",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
+    "./node": {
+      "types": "./src/node.ts",
+      "node": "./src/node.ts"
+    }
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@constructive-workspace/chrome": "*",
+    "@constructive-workspace/core": "*",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#7de76cc2cc51b2560e8b43a8ef6d50434f6770c9&path:/packages/workspace-chrome",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#7de76cc2cc51b2560e8b43a8ef6d50434f6770c9&path:/packages/workspace",
+    "jsdom": "^26.1.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "dependencies": {
+    "@constructive-io/ui": "^0.17.2",
+    "@earendil-works/pi-ai": "1.7.0",
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@remixicon/react": "^4.8.0"
+  }
+}

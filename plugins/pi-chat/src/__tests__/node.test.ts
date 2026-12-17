@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
+import { piHarness } from '@agentic-kit/pi';
 import { expect, it, vi } from 'vitest';
-import { servePiChat } from '../node.ts';
+import { createPiHarnessSession, servePiChat } from '../node.ts';
 import { createSession } from '../session.ts';
 
 it('delivers UTF-8 prompts even when a character spans body chunks', async () => {
@@ -31,4 +32,66 @@ it('delivers UTF-8 prompts even when a character spans body chunks', async () =>
     expect.objectContaining({ text }),
     expect.any(AbortSignal)
   );
+});
+
+it('refreshes the model scope before each turn and replaces a disconnected model', async () => {
+  type LoadModels = NonNullable<Parameters<typeof createPiHarnessSession>[2]>;
+  type Model = Awaited<ReturnType<LoadModels>>[number]['model'];
+  const before: Model = {
+    provider: 'first',
+    id: 'old',
+    name: 'Old',
+    api: 'openai-completions',
+    baseUrl: 'https://example.test',
+    input: ['text'],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    reasoning: false,
+    contextWindow: 1024,
+    maxTokens: 128,
+  };
+  const after: Model = { ...before, provider: 'second', id: 'new', name: 'New' };
+  const native = {
+    model: before,
+    setModel: vi.fn(async (model: typeof before) => {
+      native.model = model;
+    }),
+    setScopedModels: vi.fn(),
+    subscribe: () => () => {},
+    getAvailableThinkingLevels: () => [],
+    getContextUsage: () => undefined,
+    prompt: vi.fn(async () => {}),
+  };
+  const start = vi.spyOn(piHarness, 'startRun').mockResolvedValue({
+    session: native,
+    close: async () => {},
+  } as unknown as Awaited<ReturnType<typeof piHarness.startRun>>);
+  const load = vi.fn(async () => [{ model: after }]);
+  const options = { session: { scopedModels: [{ model: before }] } };
+  const chat = await createPiHarnessSession(
+    options as Parameters<typeof createPiHarnessSession>[0],
+    () => true,
+    load
+  );
+  try {
+    await chat.session.send('Test');
+    await vi.waitFor(() => expect(native.prompt).toHaveBeenCalledOnce());
+    expect(native.setModel).toHaveBeenCalledWith(after);
+    expect(chat.session.getSnapshot().settings).toMatchObject({
+      model: 'second/new',
+      models: [{ value: 'second/new', label: 'New' }],
+    });
+    await vi.waitFor(() => expect(chat.session.getSnapshot().status).toBe('idle'));
+    load.mockResolvedValueOnce([]);
+    await chat.session.send('No connected provider');
+    await vi.waitFor(() =>
+      expect(chat.session.getSnapshot().error).toBe(
+        'Connect an inference provider before sending.'
+      )
+    );
+    expect(native.prompt).toHaveBeenCalledOnce();
+    expect(chat.session.getSnapshot().settings?.models).toEqual([]);
+  } finally {
+    await chat.close();
+    start.mockRestore();
+  }
 });
