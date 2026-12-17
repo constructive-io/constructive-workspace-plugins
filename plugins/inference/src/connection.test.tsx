@@ -114,6 +114,22 @@ it('filters the API-key group and keeps manual OAuth input behind a disclosure',
     expect(button('Claude didn’t return').getAttribute('aria-expanded')).toBe(
       'false'
     );
+    const pendingSnapshot = snapshot;
+    await act(async () => {
+      snapshot = {
+        ...snapshot,
+        login: undefined,
+        error: 'Could not connect to the provider.',
+      };
+      listeners.forEach((listener) => listener());
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      'Could not connect to the provider.'
+    );
+    await act(async () => {
+      snapshot = pendingSnapshot;
+      listeners.forEach((listener) => listener());
+    });
     await act(async () => button('Cancel').click());
     expect(dispatch).toHaveBeenCalledWith({ action: 'cancel', id: 'login' });
   } finally {

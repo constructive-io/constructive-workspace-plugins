@@ -270,6 +270,11 @@ export function ProviderConnection({
       )}
       {snapshot.ready && (
         <>
+          {!provider && snapshot.error && (
+            <p role="alert" className="mb-4 text-center text-sm text-destructive">
+              {snapshot.error}
+            </p>
+          )}
           {subscriptions.length > 0 && (
             <ul
               aria-label="Subscriptions"
