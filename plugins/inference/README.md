@@ -6,6 +6,8 @@ Connect AI providers once per account and use the same Pi model runtime for chat
 
 On the Node host, pass a private, account-scoped path (or a `CredentialStore` from your own vault). Pi creates the default credential file with mode `0600`. Do not point this at a browser-accessible directory or your Pi CLI's credentials.
 
+Amazon Bedrock and Google Vertex AI are disabled by default. A trusted host can enable its own preconfigured identities by passing `{ allowHostCloudCredentials: true }` to the inference setup and to `getConnectedModels`. Browser setup never accepts a host credential path or AWS profile.
+
 ```ts
 import {
   createInference,

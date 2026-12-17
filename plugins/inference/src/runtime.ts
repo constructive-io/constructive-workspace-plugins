@@ -25,7 +25,21 @@ const oauthNames = new Map([
   ['anthropic', 'Claude Pro / Max'],
   ['openrouter', 'OpenRouter'],
 ]);
-const excludedKeys = new Set(['azure', 'github-copilot']);
+const hostCredentialProviders = new Set(['amazon-bedrock', 'google-vertex']);
+const excludedKeys = new Set([
+  'azure',
+  'github-copilot',
+  ...hostCredentialProviders,
+]);
+
+type HostCredentialOptions = { allowHostCloudCredentials?: boolean };
+
+function isProviderEnabled(provider: string, options: HostCredentialOptions) {
+  return (
+    !hostCredentialProviders.has(provider) ||
+    options.allowHostCloudCredentials === true
+  );
+}
 
 function methods(provider: Provider): ConnectionMethod[] {
   const result: ConnectionMethod[] = [];
@@ -44,13 +58,17 @@ export function getChatModels(runtime: ModelRuntime, provider?: string) {
     );
 }
 
-export async function getConnectedModels(runtime: ModelRuntime) {
+export async function getConnectedModels(
+  runtime: ModelRuntime,
+  options: HostCredentialOptions = {}
+) {
   const stored = new Set(
     (await runtime.listCredentials()).map((entry) => entry.providerId)
   );
   return getChatModels(runtime).filter(
     ({ provider }) =>
-      stored.has(provider) || hasEnvironmentAuth(runtime, provider)
+      isProviderEnabled(provider, options) &&
+      (stored.has(provider) || hasEnvironmentAuth(runtime, provider))
   );
 }
 
@@ -59,11 +77,16 @@ function hasEnvironmentAuth(runtime: ModelRuntime, provider: string) {
   return configured && source !== 'stored' && source !== 'runtime';
 }
 
-type RuntimeOptions =
-  | { authPath: string; credentials?: never }
-  | { credentials: CredentialStore; authPath?: never };
+type RuntimeOptions = HostCredentialOptions &
+  (
+    | { authPath: string; credentials?: never }
+    | { credentials: CredentialStore; authPath?: never }
+  );
 
-export async function createInference(options: RuntimeOptions) {
+export async function createInference({
+  allowHostCloudCredentials,
+  ...options
+}: RuntimeOptions) {
   if (options.authPath) {
     await chmod(options.authPath, 0o600).catch(
       (error: NodeJS.ErrnoException) => {
@@ -72,7 +95,9 @@ export async function createInference(options: RuntimeOptions) {
     );
   }
   const runtime = await ModelRuntime.create({ modelsPath: null, ...options });
-  const service = await createInferenceService(runtime);
+  const service = await createInferenceService(runtime, {
+    allowHostCloudCredentials,
+  });
   return { runtime, service };
 }
 
@@ -174,7 +199,10 @@ async function connectKey(
   }
 }
 
-export async function createInferenceService(runtime: ModelRuntime) {
+export async function createInferenceService(
+  runtime: ModelRuntime,
+  options: HostCredentialOptions = {}
+) {
   const listeners = new Set<() => void>();
   let snapshot = initialInference;
   let active:
@@ -200,6 +228,7 @@ export async function createInferenceService(runtime: ModelRuntime) {
     const providers = runtime
       .getProviders()
       .flatMap((provider) => {
+        if (!isProviderEnabled(provider.id, options)) return [];
         const available = methods(provider);
         const models = chatModels
           .filter((model) => model.provider === provider.id)

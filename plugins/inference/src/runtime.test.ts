@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createInference, getConnectedModels, serveInference } from './node.ts';
+import {
+  createInference,
+  createInferenceService,
+  getConnectedModels,
+  serveInference,
+} from './node.ts';
 import type { InferenceAction, InferenceService } from './model.ts';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -70,20 +75,23 @@ function answer(service: InferenceService, value: string) {
   });
 }
 
-it.each(['!not-a-literal-key', '$WORKSPACE_TEST_KEY', 'key-${WORKSPACE_TEST_KEY}'])(
-  'rejects nonliteral API keys before probing or saving (%s)',
-  async (key) => {
-    const { runtime, service } = await setup();
-    const probe = vi.spyOn(runtime, 'completeSimple').mockRejectedValue(new Error());
-    const login = vi.spyOn(runtime, 'login');
-    await connectKey(service);
-    await answer(service, key);
-    await vi.waitFor(() => expect(service.getSnapshot().login).toBeUndefined());
-    expect(service.getSnapshot().error).toBeDefined();
-    expect(probe).not.toHaveBeenCalled();
-    expect(login).not.toHaveBeenCalled();
-  }
-);
+it.each([
+  '!not-a-literal-key',
+  '$WORKSPACE_TEST_KEY',
+  'key-${WORKSPACE_TEST_KEY}',
+])('rejects nonliteral API keys before probing or saving (%s)', async (key) => {
+  const { runtime, service } = await setup();
+  const probe = vi
+    .spyOn(runtime, 'completeSimple')
+    .mockRejectedValue(new Error());
+  const login = vi.spyOn(runtime, 'login');
+  await connectKey(service);
+  await answer(service, key);
+  await vi.waitFor(() => expect(service.getSnapshot().login).toBeUndefined());
+  expect(service.getSnapshot().error).toBeDefined();
+  expect(probe).not.toHaveBeenCalled();
+  expect(login).not.toHaveBeenCalled();
+});
 
 it('probes the candidate, does not store it on failure, and saves only after explicit confirmation', async () => {
   const { authPath, runtime, service } = await setup();
@@ -206,6 +214,41 @@ it('offers Pi subscription providers, aborts OAuth, and rejects an old prompt an
     answer: 'late',
   });
   expect(late.writeHead).toHaveBeenCalledWith(409, expect.anything());
+});
+
+it('requires server opt-in for host cloud identities and never offers browser setup', async () => {
+  vi.stubEnv('AWS_PROFILE', 'test-host-profile');
+  const { runtime, service } = await setup();
+  const bedrock = 'amazon-bedrock';
+  const vertex = 'google-vertex';
+  const enabled = { allowHostCloudCredentials: true };
+  expect(service.getSnapshot().providers.map(({ id }) => id)).not.toContain(
+    bedrock
+  );
+  expect(service.getSnapshot().providers.map(({ id }) => id)).not.toContain(
+    vertex
+  );
+  expect(
+    (await getConnectedModels(runtime)).map(({ provider }) => provider)
+  ).not.toContain(bedrock);
+  const hostService = await createInferenceService(runtime, enabled);
+  cleanup.push(() => hostService.close());
+  expect(
+    hostService.getSnapshot().providers.find(({ id }) => id === bedrock)
+  ).toMatchObject({ connection: 'environment', methods: [] });
+  expect(
+    (await getConnectedModels(runtime, enabled)).map(({ provider }) => provider)
+  ).toContain(bedrock);
+  for (const provider of [bedrock, vertex]) {
+    for (const target of [service, hostService]) {
+      const result = await post(target, {
+        action: 'connect',
+        provider,
+        method: 'api_key',
+      });
+      expect(result.writeHead).toHaveBeenCalledWith(409, expect.anything());
+    }
+  }
 });
 
 it('tightens permissions on an existing credential file', async () => {
