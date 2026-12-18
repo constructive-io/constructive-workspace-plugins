@@ -145,8 +145,7 @@ export default function Library({ pane }: PaneProps) {
         </Button>
         <p className="px-2 pt-3 text-xs leading-5 text-muted-foreground">
           Private to this browser.
-          <br />{' '}
-          Export a backup to keep it elsewhere.
+          <br /> Export a backup to keep it elsewhere.
         </p>
       </div>
       <input
@@ -219,7 +218,7 @@ export default function Library({ pane }: PaneProps) {
               variant="destructive"
               onClick={() => {
                 if (remove) {
-                  store.remove(remove);
+                  workspace.run('drafts.remove', { document: remove });
                   setError('');
                   setNotice('Draft deleted.');
                 }
