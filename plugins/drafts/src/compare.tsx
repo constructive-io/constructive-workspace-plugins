@@ -16,7 +16,7 @@ import {
 } from './shared.tsx';
 
 const picker =
-  'max-w-full min-w-0 rounded-lg border border-border bg-background px-2 py-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'max-w-full min-w-0 rounded-lg border-0 bg-muted/40 px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring';
 function Review({
   before,
   after,
@@ -43,7 +43,7 @@ function Review({
     .join('');
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 px-5 py-4">
         <select
           aria-label="Diff view"
           className={picker}
@@ -81,7 +81,7 @@ function Review({
           onDiscard={(c) => setDecisions((d) => ({ ...d, [c.id]: 'discard' }))}
         />
         {Object.keys(decisions).length > 0 && (
-          <div className="mt-6 space-y-2 border-t border-border pt-4">
+          <div className="mt-6 space-y-2 pt-4">
             <h3 className="text-xs font-medium text-muted-foreground">
               Review decisions
             </h3>
@@ -112,7 +112,7 @@ function Review({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-border/60 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-4">
         <span role="status" className="mr-auto text-xs text-muted-foreground">
           {changed.filter((c) => decisions[c.id] === 'discard').length}{' '}
           discarded · nothing applied yet
@@ -158,9 +158,12 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
   ));
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="space-y-3 border-b border-border/60 px-5 py-4">
+      <div className="space-y-4 px-5 py-5">
         <div className="flex items-center gap-2">
-          <GitCompareArrows aria-hidden className="size-4 text-primary" />
+          <GitCompareArrows
+            aria-hidden
+            className="size-4 text-muted-foreground"
+          />
           <h2 className="truncate text-sm font-medium">{doc.title}</h2>
         </div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">

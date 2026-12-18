@@ -108,15 +108,14 @@ export default function Agent({ pane }: PaneProps) {
       <div className="min-h-0 flex-1 overflow-auto p-5">
         {!proposal && !pending && (
           <div className="py-7">
-            <div className="mb-5 grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <div className="mb-6 text-foreground">
               <Sparkles aria-hidden className="size-5" />
             </div>
-            <p className="mb-2 text-[10px] font-medium tracking-[0.17em] text-muted-foreground uppercase">
+            <p className="mb-3 text-xs font-medium text-muted-foreground">
               A second pair of eyes
             </p>
-            <h2 className="text-xl font-semibold tracking-tight">
-              Your words.
-              <br />A fresh perspective.
+            <h2 className="text-base font-medium tracking-tight">
+              A fresh perspective.
             </h2>
             <p className="mt-4 text-xs leading-6 text-muted-foreground">
               Select a passage, or work on the whole draft. Every suggestion is
@@ -133,7 +132,7 @@ export default function Agent({ pane }: PaneProps) {
               ).map((text) => (
                 <Button
                   key={text}
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   className="text-xs"
                   onClick={() => setInstruction(text)}
@@ -164,7 +163,7 @@ export default function Agent({ pane }: PaneProps) {
         {proposal && !pending && (
           <div className="space-y-4">
             <div>
-              <p className="mb-1 text-[10px] font-medium tracking-[0.15em] text-muted-foreground uppercase">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
                 Suggested edit · {proposal.model}
               </p>
               <h3 className="text-sm font-medium">{proposal.instruction}</h3>
@@ -216,7 +215,7 @@ export default function Agent({ pane }: PaneProps) {
           </p>
         )}
       </div>
-      <div className="shrink-0 space-y-3 border-t border-border/60 p-4">
+      <div className="shrink-0 space-y-4 p-5">
         <div className="min-w-0">
           {range ? (
             <ContextChip
@@ -228,7 +227,7 @@ export default function Agent({ pane }: PaneProps) {
               }}
             />
           ) : (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Context: whole draft · {words(doc.text)} words
             </p>
           )}
@@ -274,7 +273,7 @@ export default function Agent({ pane }: PaneProps) {
                 In the Drafts source checkout, install dependencies and start
                 the app. Provider login will then be available in Settings.
               </p>
-              <pre className="mt-2 overflow-auto rounded-lg border border-border bg-background p-3 text-[11px]">
+              <pre className="mt-3 overflow-auto rounded-lg bg-background p-3 text-xs">
                 {'pnpm install --frozen-lockfile\npnpm dev'}
               </pre>
               <p className="mt-2 leading-5 text-muted-foreground">
@@ -303,7 +302,7 @@ export default function Agent({ pane }: PaneProps) {
           </div>
         ) : (
           <form
-            className="overflow-hidden rounded-xl border border-border bg-card shadow-xs focus-within:border-ring"
+            className="overflow-hidden rounded-2xl bg-muted/40 focus-within:ring-2 focus-within:ring-ring"
             onSubmit={(e) => {
               e.preventDefault();
               void ask(instruction);
@@ -331,7 +330,7 @@ export default function Agent({ pane }: PaneProps) {
               }}
             />
             <div className="flex items-center justify-between px-2 pb-2">
-              <span className="px-1 text-[10px] text-muted-foreground">
+              <span className="px-1 text-xs text-muted-foreground">
                 Suggestions, never silent edits.
               </span>
               {pending ? (
@@ -356,7 +355,7 @@ export default function Agent({ pane }: PaneProps) {
             </div>
           </form>
         )}
-        <p className="text-[10px] leading-4 text-muted-foreground/70">
+        <p className="text-xs leading-5 text-muted-foreground">
           Only sent when you ask: this draft and the clips you include.
         </p>
       </div>

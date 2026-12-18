@@ -48,7 +48,7 @@ createRoot(document.getElementById('root')!).render(
         <WorkspaceDrawerProvider>
           <Workspace
             store={store}
-            className="h-full flex-col bg-muted/50 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
+            className="h-full flex-col bg-muted/60 p-2 font-sans text-foreground sm:p-5 [&_[data-workspace-node=content]]:overflow-hidden [&_[data-workspace-node=content]]:rounded-3xl [&_[data-workspace-node=content]]:bg-card [&_[data-workspace-node=content]]:p-2 [&_[data-workspace-node=content]]:shadow-lg [&_[data-workspace-node=content]_[data-workspace-split]]:gap-3"
           />
         </WorkspaceDrawerProvider>
       </WorkspaceProvider>

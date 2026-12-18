@@ -39,7 +39,7 @@ export default function Library({ pane }: PaneProps) {
             <Plus aria-hidden className="size-4" />
           </Button>
         </div>
-        <label className="flex items-center gap-2 rounded-lg bg-background/70 px-2.5 py-2 text-muted-foreground ring-1 ring-border/60 focus-within:ring-ring">
+        <label className="flex items-center gap-2 rounded-xl bg-muted/40 px-3 py-2.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
           <Search aria-hidden className="size-3.5 shrink-0" />
           <input
             aria-label="Search drafts"
@@ -51,7 +51,7 @@ export default function Library({ pane }: PaneProps) {
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-2 pb-4">
-        <p className="px-3 py-2 text-[10px] font-medium tracking-[0.15em] text-muted-foreground uppercase">
+        <p className="px-3 py-3 text-xs font-medium text-muted-foreground">
           All drafts
         </p>
         {!documents.length && (
@@ -64,7 +64,7 @@ export default function Library({ pane }: PaneProps) {
         {documents.map((d) => (
           <div
             key={d.id}
-            className={`group relative mb-1 rounded-xl transition-colors ${doc?.id === d.id ? 'bg-background shadow-xs ring-1 ring-border/60' : 'hover:bg-accent'}`}
+            className={`group relative mb-2 rounded-xl transition-colors ${doc?.id === d.id ? 'bg-muted/60' : 'hover:bg-muted/40'}`}
           >
             <button
               className="w-full rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -74,17 +74,17 @@ export default function Library({ pane }: PaneProps) {
               <div className="flex items-start gap-2">
                 <FileText
                   aria-hidden
-                  className={`mt-0.5 size-3.5 shrink-0 ${doc?.id === d.id ? 'text-primary' : 'text-muted-foreground'}`}
+                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
                 />
                 <div className="min-w-0 flex-1 pr-3">
                   <span className="block truncate text-xs font-medium">
                     {d.title}
                   </span>
-                  <span className="mt-1 line-clamp-2 text-[11px] leading-5 text-muted-foreground">
+                  <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
                     {d.text.replace(/[#*_`]/g, '').trim() ||
                       'An unwritten possibility.'}
                   </span>
-                  <span className="mt-2 block text-[10px] text-muted-foreground/80">
+                  <span className="mt-2 block text-xs text-muted-foreground">
                     {words(d.text)} words · {shortTime(d.updated)}
                   </span>
                 </div>
@@ -107,7 +107,7 @@ export default function Library({ pane }: PaneProps) {
           {error || snapshot.error}
         </p>
       )}
-      <div className="space-y-1 border-t border-border/60 px-3 py-3">
+      <div className="space-y-1 px-3 py-5">
         <Button
           size="sm"
           variant="ghost"
@@ -132,7 +132,7 @@ export default function Library({ pane }: PaneProps) {
           <Download aria-hidden className="size-3.5" />
           Export library
         </Button>
-        <p className="px-2 pt-2 text-[10px] leading-4 text-muted-foreground/70">
+        <p className="px-2 pt-3 text-xs leading-5 text-muted-foreground">
           Private to this browser.
           <br />
           Export a backup to keep it elsewhere.

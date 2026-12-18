@@ -181,11 +181,11 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
       after: 'working',
     });
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-background">
-      <div className="flex flex-wrap items-center gap-1 border-b border-border/60 px-5 py-3">
+    <div className="relative flex h-full min-h-0 flex-col">
+      <div className="flex flex-wrap items-center gap-1 px-5 py-4">
         <span className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
           <span
-            className={`size-1.5 rounded-full ${snapshot.error ? 'bg-destructive' : service.persistent ? 'bg-success' : 'bg-muted-foreground'}`}
+            className={`size-1.5 rounded-full ${snapshot.error ? 'bg-destructive' : 'bg-muted-foreground/50'}`}
           />
           <span className="hidden sm:inline">
             {snapshot.error
@@ -254,7 +254,7 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
         </Button>
       </div>
       <div className="mx-auto w-full max-w-[790px] px-10 pt-9 pb-2 max-sm:px-5">
-        <p className="mb-3 text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+        <p className="mb-3 text-xs font-medium text-muted-foreground">
           Markdown · working draft
         </p>
         <input
@@ -340,7 +340,7 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           </SelectionToolbar>
         </div>
       )}
-      <div className="flex shrink-0 items-center justify-between border-t border-border/60 px-5 py-2 text-[11px] text-muted-foreground">
+      <div className="flex shrink-0 items-center justify-between px-5 py-4 text-xs text-muted-foreground">
         <span>
           {words(doc.text)} words <span className="mx-1 opacity-40">/</span>{' '}
           {doc.text.length} characters

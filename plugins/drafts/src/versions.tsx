@@ -22,7 +22,7 @@ export default function Versions({ pane }: PaneProps) {
       : [];
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="space-y-3 border-b border-border/60 p-4">
+      <div className="space-y-4 p-5">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <History className="size-4" aria-hidden />
           <span>{doc.versions.length} moments, nothing overwritten.</span>
@@ -34,7 +34,7 @@ export default function Versions({ pane }: PaneProps) {
         <div className="flex flex-wrap gap-1">
           <Button
             size="sm"
-            variant="outline"
+            variant="ghost"
             disabled={!selected.length}
             onClick={() =>
               workspace.run('drafts.compare', {

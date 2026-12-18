@@ -19,7 +19,7 @@ export function WritingPaneFrame({
   return (
     <Panel
       aria-label={definition.title}
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border/70 bg-card shadow-xs dark:border-foreground/15 dark:[&_.text-muted-foreground]:text-foreground/70 [&>div]:min-h-0"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent shadow-none dark:[&_.text-muted-foreground]:text-foreground/70 [&>div]:min-h-0"
       bodyClassName="flex min-h-0 flex-1 flex-col !p-0"
       onMouseDownCapture={() => {
         if (!focused) store.run('workspace.focus', { id: pane.id });

@@ -12,28 +12,20 @@ export default function Topbar({ pane }: PaneProps) {
       document.documentElement.classList.contains('dark')
   );
   return (
-    <header className="flex h-full items-center gap-2 border-b border-border/70 bg-background/80 px-3 backdrop-blur-xl sm:gap-3 sm:px-5">
+    <header className="flex h-full items-center gap-2 px-2 sm:gap-3 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <div className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+        <div className="grid size-8 shrink-0 place-items-center text-foreground">
           <FilePenLine aria-hidden className="size-4" />
         </div>
-        <h1 className="text-sm font-semibold tracking-tight">
-          Drafts
-          <span className="ml-2 hidden text-xs font-normal text-muted-foreground sm:inline">
-            A little clearer, every version.
-          </span>
-        </h1>
+        <h1 className="text-sm font-semibold tracking-tight">Drafts</h1>
       </div>
-      <nav
-        aria-label="Writing layout"
-        className="flex gap-0.5 rounded-lg bg-muted/60 p-0.5"
-      >
+      <nav aria-label="Writing layout" className="flex gap-0.5">
         {['write', 'review', 'focus'].map((value) => (
           <Button
             key={value}
             size="sm"
-            variant={mode === value ? 'secondary' : 'ghost'}
-            className="h-7 px-2 text-xs capitalize sm:px-3"
+            variant="ghost"
+            className={`h-8 px-2 text-xs capitalize sm:px-3 ${mode === value ? 'text-primary' : 'text-muted-foreground'}`}
             aria-pressed={mode === value}
             onClick={() => {
               if (snapshot.activeId)
@@ -90,10 +82,7 @@ export default function Topbar({ pane }: PaneProps) {
         </Button>
       </div>
       {(!service.persistent || snapshot.error) && (
-        <span
-          role="alert"
-          className="hidden text-[10px] text-destructive lg:block"
-        >
+        <span role="alert" className="hidden text-xs text-destructive lg:block">
           {snapshot.error
             ? 'Changes not saved'
             : 'Temporary session · export before leaving'}
