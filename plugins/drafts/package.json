@@ -45,7 +45,7 @@
     "@codemirror/view": "^6.38.1",
     "@codemirror/commands": "^6.8.1",
     "@codemirror/lang-markdown": "^6.3.4",
-    "diff": "8.0.2",
+    "@constructive-workspace/text-review": "workspace:*",
     "lucide-react": "^0.577.0",
     "motion": "^13.5.1"
   }

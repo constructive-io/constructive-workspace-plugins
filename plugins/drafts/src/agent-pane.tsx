@@ -4,7 +4,11 @@ import { initialInference } from '@constructive-workspace/plugin-inference';
 import { Button } from '@constructive-io/ui/button';
 import { Textarea } from '@constructive-io/ui/textarea';
 import { ArrowUp, Link2, Sparkles } from 'lucide-react';
-import { ContextChip, ProposalBar, TextDiff } from './blocks.tsx';
+import {
+  ContextChip,
+  ProposalBar,
+  TextDiff,
+} from '@constructive-workspace/text-review';
 import { EmptyDraft, fingerprint, useDraft } from './shared.tsx';
 import { words } from './store.ts';
 

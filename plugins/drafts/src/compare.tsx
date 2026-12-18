@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { updatePane, type PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
 import { Check, GitCompareArrows } from 'lucide-react';
@@ -7,7 +7,7 @@ import {
   textChanges,
   type TextDiffView,
   type TextGranularity,
-} from './blocks.tsx';
+} from '@constructive-workspace/text-review';
 import {
   EmptyDraft,
   shortTime,
@@ -134,6 +134,10 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     (d) => d.id === (pane.context.documentId ?? snapshot.activeId)
   );
   const [notice, setNotice] = useState('');
+  useEffect(
+    () => setNotice(''),
+    [doc?.id, pane.context.before, pane.context.after]
+  );
   if (!doc) return <EmptyDraft />;
   const beforeId =
     doc.versions.find((v) => v.id === pane.context.before)?.id ??
@@ -146,7 +150,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     workspace.update((state) =>
       updatePane<DraftContext>(state, pane.id, (p) => ({
         ...p,
-          context: { ...p.context, before, after },
+        context: { ...p.context, before, after },
       }))
     );
   };

@@ -7,7 +7,7 @@ import {
   GitCompareArrows,
   History,
 } from 'lucide-react';
-import { VersionList } from './blocks.tsx';
+import { VersionList } from '@constructive-workspace/text-review';
 import { EmptyDraft, shortTime, useDraft } from './shared.tsx';
 import { words } from './store.ts';
 import { PasteVersionDialog } from './paste-dialog.tsx';

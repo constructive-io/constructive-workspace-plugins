@@ -18,6 +18,10 @@ the selection-first Markdown editor. Local drafts, versions, comparisons and
 clips work without a key; Settings connects the existing inference service for
 reviewable agent proposals. See the [Drafts guide](plugins/drafts/README.md).
 
+[`@constructive-workspace/text-review`](packages/text-review) is a separate
+component package built on Blocks primitives. It owns the domain-specific
+`diff` dependency; the shared Blocks UI library does not depend on it.
+
 `pnpm dev` launches the demo workspace host (`apps/demo`) with all available plugins loaded, opening **Flow Studio** by default. Open the command palette (`Ctrl/Cmd+K`) or terminal drawer (`Ctrl/Cmd+J`) and run any layout command to explore the other workspaces:
 
 - `layout demo.pi-chat` — **Pi Harness Chat** (session list and streaming chat; runs live on loopback with `DEEPSEEK_API_KEY`, otherwise uses a deterministic demo)

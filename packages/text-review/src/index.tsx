@@ -1,6 +1,5 @@
-// Installed from Constructive Blocks text-review (6f795a74add51c8e718c16b2e0dc1dd489637b36).
-// MIT © Constructive. Canonical source: https://raw.githubusercontent.com/constructive-io/blocks/6f795a74add51c8e718c16b2e0dc1dd489637b36/packages/ui/src/components/text-review.tsx
-// Refresh with plugins/drafts/install-blocks.ts; make reusable changes upstream.
+// Domain-specific review components compose Blocks primitives; diff belongs
+// to this package, not to the shared Blocks UI library.
 'use client';
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';

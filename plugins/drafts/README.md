@@ -105,14 +105,12 @@ reselect and retry. Stop/unmount aborts the turn. Errors leave the draft intact.
 The current session transport limits an agent request to ~31KB; longer drafts
 remain editable and comparable but require splitting for agent work.
 
-## Blocks provenance
+## Review components
 
-`src/blocks.tsx` is editable MIT registry source installed from the reusable
-`text-review` block upstream in [Blocks #87](https://github.com/constructive-io/blocks/pull/87).
-It is not app-owned UI: reusable changes go to Blocks first. The source is
-pinned and refreshable with
-`node --experimental-strip-types plugins/drafts/install-blocks.ts` from the
-repository root; that script adjusts only the Button and `cn` import paths.
-Once published, hosts can instead import `@constructive-io/ui/text-review`.
+Drafts imports `@constructive-workspace/text-review` from the sibling
+[`packages/text-review`](../../packages/text-review) package. It owns `diff` and
+composes Blocks primitives without putting domain-specific dependencies in the
+shared Blocks UI library. Other applications can consume it without Drafts.
+Hosts must scan that package's `src` directory in their Tailwind stylesheet.
 
 Checks: `pnpm typecheck && pnpm test && pnpm build` from the repository root.

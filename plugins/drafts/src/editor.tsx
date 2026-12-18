@@ -14,7 +14,7 @@ import {
   GitCompareArrows,
   Sparkles,
 } from 'lucide-react';
-import { SelectionToolbar } from './blocks.tsx';
+import { SelectionToolbar } from '@constructive-workspace/text-review';
 import {
   EmptyDraft,
   download,

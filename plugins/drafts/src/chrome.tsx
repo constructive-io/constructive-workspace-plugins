@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   API_VERSION,
   defineExtension,
@@ -16,8 +16,14 @@ export function WritingPaneFrame({
   definition,
   children,
 }: PaneFrameProps) {
+  const surface = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focused)
+      surface.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [focused]);
   return (
     <Panel
+      ref={surface}
       aria-label={definition.title}
       className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent p-0 dark:[&_.text-muted-foreground]:text-foreground/70 [&>div]:min-h-0"
       style={{ boxShadow: 'none' }}

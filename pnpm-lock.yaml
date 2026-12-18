@@ -124,6 +124,21 @@ importers:
         specifier: ^7.3.1
         version: 7.3.8(@types/node@25.9.12)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.0)
 
+  packages/text-review:
+    dependencies:
+      '@constructive-io/ui':
+        specifier: ^0.17.2
+        version: 0.17.2(9a6b7d1cc0b7327496c2f1650a303c36)
+      diff:
+        specifier: 8.0.2
+        version: 8.0.2
+      lucide-react:
+        specifier: ^0.577.0
+        version: 0.577.0(react@19.3.1)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+
   plugins/asset-studio:
     dependencies:
       '@constructive-io/ui':
@@ -245,9 +260,9 @@ importers:
       '@constructive-io/ui':
         specifier: ^0.17.2
         version: 0.17.2(9a6b7d1cc0b7327496c2f1650a303c36)
-      diff:
-        specifier: 8.0.2
-        version: 8.0.2
+      '@constructive-workspace/text-review':
+        specifier: workspace:*
+        version: link:../../packages/text-review
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(react@19.3.1)
