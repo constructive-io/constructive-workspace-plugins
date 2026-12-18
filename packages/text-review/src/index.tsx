@@ -17,6 +17,7 @@ import { cn } from '@constructive-io/ui';
 
 export type TextGranularity = 'words' | 'sentences' | 'lines';
 export type TextDiffView = 'inline' | 'unified' | 'split';
+export type TextReviewDecision = 'keep' | 'discard';
 export type TextChange = {
   id: string;
   before: string;
@@ -110,6 +111,8 @@ export type TextDiffProps = {
   view?: TextDiffView;
   onKeep?(change: TextChange): void;
   onDiscard?(change: TextChange): void;
+  /** Controlled decisions, keyed by TextChange.id. Omit for an undecided diff. */
+  decisions?: Readonly<Record<string, TextReviewDecision>>;
   /** Label these for the direction of the host's comparison. */
   keepLabel?: string;
   discardLabel?: string;
@@ -124,6 +127,7 @@ export function TextDiff({
   view = 'inline',
   onKeep,
   onDiscard,
+  decisions,
   keepLabel = 'Keep change',
   discardLabel = 'Discard change',
   className,
@@ -148,33 +152,55 @@ export function TextDiff({
     ) : (
       text
     );
-  const actions = (change: TextChange) =>
-    (onKeep || onDiscard) && (
-      <span className="mx-1 inline-flex items-center gap-0.5 align-middle select-none">
-        {onKeep && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={keepLabel}
-            title={keepLabel}
-            onClick={() => onKeep(change)}
-          >
-            <Check aria-hidden className="size-3" />
-          </Button>
-        )}
-        {onDiscard && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={discardLabel}
-            title={discardLabel}
-            onClick={() => onDiscard(change)}
-          >
-            <X aria-hidden className="size-3" />
-          </Button>
-        )}
-      </span>
+  const actions = (change: TextChange) => {
+    const decision = decisions?.[change.id];
+    return (
+      (onKeep || onDiscard) && (
+        <span className="mx-1 inline-flex items-center gap-0.5 align-middle select-none">
+          {decision && (
+            <span
+              className="px-1 text-xs font-medium text-primary"
+              role="status"
+            >
+              {decision === 'keep' ? 'Kept' : 'Discarded'}
+            </span>
+          )}
+          {onKeep && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={keepLabel}
+              title={keepLabel}
+              aria-pressed={decisions ? decision === 'keep' : undefined}
+              className={cn(
+                decision === 'keep' &&
+                  'bg-primary/10 text-primary hover:bg-primary/15'
+              )}
+              onClick={() => onKeep(change)}
+            >
+              <Check aria-hidden className="size-3" />
+            </Button>
+          )}
+          {onDiscard && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={discardLabel}
+              title={discardLabel}
+              aria-pressed={decisions ? decision === 'discard' : undefined}
+              className={cn(
+                decision === 'discard' &&
+                  'bg-primary/10 text-primary hover:bg-primary/15'
+              )}
+              onClick={() => onDiscard(change)}
+            >
+              <X aria-hidden className="size-3" />
+            </Button>
+          )}
+        </span>
+      )
     );
+  };
   const side = (key: 'before' | 'after') => (
     <div className="min-w-0 whitespace-pre-wrap break-words p-4 leading-8">
       {changes.map((change) => (

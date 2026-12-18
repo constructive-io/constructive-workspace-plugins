@@ -13,6 +13,8 @@ import {
 
 Exports word/sentence/line diff calculation and presentation, per-change review
 callbacks, version lists, selection actions, context chips and proposal controls.
+Pass a controlled `decisions` record (`TextChange.id` → `'keep' | 'discard'`) to
+`TextDiff` to show the chosen action inline and expose each button's pressed state.
 Hosts retain ownership of storage, inference, selection offsets and decisions.
 Diff offsets use UTF-16, matching DOM/CodeMirror. Large unrelated diffs are bounded;
 Unicode word boundaries, copied raw whitespace and final-newline markers survive.

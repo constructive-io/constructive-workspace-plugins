@@ -19,7 +19,9 @@ type RetryTarget = Pick<
 
 const noSubscribe = () => () => {};
 export default function Agent({ pane }: PaneProps) {
-  const { workspace, service, store, doc, selection } = useDraft(pane.id);
+  const { workspace, service, store, doc, selection, session } = useDraft(
+    pane.id
+  );
   const inference = workspace.services.inference;
   const connection = useSyncExternalStore(
     inference?.subscribe ?? noSubscribe,
@@ -31,13 +33,16 @@ export default function Agent({ pane }: PaneProps) {
   const [stream, setStream] = useState('');
   const [error, setError] = useState('');
   const [failed, setFailed] = useState<RetryTarget>();
-  const [contexts, setContexts] = useState<string[]>([]);
+  // Session state survives tab and layout unmounts. Keep choices per draft,
+  // and ignore removed clips rather than counting stale IDs.
+  const contexts = (session?.contextClips?.[doc?.id ?? ''] ?? []).filter((id) =>
+    doc?.clips.some((clip) => clip.id === id)
+  );
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     setError('');
     setFailed(undefined);
     setStream('');
-    setContexts([]);
     return () => {
       controller.current?.abort();
     };
@@ -280,17 +285,21 @@ export default function Agent({ pane }: PaneProps) {
               Include saved clips ({contexts.length})
             </summary>
             <div className="mt-2 max-h-28 space-y-2 overflow-auto">
+              <p className="leading-5">
+                Include several passages together. Save more with Clip in the
+                selection bar.
+              </p>
               {doc.clips.map((c) => (
                 <label key={c.id} className="flex items-start gap-2">
                   <input
                     type="checkbox"
                     checked={contexts.includes(c.id)}
                     onChange={(e) =>
-                      setContexts((ids) =>
-                        e.target.checked
-                          ? [...ids, c.id]
-                          : ids.filter((id) => id !== c.id)
-                      )
+                      workspace.run('drafts.includeClip', {
+                        document: doc.id,
+                        clip: c.id,
+                        included: e.target.checked,
+                      })
                     }
                   />
                   <span className="line-clamp-2">{c.text}</span>

@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import {
   useFollowed,
+  useWorkspace,
   useWorkspaceStore,
 } from '@constructive-workspace/core/react';
 import { Button } from '@constructive-io/ui/button';
 import { FilePenLine } from 'lucide-react';
 import type { DraftAgent } from './agent.ts';
 import type { DraftsStore } from './store.ts';
+import type { DraftsSession } from './session.ts';
 
 export type DraftsService = {
   documents: DraftsStore;
@@ -53,6 +55,8 @@ export function readSelection(
 }
 export function useDraft(paneId: string) {
   const workspace = useWorkspaceStore();
+  const session = useWorkspace((state) => state.transient.drafts) as
+    DraftsSession | undefined;
   const service = workspace.services.drafts;
   if (!service)
     throw new Error(
@@ -81,6 +85,7 @@ export function useDraft(paneId: string) {
     doc,
     selection,
     process,
+    session,
   };
 }
 export function EmptyDraft() {

@@ -14,23 +14,29 @@ import {
   useDraft,
   type DraftContext,
 } from './shared.tsx';
+import { readReview, type DraftReviewSession } from './session.ts';
 
 const picker =
   'max-w-full min-w-0 rounded-lg border-0 bg-muted/40 px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring';
 function Review({
   before,
   after,
+  review,
+  onReview,
   save,
 }: {
   before: string;
   after: string;
+  review: DraftReviewSession;
+  onReview(review: DraftReviewSession): void;
   save(text: string): void;
 }) {
-  const [view, setView] = useState<TextDiffView>('inline');
-  const [granularity, setGranularity] = useState<TextGranularity>('words');
-  const [decisions, setDecisions] = useState<
-    Record<string, 'keep' | 'discard'>
-  >({});
+  const { view, granularity, decisions } = review;
+  const setDecisions = (
+    change: (
+      current: DraftReviewSession['decisions']
+    ) => DraftReviewSession['decisions']
+  ) => onReview({ ...review, decisions: change(decisions) });
   const changes = useMemo(
     () => textChanges(before, after, granularity),
     [before, after, granularity]
@@ -48,7 +54,9 @@ function Review({
           aria-label="Diff view"
           className={picker}
           value={view}
-          onChange={(e) => setView(e.target.value as TextDiffView)}
+          onChange={(e) =>
+            onReview({ ...review, view: e.target.value as TextDiffView })
+          }
         >
           <option value="inline">In text</option>
           <option value="unified">Unified</option>
@@ -59,8 +67,11 @@ function Review({
           className={picker}
           value={granularity}
           onChange={(e) => {
-            setGranularity(e.target.value as TextGranularity);
-            setDecisions({});
+            onReview({
+              ...review,
+              granularity: e.target.value as TextGranularity,
+              decisions: {},
+            });
           }}
         >
           <option value="words">Words</option>
@@ -77,6 +88,7 @@ function Review({
           after={after}
           view={view}
           granularity={granularity}
+          decisions={decisions}
           onKeep={(c) => setDecisions((d) => ({ ...d, [c.id]: 'keep' }))}
           onDiscard={(c) => setDecisions((d) => ({ ...d, [c.id]: 'discard' }))}
         />
@@ -115,7 +127,7 @@ function Review({
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-4">
         <span role="status" className="mr-auto text-xs text-muted-foreground">
           {changed.filter((c) => decisions[c.id] === 'discard').length}{' '}
-          discarded · nothing applied yet
+          discarded in this review
         </span>
         <Button
           className="scroll-my-2"
@@ -130,7 +142,7 @@ function Review({
   );
 }
 export default function Compare({ pane }: PaneProps<DraftContext>) {
-  const { workspace, store, snapshot } = useDraft(pane.id);
+  const { workspace, store, snapshot, session } = useDraft(pane.id);
   const doc = snapshot.documents.find(
     (d) => d.id === (pane.context.documentId ?? snapshot.activeId)
   );
@@ -139,7 +151,19 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     () => setNotice(''),
     [doc?.id, pane.context.before, pane.context.after]
   );
-  if (!doc) return <EmptyDraft />;
+  const review = doc ? readReview(session, doc, pane.context) : undefined;
+  useEffect(() => {
+    // Commit resets too: returning to an earlier pair must not revive discards.
+    if (
+      doc &&
+      doc.id === snapshot.activeId &&
+      review &&
+      review !== session?.reviews?.[doc.id]
+    )
+      workspace.run('drafts.reviewState', { document: doc.id, review });
+  }, [doc?.id, snapshot.activeId, review, session, workspace]);
+  if (!doc || !review) return <EmptyDraft />;
+  const { beforeId, afterId, before, after } = review;
   if (doc.id !== snapshot.activeId)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
@@ -155,12 +179,6 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
         </Button>
       </div>
     );
-  const beforeId =
-    doc.versions.find((v) => v.id === pane.context.before)?.id ??
-    doc.versions.at(-2)?.id ??
-    doc.head;
-  const afterId =
-    doc.versions.find((v) => v.id === pane.context.after)?.id ?? 'working';
   const choose = (before: string, after: string) => {
     setNotice('');
     workspace.update((state) =>
@@ -170,11 +188,6 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
       }))
     );
   };
-  const before = doc.versions.find((v) => v.id === beforeId)?.text ?? '';
-  const after =
-    afterId === 'working'
-      ? doc.text
-      : (doc.versions.find((v) => v.id === afterId)?.text ?? '');
   const options = doc.versions.map((v, i) => (
     <option key={v.id} value={v.id}>
       v{i + 1} · {v.message} · {shortTime(v.at)}
@@ -235,6 +248,10 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
         key={`${doc.id}:${beforeId}:${afterId}:${afterId === 'working' ? doc.text : ''}`}
         before={before}
         after={after}
+        review={review}
+        onReview={(review) =>
+          workspace.run('drafts.reviewState', { document: doc.id, review })
+        }
         save={(text) => {
           if (store.getSnapshot().activeId !== doc.id) return;
           if (store.document(doc.id)?.text === text) {
