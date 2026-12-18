@@ -25,7 +25,11 @@ export default function Versions({ pane }: PaneProps) {
       <div className="space-y-4 p-5">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <History className="size-4" aria-hidden />
-          <span>{doc.versions.length} moments, nothing overwritten.</span>
+          <span>
+            {doc.versions.length}{' '}
+            {doc.versions.length === 1 ? 'moment' : 'moments'}, nothing
+            overwritten.
+          </span>
         </div>
         <p className="text-xs leading-5 text-muted-foreground">
           Select a version to compare with your draft. Shift-click to compare
@@ -36,13 +40,16 @@ export default function Versions({ pane }: PaneProps) {
             size="sm"
             variant="ghost"
             disabled={!selected.length}
-            onClick={() =>
+            onClick={() => {
+              const ordered = doc.versions.filter((v) =>
+                selected.includes(v.id)
+              );
               workspace.run('drafts.compare', {
                 document: doc.id,
-                before: selected.at(-2) ?? selected[0]!,
-                after: selected.length > 1 ? selected.at(-1)! : 'working',
-              })
-            }
+                before: ordered[0]!.id,
+                after: ordered.length > 1 ? ordered[1]!.id : 'working',
+              });
+            }}
           >
             <GitCompareArrows aria-hidden className="size-3.5" />
             Compare
@@ -51,6 +58,20 @@ export default function Versions({ pane }: PaneProps) {
             <ClipboardPaste aria-hidden className="size-3.5" />
             Paste version
           </Button>
+          {selected.length === 1 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              title="Branch the selected version into a separate draft"
+              onClick={() => {
+                const id = store.branch(doc.id, selected[0]!);
+                workspace.run('drafts.open', { document: id });
+              }}
+            >
+              <GitBranch aria-hidden className="size-3.5" />
+              Branch draft
+            </Button>
+          )}
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-3">
@@ -66,35 +87,20 @@ export default function Versions({ pane }: PaneProps) {
           }
           onStar={(id) => store.star(doc.id, id)}
           onRestore={(id) => store.restore(doc.id, id)}
-          versions={[...doc.versions].reverse().map((v) => {
+          versions={[...doc.versions].reverse().map((v, i) => {
             const parent = doc.versions.find((p) => p.id === v.parent);
             const delta = words(v.text) - words(parent?.text ?? '');
             return {
               id: v.id,
-              title: `${v.message}${v.id === doc.head ? ' · current' : ''}`,
+              title: `v${doc.versions.length - i} · ${v.message}${v.id === doc.head ? ' · current' : ''}`,
               author: v.author,
               time: shortTime(v.at),
               starred: v.starred,
-              added: Math.max(0, delta),
-              removed: Math.max(0, -delta),
+              wordDelta: delta,
               depth: v.restoredFrom ? 1 : 0,
             };
           })}
         />
-        {selected.length === 1 && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="mt-4 text-xs"
-            onClick={() => {
-              const id = store.branch(doc.id, selected[0]!);
-              workspace.run('drafts.open', { document: id });
-            }}
-          >
-            <GitBranch aria-hidden className="size-3.5" />
-            Branch into a separate draft
-          </Button>
-        )}
       </div>
       <PasteVersionDialog
         open={paste}

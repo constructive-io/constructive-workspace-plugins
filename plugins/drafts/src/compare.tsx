@@ -68,7 +68,7 @@ function Review({
           <option value="lines">Lines</option>
         </select>
         <span className="ml-auto text-xs text-muted-foreground">
-          {changed.length} changes
+          {changed.length} {changed.length === 1 ? 'change' : 'changes'}
         </span>
       </div>
       <div className="min-h-32 grow shrink-0 px-6 py-6">
@@ -140,6 +140,21 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     [doc?.id, pane.context.before, pane.context.after]
   );
   if (!doc) return <EmptyDraft />;
+  if (doc.id !== snapshot.activeId)
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+        <p className="text-sm text-muted-foreground">
+          This comparison belongs to {doc.title}. Open it to continue reviewing.
+        </p>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => workspace.run('drafts.open', { document: doc.id })}
+        >
+          Open this draft
+        </Button>
+      </div>
+    );
   const beforeId =
     doc.versions.find((v) => v.id === pane.context.before)?.id ??
     doc.versions.at(-2)?.id ??
@@ -160,9 +175,9 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     afterId === 'working'
       ? doc.text
       : (doc.versions.find((v) => v.id === afterId)?.text ?? '');
-  const options = doc.versions.map((v) => (
+  const options = doc.versions.map((v, i) => (
     <option key={v.id} value={v.id}>
-      {v.message} · {shortTime(v.at)}
+      v{i + 1} · {v.message} · {shortTime(v.at)}
     </option>
   ));
   return (
@@ -221,6 +236,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
         before={before}
         after={after}
         save={(text) => {
+          if (store.getSnapshot().activeId !== doc.id) return;
           if (store.document(doc.id)?.text === text) {
             setNotice(
               'Your draft already matches this review. No new version was needed.'
