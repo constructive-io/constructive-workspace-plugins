@@ -130,6 +130,16 @@ export function createDraftsNode(options: {
             void entry.ready.catch(() => sessions.delete(id));
           }
           entry.touched = Date.now();
+          if (request.method === 'GET') {
+            // A proposal has one subscriber. Its browser adapter closes SSE
+            // on completion/cancel; release the isolated harness immediately.
+            const subscribed = entry;
+            response.once('close', () => {
+              if (sessions.get(id) !== subscribed) return;
+              sessions.delete(id);
+              void subscribed.ready.then((s) => s.close()).catch(() => {});
+            });
+          }
           return (await entry.ready).session;
         },
         () => !closing && options.authorize(request)
