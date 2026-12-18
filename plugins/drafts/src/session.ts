@@ -3,8 +3,11 @@ import type {
   TextGranularity,
   TextReviewDecision,
 } from '@constructive-workspace/text-review';
+import type { DraftDocument } from './store.ts';
 
 export type DraftReviewSession = {
+  beforeId: string;
+  afterId: string;
   before: string;
   after: string;
   view: TextDiffView;
@@ -16,15 +19,38 @@ export type DraftsSession = {
   reviews?: Record<string, DraftReviewSession>;
 };
 
-/** Never reuse offset-keyed decisions against different text. */
+/** Restore the comparison as well as its decisions, never against new text. */
 export function readReview(
   session: DraftsSession | undefined,
-  document: string,
-  before: string,
-  after: string
+  document: DraftDocument,
+  context: { before?: string; after?: string } = {}
 ): DraftReviewSession {
-  const review = session?.reviews?.[document];
-  return review?.before === before && review.after === after
+  const review = session?.reviews?.[document.id];
+  const beforeId =
+    document.versions.find((v) => v.id === (context.before ?? review?.beforeId))
+      ?.id ??
+    document.versions.at(-2)?.id ??
+    document.head;
+  const requestedAfter = context.after ?? review?.afterId;
+  const afterId =
+    document.versions.find((v) => v.id === requestedAfter)?.id ?? 'working';
+  const before = document.versions.find((v) => v.id === beforeId)?.text ?? '';
+  const after =
+    afterId === 'working'
+      ? document.text
+      : (document.versions.find((v) => v.id === afterId)?.text ?? '');
+  return review?.beforeId === beforeId &&
+    review.afterId === afterId &&
+    review.before === before &&
+    review.after === after
     ? review
-    : { before, after, view: 'inline', granularity: 'words', decisions: {} };
+    : {
+        beforeId,
+        afterId,
+        before,
+        after,
+        view: 'inline',
+        granularity: 'words',
+        decisions: {},
+      };
 }

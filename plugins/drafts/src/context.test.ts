@@ -65,6 +65,10 @@ describe('Writing partner clip context', () => {
   it('retains review decisions across compact tabs and modes, but never against changed text', () => {
     const documents = createDraftsStore({ sample: false });
     const id = documents.create('Review', 'Old text');
+    const before = documents.document(id)!.head;
+    documents.pasteVersion(id, 'New text');
+    const after = documents.document(id)!.head;
+    documents.pasteVersion(id, 'Another text');
     const store = createWorkspaceStore({
       extensions: [drafts],
       layout: 'drafts.compactReview',
@@ -73,7 +77,7 @@ describe('Writing partner clip context', () => {
     const session = () =>
       store.getState().transient.drafts as DraftsSession | undefined;
     const review = {
-      ...readReview(session(), id, 'Old text', 'New text'),
+      ...readReview(session(), documents.document(id)!, { before, after }),
       decisions: { '0:0': 'discard' as const },
     };
     store.run('drafts.reviewState', { document: id, review });
@@ -84,19 +88,51 @@ describe('Writing partner clip context', () => {
     store.run('workspace.focus', {
       id: panes.find((p) => p.kind === 'drafts.compare')!.id,
     });
-    expect(readReview(session(), id, 'Old text', 'New text')).toEqual(review);
+    expect(readReview(session(), documents.document(id)!)).toEqual(review);
     store.run('workspace.layout', { name: 'drafts.compact' });
     store.run('workspace.layout', { name: 'drafts.compactReview' });
-    expect(readReview(session(), id, 'Old text', 'New text')).toEqual(review);
+    // A new pane has no context: the exact non-default version pair survives.
+    expect(readReview(session(), documents.document(id)!)).toEqual(review);
     expect(
-      readReview(session(), id, 'Other old text', 'New text').decisions
+      readReview(session(), documents.document(id)!, {
+        before,
+        after: 'working',
+      }).decisions
     ).toEqual({});
+    const second = documents.create('Another draft', 'Different text');
     expect(
-      readReview(session(), id, 'Old text', 'Newer text').decisions
+      readReview(session(), documents.document(second)!).decisions
     ).toEqual({});
-    expect(
-      readReview(session(), 'another-draft', 'Old text', 'New text').decisions
-    ).toEqual({});
+    documents.dispose();
+  });
+
+  it('does not revive discards after changing and returning to a comparison', () => {
+    const documents = createDraftsStore({ sample: false });
+    const id = documents.create('Review', 'Old text');
+    const before = documents.document(id)!.head;
+    documents.edit(id, 'New text');
+    const store = createWorkspaceStore({
+      extensions: [drafts],
+      layout: 'drafts.review',
+      services: { drafts: { documents } },
+    });
+    const session = () =>
+      store.getState().transient.drafts as DraftsSession | undefined;
+    const read = () =>
+      readReview(session(), documents.document(id)!, {
+        before,
+        after: 'working',
+      });
+    store.run('drafts.reviewState', {
+      document: id,
+      review: { ...read(), decisions: { '0:0': 'discard' } },
+    });
+    expect(read().decisions).toEqual({ '0:0': 'discard' });
+    documents.edit(id, 'Newer text');
+    // Compare synchronizes an empty decision map even without a button click.
+    store.run('drafts.reviewState', { document: id, review: read() });
+    documents.edit(id, 'New text');
+    expect(read().decisions).toEqual({});
     documents.dispose();
   });
 });

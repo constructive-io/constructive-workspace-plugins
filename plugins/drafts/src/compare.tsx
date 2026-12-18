@@ -150,13 +150,14 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     () => setNotice(''),
     [doc?.id, pane.context.before, pane.context.after]
   );
-  if (!doc) return <EmptyDraft />;
-  const beforeId =
-    doc.versions.find((v) => v.id === pane.context.before)?.id ??
-    doc.versions.at(-2)?.id ??
-    doc.head;
-  const afterId =
-    doc.versions.find((v) => v.id === pane.context.after)?.id ?? 'working';
+  const review = doc ? readReview(session, doc, pane.context) : undefined;
+  useEffect(() => {
+    // Commit resets too: returning to an earlier pair must not revive discards.
+    if (doc && review && review !== session?.reviews?.[doc.id])
+      workspace.run('drafts.reviewState', { document: doc.id, review });
+  }, [doc?.id, review, session, workspace]);
+  if (!doc || !review) return <EmptyDraft />;
+  const { beforeId, afterId, before, after } = review;
   const choose = (before: string, after: string) => {
     setNotice('');
     workspace.update((state) =>
@@ -166,11 +167,6 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
       }))
     );
   };
-  const before = doc.versions.find((v) => v.id === beforeId)?.text ?? '';
-  const after =
-    afterId === 'working'
-      ? doc.text
-      : (doc.versions.find((v) => v.id === afterId)?.text ?? '');
   const options = doc.versions.map((v) => (
     <option key={v.id} value={v.id}>
       {v.message} · {shortTime(v.at)}
@@ -216,7 +212,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
         key={`${doc.id}:${beforeId}:${afterId}:${afterId === 'working' ? doc.text : ''}`}
         before={before}
         after={after}
-        review={readReview(session, doc.id, before, after)}
+        review={review}
         onReview={(review) =>
           workspace.run('drafts.reviewState', { document: doc.id, review })
         }
