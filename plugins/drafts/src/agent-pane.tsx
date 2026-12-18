@@ -131,8 +131,11 @@ export default function Agent({ pane }: PaneProps) {
     }
   }
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-auto p-5">
+    <div
+      className="drafts-partner flex h-full min-h-0 flex-col"
+      data-idle={!proposal && !pending && !error}
+    >
+      <div className="drafts-partner-output min-h-0 flex-1 overflow-auto p-5">
         {!proposal && !pending && !error && (
           <div className="py-7">
             <div className="mb-6 text-foreground">
@@ -148,26 +151,6 @@ export default function Agent({ pane }: PaneProps) {
               Select a passage, or work on the whole draft. Every suggestion is
               yours to accept, change, or leave behind.
             </p>
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {(inference && connection.configured
-                ? [
-                    'Make this clearer',
-                    'A little shorter',
-                    'Try another opening',
-                  ]
-                : []
-              ).map((text) => (
-                <Button
-                  key={text}
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs"
-                  onClick={() => setInstruction(text)}
-                >
-                  {text}
-                </Button>
-              ))}
-            </div>
           </div>
         )}
         {pending && (
@@ -244,7 +227,30 @@ export default function Agent({ pane }: PaneProps) {
           </div>
         )}
       </div>
-      <div className="min-h-0 space-y-4 overflow-y-auto p-5">
+      {!proposal &&
+        !pending &&
+        !error &&
+        inference &&
+        connection.configured && (
+          <div className="flex shrink-0 flex-wrap gap-1.5 px-5 py-2">
+            {[
+              'Make this clearer',
+              'A little shorter',
+              'Try another opening',
+            ].map((text) => (
+              <Button
+                key={text}
+                variant="ghost"
+                size="sm"
+                className="text-xs"
+                onClick={() => setInstruction(text)}
+              >
+                {text}
+              </Button>
+            ))}
+          </div>
+        )}
+      <div className="drafts-partner-composer min-h-0 space-y-4 overflow-y-auto p-5">
         {error && (
           <div className="flex items-start gap-2 rounded-lg bg-destructive/5 p-3 text-xs leading-5">
             <p role="alert" className="min-w-0 flex-1 text-destructive">
@@ -353,7 +359,13 @@ export default function Agent({ pane }: PaneProps) {
           </div>
         ) : (
           <form
-            className="overflow-hidden rounded-2xl bg-muted/40 focus-within:ring-2 focus-within:ring-ring"
+            className="scroll-my-2 overflow-hidden rounded-2xl bg-muted/40 focus-within:inset-ring-2 focus-within:inset-ring-ring"
+            onFocusCapture={(event) => {
+              event.currentTarget.scrollIntoView({
+                block: 'nearest',
+                inline: 'nearest',
+              });
+            }}
             onSubmit={(e) => {
               e.preventDefault();
               void ask(instruction);

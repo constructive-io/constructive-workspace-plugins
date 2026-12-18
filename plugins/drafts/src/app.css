@@ -4,6 +4,23 @@
 }
 
 @media (max-height: 600px) {
+  /* Prefer the writing controls over idle welcome copy on short screens.
+   * One scroll surface keeps the composer whole instead of two tiny windows. */
+  .drafts-partner[data-idle='true'] {
+    overflow-y: auto;
+    scroll-padding-block: 8px;
+  }
+
+  .drafts-partner[data-idle='true'] .drafts-partner-output {
+    display: none;
+  }
+
+  .drafts-partner[data-idle='true'] .drafts-partner-composer {
+    flex-shrink: 0;
+    overflow: visible;
+    padding-top: 8px;
+  }
+
   .drafts-library-header {
     padding-block: 8px;
     row-gap: 8px;
