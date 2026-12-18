@@ -20,6 +20,9 @@ import {
 export function createDraftsNode(options: {
   authPath: string;
   authorize(request: IncomingMessage): boolean | Promise<boolean>;
+  /** Hosts with short-lived configuration loaders can preload the SDK while
+   * their loader is still alive, then reuse it for request-time sessions. */
+  runtime?: Awaited<ReturnType<typeof loadPiRuntime>>;
 }) {
   let inference: ReturnType<typeof createInference> | undefined;
   let root: Promise<string> | undefined;
@@ -28,7 +31,7 @@ export function createDraftsNode(options: {
   const getInference = () =>
     (inference ??= createInference({ authPath: options.authPath }));
   async function start(id: string) {
-    const pi = await loadPiRuntime();
+    const pi = options.runtime ?? (await loadPiRuntime());
     const { runtime } = await getInference();
     const models = await getConnectedModels(runtime);
     if (!models.length)
