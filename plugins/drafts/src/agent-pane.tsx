@@ -10,7 +10,12 @@ import {
   TextDiff,
 } from '@constructive-workspace/text-review';
 import { EmptyDraft, fingerprint, useDraft } from './shared.tsx';
-import { words } from './store.ts';
+import { words, type DraftProposal } from './store.ts';
+
+type RetryTarget = Pick<
+  DraftProposal,
+  'baseText' | 'from' | 'to' | 'instruction'
+>;
 
 const noSubscribe = () => () => {};
 export default function Agent({ pane }: PaneProps) {
@@ -25,10 +30,12 @@ export default function Agent({ pane }: PaneProps) {
   const [pending, setPending] = useState(false);
   const [stream, setStream] = useState('');
   const [error, setError] = useState('');
+  const [failed, setFailed] = useState<RetryTarget>();
   const [contexts, setContexts] = useState<string[]>([]);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     setError('');
+    setFailed(undefined);
     setStream('');
     setContexts([]);
     return () => {
@@ -45,26 +52,35 @@ export default function Agent({ pane }: PaneProps) {
       : undefined;
   const proposal = doc.proposal;
   const stale = proposal && proposal.baseText !== doc.text;
-  async function ask(text: string, retry = false) {
+  const wholeDraft = (target: RetryTarget) =>
+    target.from === 0 && target.to === target.baseText.length;
+  async function ask(text: string, prior?: RetryTarget) {
     if (!doc || pending || !text.trim()) return;
     if (!connection.configured || !service.agent) {
       workspace.run('chrome.settings', { section: 'inference.providers' });
       return;
     }
-    const prior = retry ? doc.proposal : undefined;
-    if (retry && prior && prior.baseText !== doc.text && !range) {
+    if (prior && prior.baseText !== doc.text && !wholeDraft(prior) && !range) {
       setError('The draft changed. Select the passage again before retrying.');
       return;
     }
-    const from = range?.from ?? (prior?.baseText === doc.text ? prior.from : 0);
-    const to =
-      range?.to ?? (prior?.baseText === doc.text ? prior.to : doc.text.length);
+    // Retry the captured target, not an unrelated selection made during review.
+    // A stale passage needs a new selection; a whole-draft retry uses current text.
+    const target =
+      prior && wholeDraft(prior)
+        ? undefined
+        : prior?.baseText === doc.text
+          ? prior
+          : range;
+    const from = target?.from ?? 0;
+    const to = target?.to ?? doc.text.length;
     const base = doc.text;
     const id = doc.id;
     const abort = new AbortController();
     controller.current = abort;
     setPending(true);
     setError('');
+    setFailed(undefined);
     setStream('');
     try {
       const result = await service.agent.propose(
@@ -94,12 +110,14 @@ export default function Agent({ pane }: PaneProps) {
       );
       setStream('');
     } catch (cause) {
-      if (!abort.signal.aborted)
+      if (!abort.signal.aborted) {
+        setFailed({ baseText: base, from, to, instruction: text });
         setError(
           cause instanceof Error
             ? cause.message
             : 'Could not create a suggestion. Your draft is unchanged.'
         );
+      }
     } finally {
       if (controller.current === abort) {
         controller.current = null;
@@ -110,7 +128,7 @@ export default function Agent({ pane }: PaneProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="min-h-0 flex-1 overflow-auto p-5">
-        {!proposal && !pending && (
+        {!proposal && !pending && !error && (
           <div className="py-7">
             <div className="mb-6 text-foreground">
               <Sparkles aria-hidden className="size-5" />
@@ -182,8 +200,10 @@ export default function Agent({ pane }: PaneProps) {
                 className="rounded-lg bg-destructive/5 p-3 text-xs leading-5 text-destructive"
               >
                 The draft changed while this suggestion was being written. It
-                cannot overwrite your newer work. Select the passage again and
-                retry.
+                cannot overwrite your newer work.{' '}
+                {wholeDraft(proposal)
+                  ? 'Retry to get a suggestion for your latest draft.'
+                  : 'Select the passage again and retry.'}
               </p>
             )}
             <ProposalBar
@@ -191,6 +211,14 @@ export default function Agent({ pane }: PaneProps) {
               onAccept={() => {
                 try {
                   store.accept(doc.id);
+                  if (pane.follow)
+                    workspace.run('workspace.select', {
+                      id: pane.id,
+                      items: [],
+                    });
+                  setInstruction((current) =>
+                    current === proposal.instruction ? '' : current
+                  );
                   setError('');
                 } catch (cause) {
                   setError(
@@ -205,21 +233,31 @@ export default function Agent({ pane }: PaneProps) {
                 setStream('');
               }}
               onRetry={() => {
-                void ask(proposal.instruction, true);
+                void ask(proposal.instruction, proposal);
               }}
             />
           </div>
         )}
-        {error && (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg bg-destructive/5 p-3 text-xs leading-5 text-destructive"
-          >
-            {error}
-          </p>
-        )}
       </div>
-      <div className="shrink-0 space-y-4 p-5">
+      <div className="min-h-0 space-y-4 overflow-y-auto p-5">
+        {error && (
+          <div className="flex items-start gap-2 rounded-lg bg-destructive/5 p-3 text-xs leading-5">
+            <p role="alert" className="min-w-0 flex-1 text-destructive">
+              {error}
+            </p>
+            {failed && !pending && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                onClick={() => void ask(failed.instruction, failed)}
+              >
+                Try again
+              </Button>
+            )}
+          </div>
+        )}
         <div className="min-w-0">
           {range ? (
             <ContextChip
@@ -339,15 +377,21 @@ export default function Agent({ pane }: PaneProps) {
               </span>
               {pending ? (
                 <Button
+                  key="stop"
                   size="sm"
                   variant="outline"
                   type="button"
-                  onClick={() => controller.current?.abort()}
+                  onClick={(event) => {
+                    // Abort can render Submit before this click's default action.
+                    event.preventDefault();
+                    controller.current?.abort();
+                  }}
                 >
                   Stop
                 </Button>
               ) : (
                 <Button
+                  key="submit"
                   type="submit"
                   size="icon-sm"
                   aria-label="Request suggestion"
