@@ -177,6 +177,7 @@ export default defineExtension({
       history: false,
       args: { document: arg.string() },
       run(store, { document }) {
+        const previous = docs(store).getSnapshot().activeId;
         docs(store).open(document);
         // A review must never keep writing to a different document after a
         // library switch or branch. Reset its version choices with the draft.
@@ -185,7 +186,7 @@ export default defineExtension({
           for (const p of panesIn(state.content)) {
             if (
               p.kind === 'drafts.compare' &&
-              p.context.documentId !== document
+              (p.context.documentId ?? previous) !== document
             )
               next = updatePane<DraftContext>(next, p.id, (current) => ({
                 ...current,

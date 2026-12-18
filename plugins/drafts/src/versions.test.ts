@@ -2,12 +2,40 @@ import { describe, expect, it } from 'vitest';
 import {
   createWorkspaceStore,
   panesIn,
+  updatePane,
   walk,
 } from '@constructive-workspace/core';
 import drafts from './index.tsx';
 import { createDraftsStore } from './store.ts';
 
 describe('Drafts version navigation', () => {
+  it('preserves the chosen pair when reopening the current draft in Review', () => {
+    const documents = createDraftsStore({ sample: false });
+    const original = documents.create('Harbor', 'Original');
+    const first = documents.document(original)!.head;
+    documents.pasteVersion(original, 'Revised');
+    const second = documents.document(original)!.head;
+    const workspace = createWorkspaceStore({
+      extensions: [drafts],
+      layout: 'drafts.review',
+      services: { drafts: { documents } },
+    });
+    const comparison = panesIn(workspace.getState().content).find(
+      (p) => p.kind === 'drafts.compare'
+    )!;
+    workspace.update((state) =>
+      updatePane(state, comparison.id, (p) => ({
+        ...p,
+        context: { before: first, after: second },
+      }))
+    );
+    workspace.run('drafts.open', { document: original });
+    expect(
+      panesIn(workspace.getState().content).find((p) => p.id === comparison.id)!
+        .context
+    ).toEqual({ before: first, after: second });
+    documents.dispose();
+  });
   it('stacks the writing surface with Compare and resets reviews when branching', () => {
     const documents = createDraftsStore({ sample: false });
     const original = documents.create('Harbor', 'Opens in June');
