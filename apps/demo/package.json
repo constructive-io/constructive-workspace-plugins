@@ -20,6 +20,7 @@
     "@constructive-workspace/plugin-city-builder": "workspace:*",
     "@constructive-workspace/plugin-constructive": "workspace:*",
     "@constructive-workspace/plugin-data-studio": "workspace:*",
+    "@constructive-workspace/plugin-drafts": "workspace:*",
     "@constructive-workspace/plugin-flow-graph": "workspace:*",
     "@constructive-workspace/plugin-flows": "workspace:*",
     "@constructive-workspace/plugin-inspector": "workspace:*",

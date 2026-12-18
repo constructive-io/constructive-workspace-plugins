@@ -10,6 +10,7 @@
     "./browser": "./src/browser.ts",
     "./demo": "./src/demo.ts",
     "./node": {
+      "types": "./src/node.ts",
       "node": "./src/node.ts"
     }
   },

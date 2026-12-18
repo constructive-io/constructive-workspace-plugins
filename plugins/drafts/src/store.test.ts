@@ -1,0 +1,102 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createDraftsStore } from './store.ts';
+
+// Public store contract: snapshots must survive reload, restores must append,
+// stale proposals must never overwrite typing, and a failed write must be visible.
+const memory = () => {
+  let data: string | null = null;
+  return {
+    getItem: () => data,
+    setItem: (_key: string, value: string) => {
+      data = value;
+    },
+  };
+};
+describe('Drafts editing lifecycle', () => {
+  it('keeps working copies across reload and restores without overwriting history', () => {
+    const storage = memory();
+    const store = createDraftsStore({ storage, sample: false });
+    const id = store.create('An essay', 'First draft');
+    const first = store.getSnapshot().documents[0]!.head;
+    store.edit(id, 'A better draft');
+    store.checkpoint(id, 'Tighten the thought');
+    store.edit(id, 'Not yet checkpointed');
+    store.dispose();
+    const reloaded = createDraftsStore({ storage });
+    expect(reloaded.document(id)?.text).toBe('Not yet checkpointed');
+    reloaded.restore(id, first);
+    const restored = reloaded.document(id)!;
+    expect(restored.text).toBe('First draft');
+    expect(restored.versions.some((v) => v.text === 'A better draft')).toBe(
+      true
+    );
+    expect(
+      restored.versions.some((v) => v.text === 'Not yet checkpointed')
+    ).toBe(true);
+    expect(restored.versions.at(-1)?.restoredFrom).toBe(first);
+    expect(restored.versions[0]?.text).toBe('First draft');
+    reloaded.dispose();
+  });
+  it('accepts only the selected range, preserving the rest, and refuses stale proposals', () => {
+    const store = createDraftsStore({ sample: false });
+    const id = store.create('Scope', 'Keep. Fix this. Keep too.');
+    store.propose(id, {
+      from: 6,
+      to: 15,
+      replacement: 'Fixed.',
+      instruction: 'Fix',
+      model: 'Test',
+    });
+    store.accept(id);
+    expect(store.document(id)?.text).toBe('Keep. Fixed. Keep too.');
+    expect(store.document(id)?.versions.at(-1)?.message).toBe('Fix');
+    store.propose(id, {
+      from: 0,
+      to: 5,
+      replacement: 'Changed.',
+      instruction: 'Change',
+      model: 'Test',
+    });
+    store.edit(id, 'User typed something else.');
+    expect(() => store.accept(id)).toThrow(/changed/);
+    expect(store.document(id)?.text).toBe('User typed something else.');
+    store.dispose();
+  });
+  it('groups typing into an automatic version, while reporting persistence failures', () => {
+    vi.useFakeTimers();
+    const store = createDraftsStore({
+      sample: false,
+      storage: {
+        getItem: () => null,
+        setItem: () => {
+          throw new Error('Quota');
+        },
+      },
+    });
+    const id = store.create('Local', 'One');
+    store.edit(id, 'One two');
+    store.edit(id, 'One two three');
+    vi.advanceTimersByTime(2500);
+    expect(store.document(id)?.versions.map((v) => v.text)).toEqual([
+      'One',
+      'One two three',
+    ]);
+    expect(store.getSnapshot().error).toMatch(/could not be saved/i);
+    store.dispose();
+    vi.useRealTimers();
+  });
+  it('does not replace unreadable or externally changed storage', () => {
+    let saved = '{invalid';
+    const storage = {
+      getItem: () => saved,
+      setItem: (_key: string, value: string) => {
+        saved = value;
+      },
+    };
+    const store = createDraftsStore({ storage });
+    store.create('Recoverable', 'In memory');
+    expect(saved).toBe('{invalid');
+    expect(store.getSnapshot().error).toMatch(/read/);
+    store.dispose();
+  });
+});

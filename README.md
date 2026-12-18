@@ -13,6 +13,11 @@ pnpm dev
 
 Requires **Node.js 22.18+** and **pnpm 10**.
 
+**Try Drafts:** open `http://localhost:5173/drafts.html` after `pnpm dev` for
+the selection-first Markdown editor. Local drafts, versions, comparisons and
+clips work without a key; Settings connects the existing inference service for
+reviewable agent proposals. See the [Drafts guide](plugins/drafts/README.md).
+
 `pnpm dev` launches the demo workspace host (`apps/demo`) with all available plugins loaded, opening **Flow Studio** by default. Open the command palette (`Ctrl/Cmd+K`) or terminal drawer (`Ctrl/Cmd+J`) and run any layout command to explore the other workspaces:
 
 - `layout demo.pi-chat` — **Pi Harness Chat** (session list and streaming chat; runs live on loopback with `DEEPSEEK_API_KEY`, otherwise uses a deterministic demo)
