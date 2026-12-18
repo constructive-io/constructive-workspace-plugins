@@ -133,7 +133,9 @@ function MarkdownSource({
 }
 
 export default function Editor({ pane }: PaneProps<DraftContext>) {
-  const { workspace, store, snapshot, doc, selection } = useDraft(pane.id);
+  const { workspace, store, snapshot, doc, selection, service } = useDraft(
+    pane.id
+  );
   const [paste, setPaste] = useState(false);
   const [notice, setNotice] = useState('');
   if (!doc) return <EmptyDraft />;
@@ -154,15 +156,21 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
       <div className="flex flex-wrap items-center gap-1 border-b border-border/60 px-5 py-3">
         <span className="mr-auto flex items-center gap-2 text-xs text-muted-foreground">
           <span
-            className={`size-1.5 rounded-full ${snapshot.error ? 'bg-destructive' : 'bg-success'}`}
+            className={`size-1.5 rounded-full ${snapshot.error ? 'bg-destructive' : service.persistent ? 'bg-success' : 'bg-muted-foreground'}`}
           />
           <span className="hidden sm:inline">
             {snapshot.error
               ? 'Not saved · export a backup'
-              : 'Saved in this browser'}
+              : service.persistent
+                ? 'Saved in this browser'
+                : 'Temporary · export before leaving'}
           </span>
           <span className="sm:hidden">
-            {snapshot.error ? 'Not saved' : 'Saved locally'}
+            {snapshot.error
+              ? 'Not saved'
+              : service.persistent
+                ? 'Saved locally'
+                : 'Temporary session'}
           </span>
         </span>
         <Button
