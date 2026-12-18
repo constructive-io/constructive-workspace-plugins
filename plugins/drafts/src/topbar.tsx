@@ -16,10 +16,10 @@ export default function Topbar({ pane }: PaneProps) {
     <header className="flex flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2 px-2 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <div className="hidden size-8 shrink-0 place-items-center text-foreground sm:grid">
+          <div className="grid size-8 shrink-0 place-items-center text-foreground">
             <FilePenLine aria-hidden className="size-4" />
           </div>
-          <h1 className="truncate text-sm font-semibold tracking-tight">
+          <h1 className="sr-only text-sm font-semibold tracking-tight sm:not-sr-only">
             Drafts
           </h1>
         </div>
