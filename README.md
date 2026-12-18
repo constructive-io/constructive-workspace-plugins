@@ -17,6 +17,7 @@ Requires **Node.js 22.18+** and **pnpm 10**.
 the selection-first Markdown editor. Local drafts, versions, comparisons and
 clips work without a key; Settings connects the existing inference service for
 reviewable agent proposals. See the [Drafts guide](plugins/drafts/README.md).
+Workspace hosts use `drafts.remove` to delete a draft and retarget its panes.
 
 [`@constructive-workspace/text-review`](packages/text-review) is a separate
 component package built on Blocks primitives. It owns the domain-specific
@@ -64,7 +65,7 @@ Every directory under `plugins/` is a standalone package that default-exports on
 | [`plugins/storage`](plugins/storage)           | `@constructive-workspace/plugin-storage`      | Database bucket provisioning, file uploads and confirmation, and copyable storage references ([README](plugins/storage/README.md))                                                                           |
 | [`plugins/inspector`](plugins/inspector)       | `@constructive-workspace/plugin-inspector`    | Live workspace layout tree and focus outline (`inspector.tree`) ([README](plugins/inspector/README.md))                                                                                                      |
 | [`plugins/notes`](plugins/notes)               | `@constructive-workspace/plugin-notes`        | Minimal reference plugin: free-text notes pane (`notes.notes`) stored in pane context and `notes.page` layout ([README](plugins/notes/README.md))                                                            |
-| [`plugins/pi-chat`](plugins/pi-chat)           | `@constructive-workspace/plugin-pi-chat`      | Pi session list (`pi-chat.sessions`) and streaming chat (`pi-chat.chat`) with approvals, queuing, steering, and stop ([README](plugins/pi-chat/README.md))                                                |
+| [`plugins/pi-chat`](plugins/pi-chat)           | `@constructive-workspace/plugin-pi-chat`      | Pi session list (`pi-chat.sessions`) and streaming chat (`pi-chat.chat`) with approvals, queuing, steering, and stop ([README](plugins/pi-chat/README.md))                                                   |
 
 ## How it all works
 

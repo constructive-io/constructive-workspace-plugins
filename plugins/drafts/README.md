@@ -23,6 +23,10 @@ opening or branching a draft updates Compare without adding an editor; use Write
 Opening a different draft resets the comparison to that draft. Branch remains available
 above even a long history.
 
+Workspace UIs delete through `drafts.remove` with `{ document: id }` so editor
+and Compare bindings follow the surviving draft with old comparison choices
+cleared. Deleting the final draft clears those bindings.
+
 To use several passages as context, clip each one and check them under
 **Include saved clips** in Writing partner. Checked clips stay included when
 switching tabs, drafts or layouts; each draft keeps its own choices for the
