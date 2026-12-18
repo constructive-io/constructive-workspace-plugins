@@ -183,8 +183,8 @@ export function TextDiff({
           className={cn(
             change.changed &&
               (key === 'before'
-                ? 'bg-destructive/10 text-destructive'
-                : 'bg-success/15 text-success')
+                ? 'bg-destructive/10 text-foreground'
+                : 'bg-success/15 text-foreground')
           )}
         >
           {change.changed ? visibleText(change[key]) : change[key]}
@@ -250,7 +250,7 @@ export function TextDiff({
                 {change.before && (
                   <del
                     className={cn(
-                      'bg-destructive/10 text-destructive decoration-destructive/50',
+                      'bg-destructive/10 text-foreground decoration-destructive/50',
                       view === 'unified' && 'block'
                     )}
                   >
@@ -260,7 +260,7 @@ export function TextDiff({
                 {change.after && (
                   <ins
                     className={cn(
-                      'bg-success/15 text-success no-underline',
+                      'bg-success/15 text-foreground no-underline',
                       view === 'unified' && 'block'
                     )}
                   >

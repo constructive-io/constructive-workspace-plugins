@@ -3,6 +3,33 @@
   display: none;
 }
 
+@media (max-height: 600px) {
+  .drafts-library-header {
+    padding-block: 8px;
+    row-gap: 8px;
+  }
+
+  .drafts-library-header > :not(:last-child) {
+    margin-block-end: 8px;
+  }
+
+  .drafts-library-list-title {
+    display: none;
+  }
+
+  .drafts-library-footer {
+    padding-block: 8px;
+  }
+
+  .drafts-library-footer p {
+    padding-top: 4px;
+  }
+
+  .drafts-library-footer br {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
   .drafts-responsive .drafts-compact-navigation {
     display: flex;
