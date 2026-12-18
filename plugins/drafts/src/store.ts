@@ -264,7 +264,7 @@ export function createDraftsStore(
       );
     },
     rename(id: string, title: string) {
-      update(id, (d) => ({ ...d, title: title.trim() || 'Untitled draft' }));
+      update(id, (d) => ({ ...d, title }));
     },
     remove(id: string) {
       clearTimeout(timers.get(id));

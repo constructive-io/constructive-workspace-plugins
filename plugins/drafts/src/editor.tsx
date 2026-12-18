@@ -259,6 +259,9 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ring"
           value={doc.title}
           onChange={(e) => store.rename(doc.id, e.target.value)}
+          onBlur={() =>
+            store.rename(doc.id, doc.title.trim() || 'Untitled draft')
+          }
         />
       </div>
       <MarkdownSource
