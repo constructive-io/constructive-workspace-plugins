@@ -135,14 +135,18 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
   );
   const [notice, setNotice] = useState('');
   if (!doc) return <EmptyDraft />;
-  const beforeId = pane.context.before ?? doc.versions.at(-2)?.id ?? doc.head;
-  const afterId = pane.context.after ?? 'working';
+  const beforeId =
+    doc.versions.find((v) => v.id === pane.context.before)?.id ??
+    doc.versions.at(-2)?.id ??
+    doc.head;
+  const afterId =
+    doc.versions.find((v) => v.id === pane.context.after)?.id ?? 'working';
   const choose = (before: string, after: string) => {
     setNotice('');
     workspace.update((state) =>
       updatePane<DraftContext>(state, pane.id, (p) => ({
         ...p,
-        context: { ...p.context, before, after },
+        context: { ...p.context, documentId: doc.id, before, after },
       }))
     );
   };
