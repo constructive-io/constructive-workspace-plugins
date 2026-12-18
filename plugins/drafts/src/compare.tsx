@@ -71,7 +71,7 @@ function Review({
           {changed.length} changes
         </span>
       </div>
-      <div className="min-h-32 flex-1 overflow-auto px-6 py-6">
+      <div className="min-h-32 grow shrink-0 px-6 py-6">
         <TextDiff
           before={before}
           after={after}

@@ -13,7 +13,9 @@
     scroll-padding-inline: 4px;
   }
 
-  .drafts-responsive .drafts-compact-navigation [data-slot="button"]:focus-visible {
+  .drafts-responsive
+    .drafts-compact-navigation
+    [data-slot='button']:focus-visible {
     outline-offset: -3px;
   }
 
