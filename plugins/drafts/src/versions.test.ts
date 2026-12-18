@@ -81,31 +81,44 @@ describe('Drafts version navigation', () => {
     documents.dispose();
   });
 
-  it('opens a branch from Review below Compare, not an extra narrow column', () => {
-    const documents = createDraftsStore({ sample: false });
-    const original = documents.create('Harbor', 'Original');
-    const workspace = createWorkspaceStore({
-      extensions: [drafts],
-      layout: 'drafts.review',
-      services: { drafts: { documents } },
-    });
-    const alternate = documents.branch(
-      original,
-      documents.document(original)!.head
-    );
-    workspace.run('drafts.open', { document: alternate });
-    const editor = panesIn(workspace.getState().content).find(
-      (p) => p.kind === 'drafts.editor'
-    )!;
-    expect(
-      [...walk(workspace.getState().content)].some(
-        (node) =>
-          node.type === 'split' &&
-          node.direction === 'column' &&
-          panesIn(node).some((p) => p.id === editor.id) &&
-          panesIn(node).some((p) => p.kind === 'drafts.compare')
-      )
-    ).toBe(true);
-    documents.dispose();
-  });
+  it.each(['drafts.review', 'drafts.compactReview'])(
+    'opens a branch in %s without adding an editor or squeezing Compare',
+    (layout) => {
+      const documents = createDraftsStore({ sample: false });
+      const original = documents.create('Harbor', 'Original');
+      const workspace = createWorkspaceStore({
+        extensions: [drafts],
+        layout,
+        services: { drafts: { documents } },
+      });
+      workspace.run('drafts.compare', {
+        document: original,
+        before: documents.document(original)!.head,
+      });
+      const alternate = documents.branch(
+        original,
+        documents.document(original)!.head
+      );
+      workspace.run('drafts.open', { document: alternate });
+      const comparison = panesIn(workspace.getState().content).find(
+        (p) => p.kind === 'drafts.compare'
+      )!;
+      expect(
+        panesIn(workspace.getState().content).find(
+          (p) => p.kind === 'drafts.editor'
+        )
+      ).toBeUndefined();
+      expect(workspace.getState().focus).toBe(comparison.id);
+      expect(comparison.context).toEqual({ documentId: alternate });
+      expect(documents.getSnapshot().activeId).toBe(alternate);
+      workspace.run('workspace.layout', { name: 'drafts.write' });
+      workspace.run('drafts.open', { document: alternate });
+      expect(
+        panesIn(workspace.getState().content).find(
+          (p) => p.kind === 'drafts.editor'
+        )?.context.documentId
+      ).toBe(alternate);
+      documents.dispose();
+    }
+  );
 });
