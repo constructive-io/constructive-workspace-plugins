@@ -70,7 +70,7 @@ export default function Library({ pane }: PaneProps) {
         {documents.map((d) => (
           <div
             key={d.id}
-            className={`group relative mb-2 rounded-xl transition-colors ${doc?.id === d.id ? 'bg-muted/60' : 'hover:bg-muted/40'}`}
+            className={`group relative mb-2 rounded-xl transition-colors ${doc?.id === d.id ? 'bg-primary/10 text-foreground' : 'hover:bg-muted/40'}`}
           >
             <button
               className="w-full rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
