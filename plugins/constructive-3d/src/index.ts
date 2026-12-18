@@ -13,7 +13,7 @@ export { SCENE_KIND, setSource, type SceneContext } from './commands.ts';
 export { compile, type Compiled } from './compile.ts';
 
 export default defineExtension({
-  id: 'vim3d',
+  id: 'constructive-3d',
   apiVersion: API_VERSION,
   panes: {
     scene: definePane<SceneContext>({

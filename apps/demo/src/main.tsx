@@ -28,7 +28,7 @@ import { createBrowserPiChat } from '@constructive-workspace/plugin-pi-chat/brow
 import { createDemoPiChat } from '@constructive-workspace/plugin-pi-chat/demo';
 import runLog from '@constructive-workspace/plugin-run-log';
 import storage from '@constructive-workspace/plugin-storage';
-import vim3d from '@constructive-workspace/plugin-vim3d';
+import constructive3d from '@constructive-workspace/plugin-constructive-3d';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -66,7 +66,7 @@ const { store, dispose } = createConstructiveWorkspace({
     piChat,
     inference,
     runLog,
-    vim3d,
+    constructive3d,
     cityBuilder,
     dataStudio,
     storage,

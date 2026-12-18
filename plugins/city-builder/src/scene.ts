@@ -68,7 +68,7 @@ function box(
 function object(name: string, mesh: Mesh, [r, g, b]: Rgb, shininess = 8) {
   if (!mesh.indices.length) return [];
   return [
-    `node /geo/${name} geo:mesh`,
+    `add /geo/${name} mesh`,
     `set /geo/${name}/positions ${JSON.stringify(mesh.positions)}`,
     `set /geo/${name}/indices ${JSON.stringify(mesh.indices)}`,
     'add geo',
@@ -90,7 +90,7 @@ export const TONES = {
   tall: [0.58, 0.68, 0.79],
 } as const satisfies Record<string, Rgb>;
 
-// The city as Vim3D scene text: one mesh per material, so a large grid still
+// The city as Constructive3D scene text: one mesh per material, so a large grid still
 // compiles to a handful of objects.
 export function citySceneText(c: CitySpec): string {
   const size = extent(c);

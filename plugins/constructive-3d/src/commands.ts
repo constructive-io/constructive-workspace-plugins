@@ -6,7 +6,7 @@ import {
   type WorkspaceState,
 } from '@constructive-workspace/core';
 
-export const SCENE_KIND = 'vim3d.scene';
+export const SCENE_KIND = 'constructive-3d.scene';
 export type SceneContext = { text: string };
 
 export const scenePanes = (state: WorkspaceState) =>
@@ -20,7 +20,7 @@ export const setSource = defineCommand({
       .optional()
       .describe('3D Scene pane ID; defaults to the active pane')
       .options((store) => scenePanes(store.getState()).map(({ id }) => id)),
-    text: arg.string().describe('Vim3D scene text'),
+    text: arg.string().describe('Constructive3D scene text'),
   },
   run(store, { id, text }) {
     store.update((state) => {
