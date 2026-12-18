@@ -240,8 +240,8 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           title="Save checkpoint (⌘ / Ctrl S)"
           className="max-sm:w-8 max-sm:px-0"
           onClick={() => {
-            store.checkpoint(doc.id, 'Saved checkpoint');
-            setNotice('Checkpoint saved');
+            const saved = store.checkpoint(doc.id, 'Saved checkpoint');
+            setNotice(saved ? 'Checkpoint saved' : 'Already checkpointed');
           }}
         >
           <BookmarkPlus aria-hidden className="size-3.5" />
@@ -255,7 +255,8 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
         <input
           key={doc.id}
           aria-label="Draft title"
-          className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ring"
+          title={doc.title}
+          className="w-full truncate bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground focus:text-clip focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ring"
           value={doc.title}
           onChange={(e) => store.rename(doc.id, e.target.value)}
           onBlur={() =>
@@ -270,8 +271,8 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           if (text !== doc.text) store.edit(doc.id, text);
         }}
         onCheckpoint={() => {
-          store.checkpoint(doc.id, 'Saved checkpoint');
-          setNotice('Checkpoint saved');
+          const saved = store.checkpoint(doc.id, 'Saved checkpoint');
+          setNotice(saved ? 'Checkpoint saved' : 'Already checkpointed');
         }}
         onSelect={(from, to, text) =>
           workspace.run('drafts.selection', {
