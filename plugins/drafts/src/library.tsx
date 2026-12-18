@@ -218,11 +218,7 @@ export default function Library({ pane }: PaneProps) {
               variant="destructive"
               onClick={() => {
                 if (remove) {
-                  const wasActive = snapshot.activeId === remove;
                   store.remove(remove);
-                  const nextId = store.getSnapshot().activeId;
-                  if (wasActive && nextId)
-                    workspace.run('drafts.open', { document: nextId });
                   setNotice('Draft deleted.');
                 }
                 setRemove(undefined);
