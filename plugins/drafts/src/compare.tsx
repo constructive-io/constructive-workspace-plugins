@@ -127,7 +127,7 @@ function Review({
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-4">
         <span role="status" className="mr-auto text-xs text-muted-foreground">
           {changed.filter((c) => decisions[c.id] === 'discard').length}{' '}
-          discarded · nothing applied yet
+          discarded in this review
         </span>
         <Button
           size="sm"
