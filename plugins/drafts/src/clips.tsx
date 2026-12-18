@@ -27,7 +27,7 @@ export default function Clips({ pane }: PaneProps) {
           <article key={c.id} className="rounded-xl bg-muted/40 p-4">
             <p className="whitespace-pre-wrap text-xs leading-6">{c.text}</p>
             <div className="mt-3 flex items-center gap-1">
-              <span className="mr-auto min-w-0 truncate text-[10px] text-muted-foreground">
+              <span className="mr-auto min-w-0 truncate text-xs text-muted-foreground">
                 {shortTime(c.at)}
               </span>
               <Button

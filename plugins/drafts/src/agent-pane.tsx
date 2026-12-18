@@ -277,7 +277,7 @@ export default function Agent({ pane }: PaneProps) {
                 {'pnpm install --frozen-lockfile\npnpm dev'}
               </pre>
               <p className="mt-2 leading-5 text-muted-foreground">
-                Open <code>http://localhost:5173/drafts.html</code>.
+                Open Drafts on the local server address shown in your terminal.
               </p>
             </details>
           </div>

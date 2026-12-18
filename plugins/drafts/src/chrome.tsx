@@ -76,9 +76,9 @@ function WritingTabs({ tabs, shown, store, children }: TabsProps) {
               aria-selected={shown.id === p.id}
               aria-controls={`drafts-panel-${tabs.id}`}
               tabIndex={shown.id === p.id ? 0 : -1}
-              variant={shown.id === p.id ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="sm"
-              className="h-8 shrink-0 px-2.5 text-xs font-normal"
+              className={`h-8 shrink-0 px-2.5 text-xs font-normal ${shown.id === p.id ? 'text-primary' : 'text-muted-foreground'}`}
               onClick={() => focus(p.id)}
             >
               <span className="sm:hidden">{label(p.kind, title)}</span>
