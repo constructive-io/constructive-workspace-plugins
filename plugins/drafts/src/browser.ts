@@ -11,12 +11,33 @@ export function createBrowserDrafts(endpoint = '/__drafts') {
   } catch {
     /* Host may deny storage. */
   }
-  const documents = createDraftsStore({ storage });
+  const locks = globalThis.navigator?.locks;
+  const store = createDraftsStore({
+    storage,
+    withWriteLock: locks
+      ? (write) => locks.request('constructive.drafts.v1', write)
+      : async () => {
+          throw new Error(
+            'Safe browser storage is unavailable. Export a backup before leaving.'
+          );
+        },
+  });
+  const beforeUnload = (event: BeforeUnloadEvent) => {
+    if (store.getSnapshot().saving) event.preventDefault();
+  };
+  window.addEventListener('beforeunload', beforeUnload);
+  const documents = {
+    ...store,
+    dispose() {
+      window.removeEventListener('beforeunload', beforeUnload);
+      store.dispose();
+    },
+  };
   return {
     documents,
     agent: createDraftsAgent(() =>
       createBrowserPiChatSession(`${endpoint}/${crypto.randomUUID()}`)
     ),
-    persistent: Boolean(storage),
+    persistent: Boolean(storage && locks),
   };
 }

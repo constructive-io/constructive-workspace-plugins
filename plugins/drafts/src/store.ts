@@ -37,6 +37,7 @@ export type DraftsSnapshot = {
   documents: DraftDocument[];
   activeId: string | null;
   error?: string;
+  saving?: boolean;
 };
 export type ProposalInput = Pick<
   DraftProposal,
@@ -99,19 +100,28 @@ function isDocument(value: unknown): value is DraftDocument {
 
 /** Browser-first implementation of the document store; no Workspace state or keys. */
 export function createDraftsStore(
-  options: { storage?: DraftsStorage; sample?: boolean } = {}
+  options: {
+    storage?: DraftsStorage;
+    sample?: boolean;
+    /** Serialize the complete read/compare/write operation across writers. */
+    withWriteLock?: (write: () => void) => Promise<void>;
+  } = {}
 ) {
   let snapshot: DraftsSnapshot = { documents: [], activeId: null };
   let lastSaved: string | null = null;
   let blocked = false;
+  let pendingWrites = Promise.resolve();
+  let revision = 0;
   const listeners = new Set<() => void>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const notify = () => listeners.forEach((fn) => fn());
   function publish(next: DraftsSnapshot) {
     snapshot = next;
     if (options.storage && !blocked) {
-      try {
-        if (options.storage.getItem(key) !== lastSaved) {
+      const currentRevision = ++revision;
+      const write = () => {
+        if (blocked) return;
+        if (options.storage!.getItem(key) !== lastSaved) {
           blocked = true;
           throw new Error(
             'Another tab changed your library. Export your work here, then reload to use that library.'
@@ -122,14 +132,34 @@ export function createDraftsStore(
           documents: next.documents,
           activeId: next.activeId,
         });
-        options.storage.setItem(key, encoded);
+        options.storage!.setItem(key, encoded);
         lastSaved = encoded;
-        snapshot = { ...next, error: undefined };
-      } catch (error) {
+        if (currentRevision === revision)
+          snapshot = { ...snapshot, saving: false, error: undefined };
+      };
+      const fail = (error: unknown) => {
         snapshot = {
-          ...next,
+          ...snapshot,
+          saving: false,
           error: `Your changes could not be saved. ${error instanceof Error ? error.message : 'Export a backup before leaving.'}`,
         };
+      };
+      if (options.withWriteLock) {
+        snapshot = { ...snapshot, saving: true };
+        pendingWrites = pendingWrites.then(async () => {
+          try {
+            await options.withWriteLock!(write);
+          } catch (error) {
+            fail(error);
+          }
+          notify();
+        });
+      } else {
+        try {
+          write();
+        } catch (error) {
+          fail(error);
+        }
       }
     }
     notify();
@@ -240,6 +270,8 @@ export function createDraftsStore(
     };
   }
   return {
+    /** Wait for already-queued writes; errors remain visible in the snapshot. */
+    whenSaved: () => pendingWrites,
     getSnapshot: () => snapshot,
     subscribe(fn: () => void) {
       listeners.add(fn);

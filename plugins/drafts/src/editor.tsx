@@ -190,16 +190,20 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           <span className="hidden sm:inline">
             {snapshot.error
               ? 'Not saved · export a backup'
-              : service.persistent
-                ? 'Saved in this browser'
-                : 'Temporary · export before leaving'}
+              : snapshot.saving
+                ? 'Saving…'
+                : service.persistent
+                  ? 'Saved in this browser'
+                  : 'Temporary · export before leaving'}
           </span>
           <span className="sm:hidden">
             {snapshot.error
               ? 'Not saved'
-              : service.persistent
-                ? 'Saved locally'
-                : 'Temporary session'}
+              : snapshot.saving
+                ? 'Saving…'
+                : service.persistent
+                  ? 'Saved locally'
+                  : 'Temporary session'}
           </span>
         </span>
         <Button

@@ -71,6 +71,14 @@ asks you to export/reload instead of clobbering that tab. Library import copies
 documents under fresh ids. Export/import backups include versions and clips.
 Local browser storage is not cloud sync and can be cleared by the browser.
 
+The browser adapter queues saves asynchronously under a Web Lock around the
+whole read/compare/write operation, preventing overlapping tabs from both passing
+the conflict check. `snapshot.saving` reports queued writes; `whenSaved()` waits
+for them (check `snapshot.error` afterward). A pending save guards navigation.
+Browsers without Web Locks can read existing data but cannot overwrite it and
+show a temporary/unsaved state. Custom shared storage adapters must supply
+`withWriteLock(write)` with equivalent exclusive-write semantics.
+
 ## Inference and proposals
 
 Settings and login reuse `plugin-inference`'s existing API-key/subscription

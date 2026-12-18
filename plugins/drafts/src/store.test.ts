@@ -13,6 +13,34 @@ const memory = () => {
   };
 };
 describe('Drafts editing lifecycle', () => {
+  it('serializes overlapping tab saves and retains the losing writer for recovery', async () => {
+    const storage = memory();
+    let queue = Promise.resolve();
+    const withWriteLock = (write: () => void) => {
+      const result = queue.then(write);
+      queue = result.catch(() => {});
+      return result;
+    };
+    const seed = createDraftsStore({ storage, withWriteLock, sample: false });
+    const id = seed.create('Shared', 'Original');
+    await seed.whenSaved();
+    seed.dispose();
+    const first = createDraftsStore({ storage, withWriteLock });
+    const second = createDraftsStore({ storage, withWriteLock });
+    first.edit(id, 'First writer');
+    second.edit(id, 'Second writer');
+    expect(first.getSnapshot().saving).toBe(true);
+    await Promise.all([first.whenSaved(), second.whenSaved()]);
+    const reloaded = createDraftsStore({ storage, sample: false });
+    expect(reloaded.document(id)?.text).toBe('First writer');
+    expect(first.getSnapshot().saving).toBe(false);
+    expect(first.getSnapshot().error).toBeUndefined();
+    expect(second.getSnapshot().error).toMatch(/another tab changed/i);
+    expect(second.document(id)?.text).toBe('Second writer');
+    first.dispose();
+    second.dispose();
+    reloaded.dispose();
+  });
   it('keeps working copies across reload and restores without overwriting history', () => {
     const storage = memory();
     const store = createDraftsStore({ storage, sample: false });
