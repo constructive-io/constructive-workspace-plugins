@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
+import { updatePane, type PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
 import { Check, GitCompareArrows } from 'lucide-react';
 import {
@@ -129,23 +129,23 @@ function Review({
   );
 }
 export default function Compare({ pane }: PaneProps<DraftContext>) {
-  const { store, snapshot } = useDraft(pane.id);
+  const { workspace, store, snapshot } = useDraft(pane.id);
   const doc = snapshot.documents.find(
     (d) => d.id === (pane.context.documentId ?? snapshot.activeId)
   );
-  const [pair, setPair] = useState<{
-    doc: string;
-    before: string;
-    after: string;
-  }>();
   const [notice, setNotice] = useState('');
   if (!doc) return <EmptyDraft />;
-  const beforeId =
-    pair?.doc === doc.id
-      ? pair.before
-      : (pane.context.before ?? doc.versions.at(-2)?.id ?? doc.head);
-  const afterId =
-    pair?.doc === doc.id ? pair.after : (pane.context.after ?? 'working');
+  const beforeId = pane.context.before ?? doc.versions.at(-2)?.id ?? doc.head;
+  const afterId = pane.context.after ?? 'working';
+  const choose = (before: string, after: string) => {
+    setNotice('');
+    workspace.update((state) =>
+      updatePane<DraftContext>(state, pane.id, (p) => ({
+        ...p,
+        context: { ...p.context, before, after },
+      }))
+    );
+  };
   const before = doc.versions.find((v) => v.id === beforeId)?.text ?? '';
   const after =
     afterId === 'working'
@@ -168,9 +168,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
             className={picker}
             aria-label="Before version"
             value={beforeId}
-            onChange={(e) =>
-              setPair({ doc: doc.id, before: e.target.value, after: afterId })
-            }
+            onChange={(e) => choose(e.target.value, afterId)}
           >
             {options}
           </select>
@@ -179,9 +177,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
             className={picker}
             aria-label="After version"
             value={afterId}
-            onChange={(e) =>
-              setPair({ doc: doc.id, before: beforeId, after: e.target.value })
-            }
+            onChange={(e) => choose(beforeId, e.target.value)}
           >
             <option value="working">Working draft</option>
             {options}
