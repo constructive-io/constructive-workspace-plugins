@@ -118,6 +118,7 @@ function Review({
           discarded · nothing applied yet
         </span>
         <Button
+          className="scroll-my-2"
           size="sm"
           disabled={!changed.length}
           onClick={() => save(result)}
@@ -165,7 +166,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     </option>
   ));
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+    <div className="flex h-full min-h-0 scroll-py-2 flex-col overflow-y-auto">
       <div className="shrink-0 space-y-4 px-5 py-5">
         <div className="flex items-center gap-2">
           <GitCompareArrows
