@@ -202,7 +202,11 @@ export default defineExtension({
           const comparison = panesIn(store.getState().content).find(
             (p) => p.kind === 'drafts.compare'
           );
-          if (comparison) store.run('workspace.focus', { id: comparison.id });
+          if (comparison) {
+            // Review is comparison-first; Write is the editing surface.
+            store.run('workspace.focus', { id: comparison.id });
+            return;
+          }
           openPane(store, 'drafts.editor', {
             id: 'drafts-editor',
             context: { documentId: document },
