@@ -18,8 +18,11 @@ Branching creates a separate document with its source noted in the first version
 
 To use several passages as context, clip each one and check them under
 **Include saved clips** in Writing partner. Checked clips stay included when
-switching tabs or drafts; each draft keeps its own choices. `drafts.includeClip`
-is the internal command for changing those choices in the Writing partner pane.
+switching tabs, drafts or layouts; each draft keeps its own choices for the
+current session. Pending Review decisions also survive tab/layout switches,
+but reset if either compared text changes. These choices are not saved across
+browser reloads. `drafts.includeClip` and `drafts.reviewState` are the internal
+commands that update this transient session state.
 
 ## Compose in another app
 

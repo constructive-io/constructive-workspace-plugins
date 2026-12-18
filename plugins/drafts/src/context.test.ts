@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createWorkspaceStore,
-  findPane,
-  panesIn,
-} from '@constructive-workspace/core';
+import { createWorkspaceStore, panesIn } from '@constructive-workspace/core';
 import drafts from './index.tsx';
 import { createDraftsStore } from './store.ts';
-import type { DraftAgentContext } from './shared.tsx';
+import { readReview, type DraftsSession } from './session.ts';
 
 describe('Writing partner clip context', () => {
   it('retains multiple included passages through tab and document switches', () => {
@@ -25,11 +21,10 @@ describe('Writing partner clip context', () => {
     const partner = panes.find((p) => p.kind === 'drafts.agent')!.id;
     const clips = panes.find((p) => p.kind === 'drafts.clips')!.id;
     const choices = () =>
-      (findPane(store.getState(), partner)!.context as DraftAgentContext)
-        .contextClips;
+      (store.getState().transient.drafts as DraftsSession | undefined)
+        ?.contextClips;
     const include = (document: string, clip: string, included = true) =>
       store.run('drafts.includeClip', {
-        id: partner,
         document,
         clip,
         included,
@@ -54,11 +49,54 @@ describe('Writing partner clip context', () => {
     expect(choices()?.[first]).toEqual([two!.id]);
     expect(choices()?.[second]).toEqual([other.id]);
 
+    store.run('workspace.layout', { name: 'drafts.review' });
+    store.run('workspace.layout', { name: 'drafts.write' });
+    expect(choices()?.[first]).toEqual([two!.id]);
+    expect(choices()?.[second]).toEqual([other.id]);
+
     // Removed clips cannot be re-added; the next change prunes stale IDs.
     documents.unclip(first, two!.id);
     include(first, two!.id);
     include(first, one!.id);
     expect(choices()?.[first]).toEqual([one!.id]);
+    documents.dispose();
+  });
+
+  it('retains review decisions across compact tabs and modes, but never against changed text', () => {
+    const documents = createDraftsStore({ sample: false });
+    const id = documents.create('Review', 'Old text');
+    const store = createWorkspaceStore({
+      extensions: [drafts],
+      layout: 'drafts.compactReview',
+      services: { drafts: { documents } },
+    });
+    const session = () =>
+      store.getState().transient.drafts as DraftsSession | undefined;
+    const review = {
+      ...readReview(session(), id, 'Old text', 'New text'),
+      decisions: { '0:0': 'discard' as const },
+    };
+    store.run('drafts.reviewState', { document: id, review });
+    const panes = panesIn(store.getState().content);
+    store.run('workspace.focus', {
+      id: panes.find((p) => p.kind === 'drafts.versions')!.id,
+    });
+    store.run('workspace.focus', {
+      id: panes.find((p) => p.kind === 'drafts.compare')!.id,
+    });
+    expect(readReview(session(), id, 'Old text', 'New text')).toEqual(review);
+    store.run('workspace.layout', { name: 'drafts.compact' });
+    store.run('workspace.layout', { name: 'drafts.compactReview' });
+    expect(readReview(session(), id, 'Old text', 'New text')).toEqual(review);
+    expect(
+      readReview(session(), id, 'Other old text', 'New text').decisions
+    ).toEqual({});
+    expect(
+      readReview(session(), id, 'Old text', 'Newer text').decisions
+    ).toEqual({});
+    expect(
+      readReview(session(), 'another-draft', 'Old text', 'New text').decisions
+    ).toEqual({});
     documents.dispose();
   });
 });

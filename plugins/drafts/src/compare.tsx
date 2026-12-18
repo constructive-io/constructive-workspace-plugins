@@ -14,23 +14,29 @@ import {
   useDraft,
   type DraftContext,
 } from './shared.tsx';
+import { readReview, type DraftReviewSession } from './session.ts';
 
 const picker =
   'max-w-full min-w-0 rounded-lg border-0 bg-muted/40 px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring';
 function Review({
   before,
   after,
+  review,
+  onReview,
   save,
 }: {
   before: string;
   after: string;
+  review: DraftReviewSession;
+  onReview(review: DraftReviewSession): void;
   save(text: string): void;
 }) {
-  const [view, setView] = useState<TextDiffView>('inline');
-  const [granularity, setGranularity] = useState<TextGranularity>('words');
-  const [decisions, setDecisions] = useState<
-    Record<string, 'keep' | 'discard'>
-  >({});
+  const { view, granularity, decisions } = review;
+  const setDecisions = (
+    change: (
+      current: DraftReviewSession['decisions']
+    ) => DraftReviewSession['decisions']
+  ) => onReview({ ...review, decisions: change(decisions) });
   const changes = useMemo(
     () => textChanges(before, after, granularity),
     [before, after, granularity]
@@ -48,7 +54,9 @@ function Review({
           aria-label="Diff view"
           className={picker}
           value={view}
-          onChange={(e) => setView(e.target.value as TextDiffView)}
+          onChange={(e) =>
+            onReview({ ...review, view: e.target.value as TextDiffView })
+          }
         >
           <option value="inline">In text</option>
           <option value="unified">Unified</option>
@@ -59,8 +67,11 @@ function Review({
           className={picker}
           value={granularity}
           onChange={(e) => {
-            setGranularity(e.target.value as TextGranularity);
-            setDecisions({});
+            onReview({
+              ...review,
+              granularity: e.target.value as TextGranularity,
+              decisions: {},
+            });
           }}
         >
           <option value="words">Words</option>
@@ -130,7 +141,7 @@ function Review({
   );
 }
 export default function Compare({ pane }: PaneProps<DraftContext>) {
-  const { workspace, store, snapshot } = useDraft(pane.id);
+  const { workspace, store, snapshot, session } = useDraft(pane.id);
   const doc = snapshot.documents.find(
     (d) => d.id === (pane.context.documentId ?? snapshot.activeId)
   );
@@ -205,6 +216,10 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
         key={`${doc.id}:${beforeId}:${afterId}:${afterId === 'working' ? doc.text : ''}`}
         before={before}
         after={after}
+        review={readReview(session, doc.id, before, after)}
+        onReview={(review) =>
+          workspace.run('drafts.reviewState', { document: doc.id, review })
+        }
         save={(text) => {
           if (store.document(doc.id)?.text === text) {
             setNotice(

@@ -9,17 +9,14 @@ import {
   ProposalBar,
   TextDiff,
 } from '@constructive-workspace/text-review';
-import {
-  EmptyDraft,
-  fingerprint,
-  useDraft,
-  type DraftAgentContext,
-} from './shared.tsx';
+import { EmptyDraft, fingerprint, useDraft } from './shared.tsx';
 import { words } from './store.ts';
 
 const noSubscribe = () => () => {};
-export default function Agent({ pane }: PaneProps<DraftAgentContext>) {
-  const { workspace, service, store, doc, selection } = useDraft(pane.id);
+export default function Agent({ pane }: PaneProps) {
+  const { workspace, service, store, doc, selection, session } = useDraft(
+    pane.id
+  );
   const inference = workspace.services.inference;
   const connection = useSyncExternalStore(
     inference?.subscribe ?? noSubscribe,
@@ -30,10 +27,10 @@ export default function Agent({ pane }: PaneProps<DraftAgentContext>) {
   const [pending, setPending] = useState(false);
   const [stream, setStream] = useState('');
   const [error, setError] = useState('');
-  // Pane context survives inactive tabs unmounting their visuals. Keep choices
-  // per draft, and ignore removed clips rather than counting stale IDs.
-  const contexts = (pane.context.contextClips?.[doc?.id ?? ''] ?? []).filter(
-    (id) => doc?.clips.some((clip) => clip.id === id)
+  // Session state survives tab and layout unmounts. Keep choices per draft,
+  // and ignore removed clips rather than counting stale IDs.
+  const contexts = (session?.contextClips?.[doc?.id ?? ''] ?? []).filter((id) =>
+    doc?.clips.some((clip) => clip.id === id)
   );
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -261,7 +258,6 @@ export default function Agent({ pane }: PaneProps<DraftAgentContext>) {
                     checked={contexts.includes(c.id)}
                     onChange={(e) =>
                       workspace.run('drafts.includeClip', {
-                        id: pane.id,
                         document: doc.id,
                         clip: c.id,
                         included: e.target.checked,
