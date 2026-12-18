@@ -255,7 +255,8 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
         <input
           key={doc.id}
           aria-label="Draft title"
-          className="w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ring"
+          title={doc.title}
+          className="w-full truncate bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground focus:text-clip focus-visible:rounded focus-visible:ring-2 focus-visible:ring-ring"
           value={doc.title}
           onChange={(e) => store.rename(doc.id, e.target.value)}
           onBlur={() =>
