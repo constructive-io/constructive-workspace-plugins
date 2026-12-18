@@ -417,28 +417,32 @@ export function createDraftsStore(
         2
       ),
     importLibrary(source: string) {
-      const parsed = JSON.parse(source) as {
-        version: number;
-        documents: unknown[];
-      };
+      const invalidBackup =
+        'That file is not a Drafts backup. Choose a JSON file exported from Drafts.';
+      let parsed: { version?: unknown; documents?: unknown } | null;
+      try {
+        parsed = JSON.parse(source);
+      } catch {
+        throw new Error(invalidBackup);
+      }
       if (
+        !parsed ||
         parsed.version !== 1 ||
         !Array.isArray(parsed.documents) ||
         !parsed.documents.every(isDocument)
       )
-        throw new Error('That file is not a Drafts backup.');
+        throw new Error(invalidBackup);
       // Copies get fresh document ids so import cannot overwrite existing work.
+      const imported = parsed.documents.map((d) => ({
+        ...d,
+        id: uid(),
+        title: `${d.title} · imported`,
+      }));
       publish({
         ...snapshot,
-        documents: [
-          ...parsed.documents.map((d) => ({
-            ...d,
-            id: uid(),
-            title: `${d.title} · imported`,
-          })),
-          ...snapshot.documents,
-        ],
+        documents: [...imported, ...snapshot.documents],
       });
+      return imported.map((d) => d.id);
     },
     dispose() {
       timers.forEach(clearTimeout);

@@ -70,9 +70,9 @@ export function useDraft(paneId: string) {
     process.leader?.kind === 'drafts.editor'
       ? (process.leader.context as DraftContext)
       : {};
-  const doc = snapshot.documents.find(
-    (d) => d.id === (context.documentId ?? snapshot.activeId)
-  );
+  const doc =
+    snapshot.documents.find((d) => d.id === context.documentId) ??
+    snapshot.documents.find((d) => d.id === snapshot.activeId);
   const selected = readSelection(process.selection);
   const selection = selected?.documentId === doc?.id ? selected : undefined;
   return {
