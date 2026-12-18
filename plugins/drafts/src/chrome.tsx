@@ -25,7 +25,7 @@ export function WritingPaneFrame({
     <Panel
       ref={surface}
       aria-label={definition.title}
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent p-0 dark:[&_.text-muted-foreground]:text-foreground/70 [&>div]:min-h-0"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 bg-transparent p-0 [contain:inline-size] dark:[&_.text-muted-foreground]:text-foreground/70 [&>div]:min-h-0"
       style={{ boxShadow: 'none' }}
       bodyClassName="flex min-h-0 flex-1 flex-col !p-0"
       onMouseDownCapture={() => {

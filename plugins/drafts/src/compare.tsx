@@ -49,7 +49,7 @@ function Review({
     .join('');
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 px-5 py-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 py-4">
         <select
           aria-label="Diff view"
           className={picker}
@@ -79,10 +79,10 @@ function Review({
           <option value="lines">Lines</option>
         </select>
         <span className="ml-auto text-xs text-muted-foreground">
-          {changed.length} changes
+          {changed.length} {changed.length === 1 ? 'change' : 'changes'}
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-6 py-6">
+      <div className="min-h-40 flex-1 shrink-0 overflow-auto px-6 py-6">
         <TextDiff
           before={before}
           after={after}
@@ -124,7 +124,7 @@ function Review({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-4">
         <span role="status" className="mr-auto text-xs text-muted-foreground">
           {changed.filter((c) => decisions[c.id] === 'discard').length}{' '}
           discarded · nothing applied yet
@@ -153,11 +153,31 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
   const review = doc ? readReview(session, doc, pane.context) : undefined;
   useEffect(() => {
     // Commit resets too: returning to an earlier pair must not revive discards.
-    if (doc && review && review !== session?.reviews?.[doc.id])
+    if (
+      doc &&
+      doc.id === snapshot.activeId &&
+      review &&
+      review !== session?.reviews?.[doc.id]
+    )
       workspace.run('drafts.reviewState', { document: doc.id, review });
-  }, [doc?.id, review, session, workspace]);
+  }, [doc?.id, snapshot.activeId, review, session, workspace]);
   if (!doc || !review) return <EmptyDraft />;
   const { beforeId, afterId, before, after } = review;
+  if (doc.id !== snapshot.activeId)
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+        <p className="text-sm text-muted-foreground">
+          This comparison belongs to {doc.title}. Open it to continue reviewing.
+        </p>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => workspace.run('drafts.open', { document: doc.id })}
+        >
+          Open this draft
+        </Button>
+      </div>
+    );
   const choose = (before: string, after: string) => {
     setNotice('');
     workspace.update((state) =>
@@ -167,14 +187,14 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
       }))
     );
   };
-  const options = doc.versions.map((v) => (
+  const options = doc.versions.map((v, i) => (
     <option key={v.id} value={v.id}>
-      {v.message} · {shortTime(v.at)}
+      v{i + 1} · {v.message} · {shortTime(v.at)}
     </option>
   ));
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="space-y-4 px-5 py-5">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+      <div className="shrink-0 space-y-4 px-5 py-5">
         <div className="flex items-center gap-2">
           <GitCompareArrows
             aria-hidden
@@ -217,6 +237,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
           workspace.run('drafts.reviewState', { document: doc.id, review })
         }
         save={(text) => {
+          if (store.getSnapshot().activeId !== doc.id) return;
           if (store.document(doc.id)?.text === text) {
             setNotice(
               'Your draft already matches this review. No new version was needed.'
