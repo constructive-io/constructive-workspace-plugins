@@ -13,6 +13,48 @@ const memory = () => {
   };
 };
 describe('Drafts editing lifecycle', () => {
+  it('imports backup copies without replacing existing text or history', () => {
+    const storage = memory();
+    const store = createDraftsStore({ storage, sample: false });
+    const original = store.create('Essay', 'First thought');
+    store.edit(original, 'Working copy');
+    store.checkpoint(original, 'Revision');
+    store.clip(original, 'Working');
+    const before = store.document(original)!;
+    const imported = store.importLibrary(store.exportLibrary());
+    expect(imported).toHaveLength(1);
+    expect(imported[0]).not.toBe(original);
+    expect(store.document(original)).toEqual(before);
+    expect(store.document(imported[0]!)).toEqual({
+      ...before,
+      id: imported[0],
+      title: 'Essay · imported',
+    });
+    const reloaded = createDraftsStore({ storage, sample: false });
+    expect(reloaded.getSnapshot().documents).toEqual(
+      store.getSnapshot().documents
+    );
+    store.dispose();
+    reloaded.dispose();
+  });
+  it.each(['null', '{invalid', '[]', '{}', '{"version":1,"documents":[null]}'])(
+    'rejects invalid backup %s with a useful message and no library changes',
+    (source) => {
+      const store = createDraftsStore({ sample: false });
+      store.create('Keep me', 'Existing writing');
+      const before = store.exportLibrary();
+      expect(() => store.importLibrary(source)).toThrow(/not a Drafts backup/);
+      expect(store.exportLibrary()).toBe(before);
+      store.dispose();
+    }
+  );
+  it('accepts an empty backup without clearing existing drafts', () => {
+    const store = createDraftsStore({ sample: false });
+    const original = store.create('Keep me', 'Existing writing');
+    expect(store.importLibrary('{"version":1,"documents":[]}')).toEqual([]);
+    expect(store.getSnapshot().documents.map((d) => d.id)).toEqual([original]);
+    store.dispose();
+  });
   it('serializes overlapping tab saves and retains the losing writer for recovery', async () => {
     const storage = memory();
     let queue = Promise.resolve();
