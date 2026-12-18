@@ -177,6 +177,36 @@ it('never widens a stale passage retry to the whole draft', async () => {
   expect(propose.mock.calls[0]![0]).toMatchObject({ from: 5, to: 13 });
 });
 
+it('cancels Stop activation without resubmitting when the pending request ends', async () => {
+  propose.mockImplementationOnce(
+    (_request, signal: AbortSignal) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason))
+      )
+  );
+  await act(async () => render());
+  await typeInstruction('Make clearer');
+  await act(async () =>
+    container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  );
+  const stop = button('Stop');
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  await act(async () => stop.dispatchEvent(click));
+  expect(click.defaultPrevented).toBe(true);
+  expect(stop.isConnected).toBe(false);
+  expect(propose).toHaveBeenCalledTimes(1);
+  expect(propose.mock.calls[0]![1].aborted).toBe(true);
+  expect(
+    container.querySelector('[aria-label="Request suggestion"]')
+  ).not.toBeNull();
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+  expect(documents.document(id)!.proposal).toBeUndefined();
+  expect(documents.document(id)!.text).toBe('Keep. Improve. End.');
+  expect(container.querySelector('textarea')?.value).toBe('Make clearer');
+});
+
 it('offers an inline retry after failure and retains the original request scope', async () => {
   capture(6, 14);
   propose.mockRejectedValueOnce(

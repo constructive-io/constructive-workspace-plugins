@@ -238,9 +238,11 @@ export default function Agent({ pane }: PaneProps) {
             />
           </div>
         )}
+      </div>
+      <div className="shrink-0 space-y-4 p-5">
         {error && (
-          <div className="mt-4 rounded-lg bg-destructive/5 p-3 text-xs leading-5">
-            <p role="alert" className="text-destructive">
+          <div className="flex items-start gap-2 rounded-lg bg-destructive/5 p-3 text-xs leading-5">
+            <p role="alert" className="min-w-0 flex-1 text-destructive">
               {error}
             </p>
             {failed && !pending && (
@@ -248,7 +250,7 @@ export default function Agent({ pane }: PaneProps) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="mt-2"
+                className="shrink-0"
                 onClick={() => void ask(failed.instruction, failed)}
               >
                 Try again
@@ -256,8 +258,6 @@ export default function Agent({ pane }: PaneProps) {
             )}
           </div>
         )}
-      </div>
-      <div className="shrink-0 space-y-4 p-5">
         <div className="min-w-0">
           {range ? (
             <ContextChip
@@ -377,15 +377,21 @@ export default function Agent({ pane }: PaneProps) {
               </span>
               {pending ? (
                 <Button
+                  key="stop"
                   size="sm"
                   variant="outline"
                   type="button"
-                  onClick={() => controller.current?.abort()}
+                  onClick={(event) => {
+                    // Abort can render Submit before this click's default action.
+                    event.preventDefault();
+                    controller.current?.abort();
+                  }}
                 >
                   Stop
                 </Button>
               ) : (
                 <Button
+                  key="submit"
                   type="submit"
                   size="icon-sm"
                   aria-label="Request suggestion"
