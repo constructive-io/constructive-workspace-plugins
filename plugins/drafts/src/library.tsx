@@ -145,7 +145,7 @@ export default function Library({ pane }: PaneProps) {
         </Button>
         <p className="px-2 pt-3 text-xs leading-5 text-muted-foreground">
           Private to this browser.
-          <br />
+          <br />{' '}
           Export a backup to keep it elsewhere.
         </p>
       </div>
