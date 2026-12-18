@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   createWorkspaceStore,
   panesIn,
-  tabsOf,
+  walk,
 } from '@constructive-workspace/core';
 import drafts from './index.tsx';
 import { createDraftsStore } from './store.ts';
 
 describe('Drafts version navigation', () => {
-  it('shares the writing surface with Compare and resets reviews when branching', () => {
+  it('stacks the writing surface with Compare and resets reviews when branching', () => {
     const documents = createDraftsStore({ sample: false });
     const original = documents.create('Harbor', 'Opens in June');
     const first = documents.document(original)!.head;
@@ -30,8 +30,14 @@ describe('Drafts version navigation', () => {
         (p) => p.kind === 'drafts.compare'
       )!;
     expect(
-      tabsOf(workspace.getState(), compare().id)?.children.map((p) => p.kind)
-    ).toEqual(['drafts.editor', 'drafts.compare']);
+      [...walk(workspace.getState().content)].some(
+        (node) =>
+          node.type === 'split' &&
+          node.direction === 'column' &&
+          panesIn(node).some((p) => p.kind === 'drafts.editor') &&
+          panesIn(node).some((p) => p.kind === 'drafts.compare')
+      )
+    ).toBe(true);
 
     documents.restore(original, first);
     const alternate = documents.branch(original, second);
@@ -47,7 +53,7 @@ describe('Drafts version navigation', () => {
     documents.dispose();
   });
 
-  it('opens a branch from Review in a tab, not an extra narrow column', () => {
+  it('opens a branch from Review below Compare, not an extra narrow column', () => {
     const documents = createDraftsStore({ sample: false });
     const original = documents.create('Harbor', 'Original');
     const workspace = createWorkspaceStore({
@@ -64,8 +70,14 @@ describe('Drafts version navigation', () => {
       (p) => p.kind === 'drafts.editor'
     )!;
     expect(
-      tabsOf(workspace.getState(), editor.id)?.children.map((p) => p.kind)
-    ).toEqual(['drafts.compare', 'drafts.editor']);
+      [...walk(workspace.getState().content)].some(
+        (node) =>
+          node.type === 'split' &&
+          node.direction === 'column' &&
+          panesIn(node).some((p) => p.id === editor.id) &&
+          panesIn(node).some((p) => p.kind === 'drafts.compare')
+      )
+    ).toBe(true);
     documents.dispose();
   });
 });

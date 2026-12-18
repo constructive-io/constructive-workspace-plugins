@@ -17,7 +17,7 @@ Versions are immutable snapshots; restoring appends rather than overwrites.
 Branching creates a separate document with its source noted in the first version.
 History and comparison pickers number versions in creation order. History shows
 net word-count changes, not added/deleted word diffs. Select two versions in
-either order to compare older → newer. Compare shares a tabbed writing surface
+either order to compare older → newer. Compare shares a vertically split writing surface
 rather than squeezing in another column; opening a different draft resets the
 comparison to that draft. Branch remains available above even a long history.
 

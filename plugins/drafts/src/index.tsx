@@ -198,10 +198,14 @@ export default defineExtension({
           (p) => p.kind === 'drafts.editor'
         );
         if (!editors.length) {
+          const comparison = panesIn(store.getState().content).find(
+            (p) => p.kind === 'drafts.compare'
+          );
+          if (comparison) store.run('workspace.focus', { id: comparison.id });
           openPane(store, 'drafts.editor', {
             id: 'drafts-editor',
             context: { documentId: document },
-            tab: true,
+            direction: 'column',
           });
           return;
         }
@@ -258,7 +262,13 @@ export default defineExtension({
             }))
           );
           store.run('workspace.focus', { id: existing.id });
-        } else openPane(store, 'drafts.compare', { context, tab: true });
+        } else {
+          const editor = panesIn(store.getState().content).find(
+            (p) => p.kind === 'drafts.editor'
+          );
+          if (editor) store.run('workspace.focus', { id: editor.id });
+          openPane(store, 'drafts.compare', { context, direction: 'column' });
+        }
       },
     }),
     ask: defineCommand({
