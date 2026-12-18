@@ -5,7 +5,7 @@ Standalone 3D scene viewport for Constructive Workspace (V2), built on `@constru
 ## What it registers
 
 - **Pane:** `constructive-3d.scene` (`3D Scene`) — Compiles Constructive3D scene source stored in `pane.context.text` and renders it in an interactive Three.js viewport with orbit controls.
-- **Command:** `constructive-3d.source [--id <pane>] <text>` — Replaces a `constructive-3d.scene` pane's source text as an undoable workspace command.
+- **Command:** `constructive-3d.source [--id <pane>] --text <text>` — Replaces a `constructive-3d.scene` pane's source text as an undoable workspace command.
 
 ## Reusable viewport export
 
