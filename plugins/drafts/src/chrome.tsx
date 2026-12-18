@@ -93,15 +93,9 @@ export function WritingPaneFrame({
   definition,
   children,
 }: PaneFrameProps) {
-  const surface = useRef<HTMLElement>(null);
   const current = useWorkspace(currentWritingPane);
-  useEffect(() => {
-    if (focused)
-      surface.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [focused]);
   return (
     <Panel
-      ref={surface}
       id={`drafts-surface-${pane.id}`}
       data-drafts-current={current === pane.id}
       aria-label={definition.title}
