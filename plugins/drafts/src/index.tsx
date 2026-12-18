@@ -197,6 +197,7 @@ export default defineExtension({
           }))
         );
         store.run('workspace.select', { id: target.id, items: [] });
+        store.run('workspace.focus', { id: target.id });
       },
     }),
     selection: defineCommand({
