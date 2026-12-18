@@ -43,7 +43,7 @@ function Review({
     .join('');
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 px-5 py-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 py-4">
         <select
           aria-label="Diff view"
           className={picker}
@@ -71,7 +71,7 @@ function Review({
           {changed.length} changes
         </span>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-6 py-6">
+      <div className="min-h-32 flex-1 overflow-auto px-6 py-6">
         <TextDiff
           before={before}
           after={after}
@@ -112,7 +112,7 @@ function Review({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-3 px-5 py-4">
         <span role="status" className="mr-auto text-xs text-muted-foreground">
           {changed.filter((c) => decisions[c.id] === 'discard').length}{' '}
           discarded · nothing applied yet
@@ -165,8 +165,8 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     </option>
   ));
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="space-y-4 px-5 py-5">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+      <div className="shrink-0 space-y-4 px-5 py-5">
         <div className="flex items-center gap-2">
           <GitCompareArrows
             aria-hidden
