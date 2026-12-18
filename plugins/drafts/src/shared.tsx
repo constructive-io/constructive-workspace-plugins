@@ -41,6 +41,8 @@ export function readSelection(
       typeof value.documentId === 'string' &&
       Number.isInteger(value.from) &&
       Number.isInteger(value.to) &&
+      value.from >= 0 &&
+      value.to > value.from &&
       typeof value.text === 'string' &&
       typeof value.fingerprint === 'string'
     )

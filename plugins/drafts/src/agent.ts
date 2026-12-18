@@ -61,9 +61,19 @@ export function createDraftsAgent(
                   .flatMap((p) => (p.type === 'text' ? [p.text] : []))
                   .join('')
               : '';
-          if (error) reject(error);
-          else if (state.error) reject(new Error(state.error));
-          else if (!text.trim())
+          const failure = error?.message ?? state.error;
+          if (error?.name === 'AbortError') reject(error);
+          else if (failure) {
+            reject(
+              new Error(
+                /^Pi (session request failed|connection interrupted)/.test(
+                  failure
+                )
+                  ? 'Could not reach your writing partner. Your draft is unchanged. Check your connection and try again.'
+                  : failure
+              )
+            );
+          } else if (!text.trim())
             reject(new Error('The agent returned no suggestion. Try again.'));
           else
             resolve({
