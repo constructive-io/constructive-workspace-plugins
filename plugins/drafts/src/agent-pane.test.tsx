@@ -28,6 +28,16 @@ const button = (label: string) =>
   )!;
 const render = () =>
   root.render(<Agent pane={pane} focused store={{} as PaneProps['store']} />);
+const typeInstruction = async (text: string) => {
+  const input = container.querySelector('textarea')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value'
+    )!.set!.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
 const capture = (from: number, to: number) => {
   const text = documents.document(id)!.text;
   selection = {
@@ -97,6 +107,7 @@ it('clears the selected context and old prompt after accepting a scoped suggesti
     model: 'Test',
   });
   await act(async () => render());
+  await typeInstruction('Improve this');
   await act(async () => button('Accept').click());
   expect(documents.document(id)!.text).toBe('Keep. Better. End.');
   expect(run).toHaveBeenCalledWith('workspace.select', {
@@ -104,6 +115,22 @@ it('clears the selected context and old prompt after accepting a scoped suggesti
     items: [],
   });
   expect(container.querySelector('textarea')?.value).toBe('');
+});
+
+it('preserves a new unsent follow-up prompt when accepting a suggestion', async () => {
+  documents.propose(id, {
+    from: 6,
+    to: 14,
+    replacement: 'Better.',
+    instruction: 'Improve this',
+    model: 'Test',
+  });
+  await act(async () => render());
+  await typeInstruction('Now make the ending warmer');
+  await act(async () => button('Accept').click());
+  expect(container.querySelector('textarea')?.value).toBe(
+    'Now make the ending warmer'
+  );
 });
 
 it('retries a stale whole-draft proposal against the latest draft without requiring selection', async () => {

@@ -216,7 +216,9 @@ export default function Agent({ pane }: PaneProps) {
                       id: pane.id,
                       items: [],
                     });
-                  setInstruction('');
+                  setInstruction((current) =>
+                    current === proposal.instruction ? '' : current
+                  );
                   setError('');
                 } catch (cause) {
                   setError(
