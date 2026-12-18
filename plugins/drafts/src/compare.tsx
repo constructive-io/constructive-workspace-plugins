@@ -71,7 +71,7 @@ function Review({
           {changed.length} {changed.length === 1 ? 'change' : 'changes'}
         </span>
       </div>
-      <div className="min-h-40 flex-1 shrink-0 overflow-auto px-6 py-6">
+      <div className="min-h-32 grow shrink-0 px-6 py-6">
         <TextDiff
           before={before}
           after={after}
@@ -118,6 +118,7 @@ function Review({
           discarded · nothing applied yet
         </span>
         <Button
+          className="scroll-my-2"
           size="sm"
           disabled={!changed.length}
           onClick={() => save(result)}
@@ -180,7 +181,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     </option>
   ));
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+    <div className="flex h-full min-h-0 scroll-py-2 flex-col overflow-y-auto">
       <div className="shrink-0 space-y-4 px-5 py-5">
         <div className="flex items-center gap-2">
           <GitCompareArrows
@@ -189,25 +190,40 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
           />
           <h2 className="truncate text-sm font-medium">{doc.title}</h2>
         </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <select
-            className={picker}
-            aria-label="Before version"
-            value={beforeId}
-            onChange={(e) => choose(e.target.value, afterId)}
+        <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
+          <label className="min-w-0">
+            <span className="mb-1 block text-xs text-muted-foreground sm:sr-only">
+              Before
+            </span>
+            <select
+              className={`${picker} w-full`}
+              aria-label="Before version"
+              value={beforeId}
+              onChange={(e) => choose(e.target.value, afterId)}
+            >
+              {options}
+            </select>
+          </label>
+          <span
+            aria-hidden
+            className="hidden text-xs text-muted-foreground sm:block"
           >
-            {options}
-          </select>
-          <span className="text-xs text-muted-foreground">→</span>
-          <select
-            className={picker}
-            aria-label="After version"
-            value={afterId}
-            onChange={(e) => choose(beforeId, e.target.value)}
-          >
-            <option value="working">Working draft</option>
-            {options}
-          </select>
+            →
+          </span>
+          <label className="min-w-0">
+            <span className="mb-1 block text-xs text-muted-foreground sm:sr-only">
+              After
+            </span>
+            <select
+              className={`${picker} w-full`}
+              aria-label="After version"
+              value={afterId}
+              onChange={(e) => choose(beforeId, e.target.value)}
+            >
+              <option value="working">Working draft</option>
+              {options}
+            </select>
+          </label>
         </div>
         {notice && (
           <p role="status" className="text-xs text-primary">

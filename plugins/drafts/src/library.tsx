@@ -24,7 +24,7 @@ export default function Library({ pane }: PaneProps) {
   );
   return (
     <div className="flex h-full min-h-0 flex-col bg-muted/25">
-      <div className="space-y-4 px-4 pt-5 pb-3">
+      <div className="drafts-library-header shrink-0 space-y-4 px-4 pt-5 pb-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-muted-foreground">
             Your writing{' '}
@@ -57,7 +57,7 @@ export default function Library({ pane }: PaneProps) {
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-2 pb-4">
-        <p className="px-3 py-3 text-xs font-medium text-muted-foreground">
+        <p className="drafts-library-list-title px-3 py-3 text-xs font-medium text-muted-foreground">
           All drafts
         </p>
         {!documents.length && (
@@ -70,7 +70,7 @@ export default function Library({ pane }: PaneProps) {
         {documents.map((d) => (
           <div
             key={d.id}
-            className={`group relative mb-2 rounded-xl transition-colors ${doc?.id === d.id ? 'bg-muted/60' : 'hover:bg-muted/40'}`}
+            className={`group relative mb-2 rounded-xl transition-colors ${doc?.id === d.id ? 'bg-primary/10 text-foreground [&_.text-muted-foreground]:text-foreground/80' : 'hover:bg-muted/40'}`}
           >
             <button
               className="w-full rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -118,7 +118,7 @@ export default function Library({ pane }: PaneProps) {
           {notice}
         </p>
       )}
-      <div className="space-y-1 px-3 py-5">
+      <div className="drafts-library-footer shrink-0 space-y-1 px-3 py-5">
         <Button
           size="sm"
           variant="ghost"
@@ -145,7 +145,7 @@ export default function Library({ pane }: PaneProps) {
         </Button>
         <p className="px-2 pt-3 text-xs leading-5 text-muted-foreground">
           Private to this browser.
-          <br />
+          <br />{' '}
           Export a backup to keep it elsewhere.
         </p>
       </div>

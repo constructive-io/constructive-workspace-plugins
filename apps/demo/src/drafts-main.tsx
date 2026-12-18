@@ -30,9 +30,7 @@ const service = createBrowserDrafts();
 const store = createWorkspaceStore({
   extensions: [chrome, inference, drafts, draftsAppChrome],
   frame: 'drafts.app',
-  layout: matchMedia('(max-width: 960px)').matches
-    ? 'drafts.compact'
-    : 'drafts.write',
+  layout: 'drafts.write',
   services: {
     drafts: service,
     inference: import.meta.env.DEV
@@ -40,6 +38,7 @@ const store = createWorkspaceStore({
       : undefined,
   },
 });
+store.run('workspace.focus', { id: 'drafts-editor' });
 if (import.meta.hot) import.meta.hot.dispose(() => service.documents.dispose());
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -48,7 +47,7 @@ createRoot(document.getElementById('root')!).render(
         <WorkspaceDrawerProvider>
           <Workspace
             store={store}
-            className="h-full flex-col bg-muted/60 p-2 font-sans text-foreground sm:p-5 [&_[data-workspace-node=content]]:overflow-hidden [&_[data-workspace-node=content]]:rounded-3xl [&_[data-workspace-node=content]]:bg-card [&_[data-workspace-node=content]]:p-2 [&_[data-workspace-node=content]]:shadow-lg [&_[data-workspace-node=content]_[data-workspace-split]]:gap-3"
+            className="drafts-responsive h-full flex-col bg-muted/60 p-2 font-sans text-foreground sm:p-5 [&_[data-workspace-node=content]]:overflow-hidden [&_[data-workspace-node=content]]:rounded-3xl [&_[data-workspace-node=content]]:bg-card [&_[data-workspace-node=content]]:p-2 [&_[data-workspace-node=content]]:shadow-lg [&_[data-workspace-node=content]_[data-workspace-split]]:gap-3"
           />
         </WorkspaceDrawerProvider>
       </WorkspaceProvider>

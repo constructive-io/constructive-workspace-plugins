@@ -9,6 +9,7 @@
   ],
   "exports": {
     ".": "./src/index.tsx",
+    "./app.css": "./src/app.css",
     "./store": "./src/store.ts",
     "./browser": "./src/browser.ts",
     "./node": {
