@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { EditorState, Transaction } from '@codemirror/state';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Annotation,
+  Compartment,
+  EditorState,
+  Text,
+  Transaction,
+} from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
@@ -59,6 +65,8 @@ const editorTheme = EditorView.theme({
     '.cm-content': { padding: '24px 20px 120px' },
   },
 });
+const externalText = Annotation.define<boolean>();
+const lineEnding = (text: string) => text.match(/\r\n|\r|\n/)?.[0] ?? '\n';
 
 function MarkdownSource({
   id,
@@ -75,6 +83,7 @@ function MarkdownSource({
 }) {
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const endings = useMemo(() => new Compartment(), []);
   const current = useRef({ value, onChange, onSelect, onCheckpoint });
   current.current = { value, onChange, onSelect, onCheckpoint };
   useEffect(() => {
@@ -82,8 +91,11 @@ function MarkdownSource({
     const editor = new EditorView({
       parent: parent.current,
       state: EditorState.create({
-        doc: current.current.value,
+        doc: Text.of(current.current.value.split(/\r\n|\r|\n/)),
         extensions: [
+          endings.of(
+            EditorState.lineSeparator.of(lineEnding(current.current.value))
+          ),
           history(),
           markdown(),
           EditorView.lineWrapping,
@@ -105,11 +117,18 @@ function MarkdownSource({
             ...historyKeymap,
           ]),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged)
-              current.current.onChange(update.state.doc.toString());
+            if (
+              update.docChanged &&
+              !update.transactions.some((t) => t.annotation(externalText))
+            )
+              current.current.onChange(update.state.sliceDoc());
             if (update.selectionSet || update.docChanged) {
               const { from, to } = update.state.selection.main;
-              current.current.onSelect(from, to, update.state.doc.toString());
+              current.current.onSelect(
+                update.state.sliceDoc(0, from).length,
+                update.state.sliceDoc(0, to).length,
+                update.state.sliceDoc()
+              );
             }
           }),
         ],
@@ -123,10 +142,20 @@ function MarkdownSource({
   }, [id]);
   useEffect(() => {
     const editor = view.current;
-    if (editor && editor.state.doc.toString() !== value)
+    if (editor && editor.state.sliceDoc() !== value)
       editor.dispatch({
-        changes: { from: 0, to: editor.state.doc.length, insert: value },
-        annotations: Transaction.addToHistory.of(false),
+        changes: {
+          from: 0,
+          to: editor.state.doc.length,
+          insert: Text.of(value.split(/\r\n|\r|\n/)),
+        },
+        effects: endings.reconfigure(
+          EditorState.lineSeparator.of(lineEnding(value))
+        ),
+        annotations: [
+          Transaction.addToHistory.of(false),
+          externalText.of(true),
+        ],
       });
   }, [value]);
   return <div ref={parent} className="min-h-0 flex-1" />;
