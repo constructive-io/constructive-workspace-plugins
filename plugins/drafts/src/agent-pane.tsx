@@ -128,7 +128,7 @@ export default function Agent({ pane }: PaneProps) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="min-h-0 flex-1 overflow-auto p-5">
-        {!proposal && !pending && (
+        {!proposal && !pending && !error && (
           <div className="py-7">
             <div className="mb-6 text-foreground">
               <Sparkles aria-hidden className="size-5" />
@@ -239,7 +239,7 @@ export default function Agent({ pane }: PaneProps) {
           </div>
         )}
       </div>
-      <div className="shrink-0 space-y-4 p-5">
+      <div className="min-h-0 space-y-4 overflow-y-auto p-5">
         {error && (
           <div className="flex items-start gap-2 rounded-lg bg-destructive/5 p-3 text-xs leading-5">
             <p role="alert" className="min-w-0 flex-1 text-destructive">
