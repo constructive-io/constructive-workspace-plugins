@@ -100,9 +100,24 @@ describe('Drafts session context', () => {
       }).decisions
     ).toEqual({});
     const second = documents.create('Another draft', 'Different text');
+    store.run('drafts.open', { document: second });
     expect(
       readReview(session(), documents.document(second)!).decisions
     ).toEqual({});
+    store.run('drafts.open', { document: id });
+    expect(readReview(session(), documents.document(id)!)).toEqual(review);
+    // Text imports create a draft; backups select a freshly imported copy.
+    const importedText = documents.create('Imported text', 'Imported content');
+    store.run('drafts.open', { document: importedText });
+    store.run('drafts.open', { document: id });
+    expect(readReview(session(), documents.document(id)!)).toEqual(review);
+    const imported = documents.importLibrary(documents.exportLibrary());
+    store.run('drafts.open', { document: imported[0]! });
+    expect(
+      readReview(session(), documents.document(imported[0]!)!).decisions
+    ).toEqual({});
+    store.run('drafts.open', { document: id });
+    expect(readReview(session(), documents.document(id)!)).toEqual(review);
     documents.dispose();
   });
 
