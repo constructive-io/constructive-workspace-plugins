@@ -1,4 +1,4 @@
-import { compileScene } from '@vim3d/core';
+import { compileScene } from '@constructive-3d/core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -87,10 +87,10 @@ describe('city model', () => {
 
 describe('city scene', () => {
   it.each<Partial<CitySpec>>([{}, { blocks: 9, lots: 4 }, { parks: 0.5 }])(
-    'compiles to a Vim3D scene for %o',
+    'compiles to a Constructive3D scene for %o',
     (patch) => {
       const result = compileScene({
-        path: 'city.vim3d',
+        path: 'city.c3d',
         text: citySceneText(normalizeCity({ ...DEFAULT_CITY, ...patch })),
       });
       expect('diagnostics' in result ? result.diagnostics : []).toEqual([]);

@@ -14,5 +14,6 @@ overrides:
 minimumReleaseAge: 2880
 minimumReleaseAgeExclude:
   - '@constructive-workspace/*'
+  - '@constructive-3d/*'
 ignoredBuiltDependencies:
   - esbuild

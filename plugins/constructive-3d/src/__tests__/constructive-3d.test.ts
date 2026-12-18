@@ -8,7 +8,7 @@ import {
   pane,
 } from '@constructive-workspace/core';
 
-import vim3d, { compile, SCENE_KIND } from '../index.ts';
+import constructive3d, { compile, SCENE_KIND } from '../index.ts';
 import { SAMPLE_SCENE } from '../sample.ts';
 
 const host = defineExtension({
@@ -19,7 +19,7 @@ const host = defineExtension({
   },
 });
 
-describe('vim3d', () => {
+describe('constructive-3d', () => {
   it('compiles the sample scene', () => {
     expect(compile(SAMPLE_SCENE).error).toBeUndefined();
   });
@@ -30,15 +30,15 @@ describe('vim3d', () => {
 
   it('sets the source of a scene pane', () => {
     const store = createWorkspaceStore({
-      extensions: [vim3d, host],
+      extensions: [constructive3d, host],
       layout: 'test.scene',
     });
-    store.run('vim3d.source', { id: 'scene', text: 'add cube' });
+    store.run('constructive-3d.source', { id: 'scene', text: 'add cube' });
     expect(findPane(store.getState(), 'scene')?.context).toEqual({
       text: 'add cube',
     });
     expect(() =>
-      store.run('vim3d.source', { id: 'missing', text: '' })
+      store.run('constructive-3d.source', { id: 'missing', text: '' })
     ).toThrow(/3D Scene/);
   });
 });

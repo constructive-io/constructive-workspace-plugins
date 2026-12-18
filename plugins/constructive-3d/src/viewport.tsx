@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from '@constructive-io/ui/button';
-import { Vim3DPlayer, Vim3DViewControls, type ViewState } from '@vim3d/threejs';
+import {
+  Constructive3DPlayer,
+  Constructive3DViewControls,
+  type ViewState,
+} from '@constructive-3d/threejs';
 import { RotateCcw } from 'lucide-react';
 import { WebGLRenderer } from 'three';
 
 import { compile, describe } from './compile.ts';
 
 export type ViewportProps = {
-  /** Vim3D scene text. A new text rebuilds the scene and keeps the view. */
+  /** Constructive3D scene text. A new text rebuilds the scene and keeps the view. */
   text: string;
   label: string;
   className?: string;
@@ -19,7 +23,7 @@ export type ViewportProps = {
 export function Viewport({ text, label, className, children }: ViewportProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<WebGLRenderer>(null);
-  const controls = useRef<Vim3DViewControls>(null);
+  const controls = useRef<Constructive3DViewControls>(null);
   const view = useRef<ViewState>(undefined);
   const compiled = useMemo(() => compile(text), [text]);
   const [failure, setFailure] = useState('');
@@ -35,7 +39,7 @@ export function Viewport({ text, label, className, children }: ViewportProps) {
   useEffect(() => {
     const element = canvas.current;
     if (!element || !compiled.scene) return;
-    let player: Vim3DPlayer | undefined;
+    let player: Constructive3DPlayer | undefined;
     let observer: ResizeObserver | undefined;
     try {
       renderer.current ??= new WebGLRenderer({
@@ -45,11 +49,13 @@ export function Viewport({ text, label, className, children }: ViewportProps) {
       });
       renderer.current.setClearColor(0x000000, 0);
       const r = renderer.current;
-      player = new Vim3DPlayer(compiled.scene, {
+      player = new Constructive3DPlayer(compiled.scene, {
         canvas: element,
         renderer: r,
       });
-      const current = new Vim3DViewControls(player, element, { fly: false });
+      const current = new Constructive3DViewControls(player, element, {
+        fly: false,
+      });
       controls.current = current;
       const draw = () => {
         const { width, height } = element.getBoundingClientRect();

@@ -2,7 +2,7 @@
 
 Open-source panes, studios, and integrations for the **Constructive Workspace (V2)** platform.
 
-The workspace shell itself — the state store, layout tree, extension contract, default chrome, Progressive Card Stack, and Vite discovery plugin — lives in [`constructive-workspace-starter`](https://github.com/constructive-io/constructive-workspace-starter). This repository provides composable plugins built on that contract: visual flow-based programming, live parameter inspectors, execution logs, 3D Vim3D viewports, procedural design studios, digital asset drawers, and Constructive GraphQL/auth integration.
+The workspace shell itself — the state store, layout tree, extension contract, default chrome, Progressive Card Stack, and Vite discovery plugin — lives in [`constructive-workspace-starter`](https://github.com/constructive-io/constructive-workspace-starter). This repository provides composable plugins built on that contract: visual flow-based programming, live parameter inspectors, execution logs, Constructive3D viewports, procedural design studios, digital asset drawers, and Constructive GraphQL/auth integration.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ component package built on Blocks primitives. It owns the domain-specific
 - `layout demo.pi-chat` — **Pi Harness Chat** (session list and streaming chat; runs live on loopback with `DEEPSEEK_API_KEY`, otherwise uses a deterministic demo)
 - `layout demo.flows` — **Flow Studio** (two independent flow graphs, active Parameters inspector, Flow Catalog, and a pinned Run Log)
 - `layout building.studio` — **Building Studio** (two building floor plans with process-following parameters, isometric massing, and IFC schedule)
-- `layout city.builder` — **City Builder** (two procedural city plans with live parameters and a Vim3D 3D viewport)
+- `layout city.builder` — **City Builder** (two procedural city plans with live parameters and a Constructive3D viewport)
 - `layout assets.studio` — **Digital Asset Studio** (Asset Library drawers alongside Building Studio plans and an Asset Properties follower)
 - `layout data.studio` or `layout data.compare` — **Data Studio** (browse sample tables, inspect rows and schema, and compare filtered views)
 - `layout storage.browser` — **Storage** (browse and provision buckets, upload files, and copy file references; an offline fixture runs when no Storage API is configured)
@@ -51,9 +51,9 @@ Every directory under `plugins/` is a standalone package that default-exports on
 
 | Plugin                                               | Package                                          | What it provides                                                                                                                                                                                                                      |
 | ---------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`plugins/vim3d`](plugins/vim3d)                     | `@constructive-workspace/plugin-vim3d`           | Standalone 3D viewport (`vim3d.scene`) powered by `@vim3d/core` and Three.js with orbit controls, `vim3d.source` command, and reusable `<Viewport>` ([README](plugins/vim3d/README.md))                                               |
+| [`plugins/constructive-3d`](plugins/constructive-3d) | `@constructive-workspace/plugin-constructive-3d` | Standalone 3D viewport (`constructive-3d.scene`) powered by `@constructive-3d/core` and Three.js with orbit controls, `constructive-3d.source` command, and reusable `<Viewport>` ([README](plugins/constructive-3d/README.md))       |
 | [`plugins/building-studio`](plugins/building-studio) | `@constructive-workspace/plugin-building-studio` | Procedural floor plans (`building.plan`), process-following parameters (`building.parameters`), isometric massing (`building.massing`), and IFC quantity schedule (`building.schedule`) ([README](plugins/building-studio/README.md)) |
-| [`plugins/city-builder`](plugins/city-builder)       | `@constructive-workspace/plugin-city-builder`    | Procedural street plan (`city.plan`), parameter form (`city.parameters`), and live 3D city view (`city.view`, powered by `plugin-vim3d`) ([README](plugins/city-builder/README.md))                                                   |
+| [`plugins/city-builder`](plugins/city-builder)       | `@constructive-workspace/plugin-city-builder`    | Procedural street plan (`city.plan`), parameter form (`city.parameters`), and live 3D city view (`city.view`, powered by `plugin-constructive-3d`) ([README](plugins/city-builder/README.md))                                         |
 | [`plugins/asset-studio`](plugins/asset-studio)       | `@constructive-workspace/plugin-asset-studio`    | Digital Asset Library (`assets.library`), reusable `DrawerCard`, and process-following Asset Properties (`assets.inspector`) for attaching storage file references to processes ([README](plugins/asset-studio/README.md))            |
 
 ### Constructive platform & workspace utilities
@@ -155,7 +155,7 @@ Packages are currently installed directly from GitHub while the V2 API stabilize
 Some plugins compose with peer plugins — install peers from the same commit/branch so the host shares one set of command definitions:
 
 - **Flow Studio**: install `plugin-flow-graph` alongside `plugin-parameters`, `plugin-run-log`, and `plugin-flows` (`plugin-flows` also requires `plugin-constructive`).
-- **City Builder**: install `plugin-vim3d` alongside `plugin-city-builder`.
+- **City Builder**: install `plugin-constructive-3d` alongside `plugin-city-builder`.
 - **Digital Asset Studio**: install `plugin-building-studio` and `plugin-constructive` alongside `plugin-asset-studio`.
 
 ### Styling with Constructive Blocks (Tailwind v4)
