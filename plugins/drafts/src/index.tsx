@@ -217,6 +217,37 @@ export default defineExtension({
         store.run('drafts.open', { document: id });
       },
     }),
+    remove: defineCommand({
+      title: 'Delete draft',
+      internal: true,
+      history: false,
+      args: { document: arg.string() },
+      run(store, { document }) {
+        const documents = docs(store);
+        const previous = documents.getSnapshot().activeId;
+        documents.remove(document);
+        const active = documents.getSnapshot().activeId;
+        // Deletion changes the active document without going through open.
+        // Retarget affected panes and drop the deleted draft's version choices.
+        store.update(
+          (state) => {
+            let next = state;
+            for (const p of panesIn(state.content)) {
+              if (
+                (p.kind === 'drafts.compare' || p.kind === 'drafts.editor') &&
+                (p.context.documentId ?? previous) === document
+              )
+                next = updatePane<DraftContext>(next, p.id, (current) => ({
+                  ...current,
+                  context: active ? { documentId: active } : {},
+                }));
+            }
+            return next;
+          },
+          { history: false }
+        );
+      },
+    }),
     open: defineCommand({
       title: 'Open draft',
       history: false,

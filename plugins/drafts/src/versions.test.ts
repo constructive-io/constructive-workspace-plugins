@@ -9,6 +9,83 @@ import drafts from './index.tsx';
 import { createDraftsStore } from './store.ts';
 
 describe('Drafts version navigation', () => {
+  it.each(['drafts.review', 'drafts.compactReview', 'drafts.write'])(
+    'retargets a deleted draft comparison in %s without carrying its version choices',
+    (layout) => {
+      const documents = createDraftsStore({ sample: false });
+      const survivor = documents.create('Harbor', 'Opens in June');
+      const removed = documents.create('Dock', 'Closed on Friday');
+      const before = documents.document(removed)!.head;
+      documents.pasteVersion(removed, 'Closed on Saturday');
+      const workspace = createWorkspaceStore({
+        extensions: [drafts],
+        layout,
+        services: { drafts: { documents } },
+      });
+      workspace.run('drafts.open', { document: survivor });
+      workspace.run('drafts.open', { document: removed });
+      workspace.run('drafts.compare', {
+        document: removed,
+        before,
+        after: documents.document(removed)!.head,
+      });
+      // Selecting the survivor after deletion must not checkpoint its working copy.
+      documents.edit(survivor, 'Opens in July');
+      workspace.run('drafts.remove', { document: removed });
+      const comparison = () =>
+        panesIn(workspace.getState().content).find(
+          (p) => p.kind === 'drafts.compare'
+        )!;
+      expect(documents.document(removed)).toBeUndefined();
+      expect(documents.getSnapshot().activeId).toBe(survivor);
+      expect(comparison().context).toEqual({ documentId: survivor });
+      expect(documents.document(survivor)!.text).toBe('Opens in July');
+      expect(documents.document(survivor)!.versions).toHaveLength(1);
+      for (const editor of panesIn(workspace.getState().content).filter(
+        (p) => p.kind === 'drafts.editor'
+      ))
+        expect(editor.context).toEqual({ documentId: survivor });
+      expect(
+        panesIn(workspace.getState().content).filter(
+          (p) => p.kind === 'drafts.editor'
+        )
+      ).toHaveLength(layout === 'drafts.write' ? 1 : 0);
+
+      workspace.run('drafts.remove', { document: survivor });
+      expect(documents.getSnapshot().activeId).toBeNull();
+      expect(comparison().context).toEqual({});
+      workspace.run('drafts.create', { title: 'Fresh draft' });
+      expect(comparison().context).toEqual({
+        documentId: documents.getSnapshot().activeId,
+      });
+      documents.dispose();
+    }
+  );
+
+  it('preserves a surviving draft comparison when deleting an unrelated draft', () => {
+    const documents = createDraftsStore({ sample: false });
+    const removed = documents.create('Dock', 'Unrelated');
+    const survivor = documents.create('Harbor', 'Original');
+    const before = documents.document(survivor)!.head;
+    documents.pasteVersion(survivor, 'Revised');
+    const after = documents.document(survivor)!.head;
+    const workspace = createWorkspaceStore({
+      extensions: [drafts],
+      layout: 'drafts.review',
+      services: { drafts: { documents } },
+    });
+    workspace.run('drafts.compare', { document: survivor, before, after });
+    workspace.run('drafts.remove', { document: removed });
+    expect(
+      panesIn(workspace.getState().content).find(
+        (p) => p.kind === 'drafts.compare'
+      )!.context
+    ).toEqual({ documentId: survivor, before, after });
+    expect(documents.getSnapshot().activeId).toBe(survivor);
+    expect(documents.document(survivor)!.versions).toHaveLength(2);
+    documents.dispose();
+  });
+
   it('preserves the chosen pair when reopening the current draft in Review', () => {
     const documents = createDraftsStore({ sample: false });
     const original = documents.create('Harbor', 'Original');
