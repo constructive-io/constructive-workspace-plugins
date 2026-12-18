@@ -16,6 +16,11 @@ accepting a suggestion. **Checkpoint** (Cmd/Ctrl-S) marks a moment explicitly.
 Versions are immutable snapshots; restoring appends rather than overwrites.
 Branching creates a separate document with its source noted in the first version.
 
+To use several passages as context, clip each one and check them under
+**Include saved clips** in Writing partner. Checked clips stay included when
+switching tabs or drafts; each draft keeps its own choices. `drafts.includeClip`
+is the internal command for changing those choices in the Writing partner pane.
+
 ## Compose in another app
 
 ```tsx

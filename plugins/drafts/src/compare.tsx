@@ -77,6 +77,7 @@ function Review({
           after={after}
           view={view}
           granularity={granularity}
+          decisions={decisions}
           onKeep={(c) => setDecisions((d) => ({ ...d, [c.id]: 'keep' }))}
           onDiscard={(c) => setDecisions((d) => ({ ...d, [c.id]: 'discard' }))}
         />

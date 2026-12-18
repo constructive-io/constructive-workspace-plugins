@@ -18,6 +18,9 @@ export type DraftContext = {
   before?: string;
   after?: string;
 };
+export type DraftAgentContext = {
+  contextClips?: Record<string, string[]>;
+};
 export type DraftSelection = {
   documentId: string;
   from: number;

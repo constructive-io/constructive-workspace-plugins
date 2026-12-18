@@ -9,11 +9,16 @@ import {
   ProposalBar,
   TextDiff,
 } from '@constructive-workspace/text-review';
-import { EmptyDraft, fingerprint, useDraft } from './shared.tsx';
+import {
+  EmptyDraft,
+  fingerprint,
+  useDraft,
+  type DraftAgentContext,
+} from './shared.tsx';
 import { words } from './store.ts';
 
 const noSubscribe = () => () => {};
-export default function Agent({ pane }: PaneProps) {
+export default function Agent({ pane }: PaneProps<DraftAgentContext>) {
   const { workspace, service, store, doc, selection } = useDraft(pane.id);
   const inference = workspace.services.inference;
   const connection = useSyncExternalStore(
@@ -25,12 +30,15 @@ export default function Agent({ pane }: PaneProps) {
   const [pending, setPending] = useState(false);
   const [stream, setStream] = useState('');
   const [error, setError] = useState('');
-  const [contexts, setContexts] = useState<string[]>([]);
+  // Pane context survives inactive tabs unmounting their visuals. Keep choices
+  // per draft, and ignore removed clips rather than counting stale IDs.
+  const contexts = (pane.context.contextClips?.[doc?.id ?? ''] ?? []).filter(
+    (id) => doc?.clips.some((clip) => clip.id === id)
+  );
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     setError('');
     setStream('');
-    setContexts([]);
     return () => {
       controller.current?.abort();
     };
@@ -242,17 +250,22 @@ export default function Agent({ pane }: PaneProps) {
               Include saved clips ({contexts.length})
             </summary>
             <div className="mt-2 max-h-28 space-y-2 overflow-auto">
+              <p className="leading-5">
+                Include several passages together. Save more with Clip in the
+                selection bar.
+              </p>
               {doc.clips.map((c) => (
                 <label key={c.id} className="flex items-start gap-2">
                   <input
                     type="checkbox"
                     checked={contexts.includes(c.id)}
                     onChange={(e) =>
-                      setContexts((ids) =>
-                        e.target.checked
-                          ? [...ids, c.id]
-                          : ids.filter((id) => id !== c.id)
-                      )
+                      workspace.run('drafts.includeClip', {
+                        id: pane.id,
+                        document: doc.id,
+                        clip: c.id,
+                        included: e.target.checked,
+                      })
                     }
                   />
                   <span className="line-clamp-2">{c.text}</span>

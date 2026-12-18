@@ -16,7 +16,11 @@ import {
   tabs,
   updatePane,
 } from '@constructive-workspace/core';
-import type { DraftContext, DraftsService } from './shared.tsx';
+import type {
+  DraftAgentContext,
+  DraftContext,
+  DraftsService,
+} from './shared.tsx';
 import { WritingPaneFrame } from './chrome.tsx';
 export { draftsAppChrome } from './chrome.tsx';
 export type { DraftsService, DraftContext, DraftSelection } from './shared.tsx';
@@ -72,7 +76,7 @@ export default defineExtension({
       initialContext: {},
       Visual: Compare,
     }),
-    agent: definePane({
+    agent: definePane<DraftAgentContext>({
       frame: 'drafts',
       title: 'Writing partner',
       targetable: false,
@@ -163,6 +167,45 @@ export default defineExtension({
     },
   },
   commands: {
+    includeClip: defineCommand({
+      title: 'Include a saved clip as context',
+      internal: true,
+      history: false,
+      args: {
+        id: arg.string(),
+        document: arg.string(),
+        clip: arg.string(),
+        included: arg.boolean(),
+      },
+      run(store, { id, document, clip, included }) {
+        const doc = docs(store).document(document);
+        if (!doc || !doc.clips.some((value) => value.id === clip)) return;
+        if (findPane(store.getState(), id)?.kind !== 'drafts.agent') return;
+        store.update(
+          (state) =>
+            updatePane<DraftAgentContext>(state, id, (current) => {
+              const ids = (
+                current.context.contextClips?.[document] ?? []
+              ).filter((value) =>
+                doc.clips.some((saved) => saved.id === value)
+              );
+              return {
+                ...current,
+                context: {
+                  ...current.context,
+                  contextClips: {
+                    ...current.context.contextClips,
+                    [document]: included
+                      ? [...new Set([...ids, clip])]
+                      : ids.filter((value) => value !== clip),
+                  },
+                },
+              };
+            }),
+          { history: false }
+        );
+      },
+    }),
     create: defineCommand({
       title: 'New draft',
       history: false,
