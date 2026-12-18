@@ -148,26 +148,6 @@ export default function Agent({ pane }: PaneProps) {
               Select a passage, or work on the whole draft. Every suggestion is
               yours to accept, change, or leave behind.
             </p>
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {(inference && connection.configured
-                ? [
-                    'Make this clearer',
-                    'A little shorter',
-                    'Try another opening',
-                  ]
-                : []
-              ).map((text) => (
-                <Button
-                  key={text}
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs"
-                  onClick={() => setInstruction(text)}
-                >
-                  {text}
-                </Button>
-              ))}
-            </div>
           </div>
         )}
         {pending && (
@@ -244,6 +224,29 @@ export default function Agent({ pane }: PaneProps) {
           </div>
         )}
       </div>
+      {!proposal &&
+        !pending &&
+        !error &&
+        inference &&
+        connection.configured && (
+          <div className="flex shrink-0 flex-wrap gap-1.5 px-5 py-2">
+            {[
+              'Make this clearer',
+              'A little shorter',
+              'Try another opening',
+            ].map((text) => (
+              <Button
+                key={text}
+                variant="ghost"
+                size="sm"
+                className="text-xs"
+                onClick={() => setInstruction(text)}
+              >
+                {text}
+              </Button>
+            ))}
+          </div>
+        )}
       <div className="min-h-0 space-y-4 overflow-y-auto p-5">
         {error && (
           <div className="flex items-start gap-2 rounded-lg bg-destructive/5 p-3 text-xs leading-5">
