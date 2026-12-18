@@ -97,7 +97,7 @@ export default defineExtension({
       title: 'Drafts',
       build: () =>
         column(
-          pane('drafts.topbar', { size: fixed(58), locked: true }),
+          pane('drafts.topbar', { size: 'auto', locked: true }),
           content()
         ),
     },

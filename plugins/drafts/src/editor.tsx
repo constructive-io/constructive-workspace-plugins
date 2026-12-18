@@ -201,52 +201,54 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
                   : 'Temporary session'}
           </span>
         </span>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Paste as new version"
-          title="Paste as new version"
-          onClick={() => setPaste(true)}
-        >
-          <ClipboardPaste aria-hidden className="size-4" />
-        </Button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Compare versions"
-          title="Compare versions"
-          onClick={compare}
-        >
-          <GitCompareArrows aria-hidden className="size-4" />
-        </Button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Export Markdown"
-          title="Export Markdown"
-          onClick={() =>
-            download(
-              doc.text,
-              `${doc.title.replace(/[^\p{L}\p{N} -]/gu, '') || 'draft'}.md`
-            )
-          }
-        >
-          <Download aria-hidden className="size-4" />
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          aria-label="Checkpoint"
-          title="Save checkpoint (⌘ / Ctrl S)"
-          className="max-sm:w-8 max-sm:px-0"
-          onClick={() => {
-            store.checkpoint(doc.id, 'Saved checkpoint');
-            setNotice('Checkpoint saved');
-          }}
-        >
-          <BookmarkPlus aria-hidden className="size-3.5" />
-          <span className="hidden sm:inline">Checkpoint</span>
-        </Button>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Paste as new version"
+            title="Paste as new version"
+            onClick={() => setPaste(true)}
+          >
+            <ClipboardPaste aria-hidden className="size-4" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Compare versions"
+            title="Compare versions"
+            onClick={compare}
+          >
+            <GitCompareArrows aria-hidden className="size-4" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Export Markdown"
+            title="Export Markdown"
+            onClick={() =>
+              download(
+                doc.text,
+                `${doc.title.replace(/[^\p{L}\p{N} -]/gu, '') || 'draft'}.md`
+              )
+            }
+          >
+            <Download aria-hidden className="size-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-label="Checkpoint"
+            title="Save checkpoint (⌘ / Ctrl S)"
+            className="max-sm:w-8 max-sm:px-0"
+            onClick={() => {
+              store.checkpoint(doc.id, 'Saved checkpoint');
+              setNotice('Checkpoint saved');
+            }}
+          >
+            <BookmarkPlus aria-hidden className="size-3.5" />
+            <span className="hidden sm:inline">Checkpoint</span>
+          </Button>
+        </div>
       </div>
       <div className="mx-auto w-full max-w-[790px] px-10 pt-9 pb-2 max-sm:px-5">
         <p className="mb-3 text-xs font-medium text-muted-foreground">
@@ -335,7 +337,7 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           </SelectionToolbar>
         </div>
       )}
-      <div className="flex shrink-0 items-center justify-between px-5 py-4 text-xs text-muted-foreground">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-5 py-4 text-xs text-muted-foreground">
         <span>
           {words(doc.text)} words <span className="mx-1 opacity-40">/</span>{' '}
           {doc.text.length} characters

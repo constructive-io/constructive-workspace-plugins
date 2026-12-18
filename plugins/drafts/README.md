@@ -49,6 +49,13 @@ Blocks distribution. The extension's default export is data only.
 keep a host's existing chrome. Drafts panes opt into their own writing frame,
 not a global replacement for another app's pane headers.
 
+For live responsive writing, add `drafts-responsive` to the host `Workspace`
+class and start with `drafts.write` at every width. Focus `drafts-editor` after
+creating the store. The app chrome exposes a compact pane navigator below
+960px, hiding sibling surfaces without rebuilding the layout or unmounting
+editors. Growing the window restores the existing split layout. This preserves
+unsent prompts, editor undo and review decisions while resizing.
+
 Panes: `drafts.library`, `drafts.editor`, `drafts.agent`, `drafts.versions`,
 `drafts.compare`, `drafts.clips`. Layouts: `drafts.write`, `drafts.review`,
 `drafts.focus` (and `drafts.compact` / `drafts.compactReview` for narrow hosts).

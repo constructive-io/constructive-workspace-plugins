@@ -3,6 +3,7 @@ import type { PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
 import { FilePenLine, Moon, Settings2, Sun } from 'lucide-react';
 import { useDraft } from './shared.tsx';
+import { CompactPaneNavigation } from './chrome.tsx';
 export default function Topbar({ pane }: PaneProps) {
   const { workspace, service, snapshot } = useDraft(pane.id);
   const [mode, setMode] = useState('write');
@@ -12,82 +13,89 @@ export default function Topbar({ pane }: PaneProps) {
       document.documentElement.classList.contains('dark')
   );
   return (
-    <header className="flex h-full items-center gap-2 px-2 sm:gap-3 sm:px-4">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <div className="grid size-8 shrink-0 place-items-center text-foreground">
-          <FilePenLine aria-hidden className="size-4" />
+    <header className="flex flex-col">
+      <div className="flex h-14 shrink-0 items-center gap-2 px-2 sm:gap-3 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="hidden size-8 shrink-0 place-items-center text-foreground sm:grid">
+            <FilePenLine aria-hidden className="size-4" />
+          </div>
+          <h1 className="truncate text-sm font-semibold tracking-tight">
+            Drafts
+          </h1>
         </div>
-        <h1 className="text-sm font-semibold tracking-tight">Drafts</h1>
-      </div>
-      <nav aria-label="Writing layout" className="flex gap-0.5">
-        {['write', 'review', 'focus'].map((value) => (
+        <nav aria-label="Writing layout" className="flex shrink-0 gap-0.5">
+          {['write', 'review', 'focus'].map((value) => (
+            <Button
+              key={value}
+              size="sm"
+              variant="ghost"
+              className={`h-8 px-2 text-xs capitalize sm:px-3 ${mode === value ? 'text-primary' : 'text-muted-foreground'}`}
+              aria-pressed={mode === value}
+              onClick={() => {
+                if (snapshot.activeId)
+                  service.documents.checkpoint(snapshot.activeId);
+                workspace.run('workspace.layout', { name: `drafts.${value}` });
+                const primary = workspace
+                  .getState()
+                  .recent.find(
+                    (id) => id === 'drafts-editor' || id === 'drafts-compare'
+                  );
+                if (primary) workspace.run('workspace.focus', { id: primary });
+                setMode(value);
+              }}
+            >
+              {value}
+            </Button>
+          ))}
+        </nav>
+        <div className="flex shrink-0 justify-end gap-1 sm:flex-1">
           <Button
-            key={value}
-            size="sm"
+            size="icon-sm"
             variant="ghost"
-            className={`h-8 px-2 text-xs capitalize sm:px-3 ${mode === value ? 'text-primary' : 'text-muted-foreground'}`}
-            aria-pressed={mode === value}
+            aria-label={dark ? 'Use light appearance' : 'Use dark appearance'}
+            title="Change appearance"
             onClick={() => {
-              if (snapshot.activeId)
-                service.documents.checkpoint(snapshot.activeId);
-              const compact = matchMedia('(max-width: 960px)').matches;
-              const layout =
-                compact && value !== 'focus'
-                  ? value === 'write'
-                    ? 'compact'
-                    : 'compactReview'
-                  : value;
-              workspace.run('workspace.layout', { name: `drafts.${layout}` });
-              setMode(value);
+              const next = !dark;
+              document.documentElement.classList.toggle('dark', next);
+              setDark(next);
+              try {
+                localStorage.setItem(
+                  'drafts.appearance',
+                  next ? 'dark' : 'light'
+                );
+              } catch {
+                /* Theme is still usable in memory. */
+              }
             }}
           >
-            {value}
+            {dark ? (
+              <Sun aria-hidden className="size-4" />
+            ) : (
+              <Moon aria-hidden className="size-4" />
+            )}
           </Button>
-        ))}
-      </nav>
-      <div className="flex flex-1 justify-end gap-1">
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={dark ? 'Use light appearance' : 'Use dark appearance'}
-          title="Change appearance"
-          onClick={() => {
-            const next = !dark;
-            document.documentElement.classList.toggle('dark', next);
-            setDark(next);
-            try {
-              localStorage.setItem(
-                'drafts.appearance',
-                next ? 'dark' : 'light'
-              );
-            } catch {
-              /* Theme is still usable in memory. */
-            }
-          }}
-        >
-          {dark ? (
-            <Sun aria-hidden className="size-4" />
-          ) : (
-            <Moon aria-hidden className="size-4" />
-          )}
-        </Button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Settings"
-          title="Settings"
-          onClick={() => workspace.run('chrome.settings')}
-        >
-          <Settings2 aria-hidden className="size-4" />
-        </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Settings"
+            title="Settings"
+            onClick={() => workspace.run('chrome.settings')}
+          >
+            <Settings2 aria-hidden className="size-4" />
+          </Button>
+        </div>
+        {(!service.persistent || snapshot.error) && (
+          <span
+            role="alert"
+            className="hidden text-xs text-destructive lg:block"
+          >
+            {snapshot.error
+              ? 'Changes not saved'
+              : 'Temporary session · export before leaving'}
+          </span>
+        )}
       </div>
-      {(!service.persistent || snapshot.error) && (
-        <span role="alert" className="hidden text-xs text-destructive lg:block">
-          {snapshot.error
-            ? 'Changes not saved'
-            : 'Temporary session · export before leaving'}
-        </span>
-      )}
+      <CompactPaneNavigation store={workspace} />
     </header>
   );
 }

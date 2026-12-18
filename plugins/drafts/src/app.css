@@ -1,0 +1,39 @@
+/* Opt-in responsive chrome: reflow/hide, never rebuild the pane tree on resize. */
+.drafts-compact-navigation {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .drafts-responsive .drafts-compact-navigation {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 4px;
+    scroll-padding-inline: 4px;
+  }
+
+  .drafts-responsive [data-workspace-node='content'] [data-workspace-split] {
+    display: contents !important;
+  }
+
+  .drafts-responsive
+    [data-workspace-node='content']
+    [data-workspace-node]:has(> [data-drafts-current='false']),
+  .drafts-responsive
+    [data-workspace-tabs]:not(:has([data-drafts-current='true'])) {
+    display: none !important;
+  }
+
+  .drafts-responsive
+    [data-workspace-node='content']
+    [data-workspace-node]:has(> [data-drafts-current='true']) {
+    flex: 1 1 0 !important;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .drafts-responsive .drafts-pane-tabs {
+    display: none;
+  }
+}
