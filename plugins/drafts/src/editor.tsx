@@ -240,8 +240,8 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           title="Save checkpoint (⌘ / Ctrl S)"
           className="max-sm:w-8 max-sm:px-0"
           onClick={() => {
-            store.checkpoint(doc.id, 'Saved checkpoint');
-            setNotice('Checkpoint saved');
+            const saved = store.checkpoint(doc.id, 'Saved checkpoint');
+            setNotice(saved ? 'Checkpoint saved' : 'Already checkpointed');
           }}
         >
           <BookmarkPlus aria-hidden className="size-3.5" />
@@ -270,8 +270,8 @@ export default function Editor({ pane }: PaneProps<DraftContext>) {
           if (text !== doc.text) store.edit(doc.id, text);
         }}
         onCheckpoint={() => {
-          store.checkpoint(doc.id, 'Saved checkpoint');
-          setNotice('Checkpoint saved');
+          const saved = store.checkpoint(doc.id, 'Saved checkpoint');
+          setNotice(saved ? 'Checkpoint saved' : 'Already checkpointed');
         }}
         onSelect={(from, to, text) =>
           workspace.run('drafts.selection', {

@@ -13,6 +13,26 @@ const memory = () => {
   };
 };
 describe('Drafts editing lifecycle', () => {
+  it('reports when a checkpoint is new versus already captured by autosave', () => {
+    vi.useFakeTimers();
+    const store = createDraftsStore({ sample: false });
+    const id = store.create('An essay', 'First');
+    store.edit(id, 'Second');
+    const saved = store.checkpoint(id, 'Saved checkpoint');
+    expect(saved).toBe(store.document(id)!.head);
+    expect(saved).toBeTypeOf('string');
+    expect(store.checkpoint(id, 'Saved checkpoint')).toBeUndefined();
+    store.edit(id, 'Third');
+    vi.advanceTimersByTime(2500);
+    expect(store.checkpoint(id, 'Saved checkpoint')).toBeUndefined();
+    expect(store.document(id)!.versions.map((v) => v.text)).toEqual([
+      'First',
+      'Second',
+      'Third',
+    ]);
+    store.dispose();
+    vi.useRealTimers();
+  });
   it('serializes overlapping tab saves and retains the losing writer for recovery', async () => {
     const storage = memory();
     let queue = Promise.resolve();

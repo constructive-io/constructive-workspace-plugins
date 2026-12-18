@@ -210,6 +210,7 @@ export function createDraftsStore(
       head: version.id,
       versions: [...d.versions, version],
     }));
+    return version.id;
   }
   function create(title = 'Untitled draft', text = '') {
     const id = uid();

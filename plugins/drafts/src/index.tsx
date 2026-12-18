@@ -178,6 +178,22 @@ export default defineExtension({
       args: { document: arg.string() },
       run(store, { document }) {
         docs(store).open(document);
+        // A review must never keep writing to a different document after a
+        // library switch or branch. Reset its version choices with the draft.
+        store.update((state) => {
+          let next = state;
+          for (const p of panesIn(state.content)) {
+            if (
+              p.kind === 'drafts.compare' &&
+              p.context.documentId !== document
+            )
+              next = updatePane<DraftContext>(next, p.id, (current) => ({
+                ...current,
+                context: { documentId: document },
+              }));
+          }
+          return next;
+        });
         const editors = panesIn(store.getState().content).filter(
           (p) => p.kind === 'drafts.editor'
         );
@@ -185,6 +201,7 @@ export default defineExtension({
           openPane(store, 'drafts.editor', {
             id: 'drafts-editor',
             context: { documentId: document },
+            tab: true,
           });
           return;
         }
@@ -241,7 +258,7 @@ export default defineExtension({
             }))
           );
           store.run('workspace.focus', { id: existing.id });
-        } else openPane(store, 'drafts.compare', { context, direction: 'row' });
+        } else openPane(store, 'drafts.compare', { context, tab: true });
       },
     }),
     ask: defineCommand({

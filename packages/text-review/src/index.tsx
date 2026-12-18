@@ -431,6 +431,8 @@ export type ReviewVersion = {
   starred?: boolean;
   added?: number;
   removed?: number;
+  /** Net word-count change, not an added/deleted word diff. */
+  wordDelta?: number;
   depth?: number;
 };
 export function VersionList({
@@ -472,7 +474,9 @@ export function VersionList({
         ))}
       </div>
       {!visible.length && (
-        <p className="py-6 text-sm text-muted-foreground">{empty}</p>
+        <p className="py-6 text-sm text-muted-foreground">
+          {filter === 'starred' ? 'No starred versions yet.' : empty}
+        </p>
       )}
       <ol className="space-y-1">
         {visible.map((version) => (
@@ -489,6 +493,7 @@ export function VersionList({
             <div className="flex items-start gap-2">
               <button
                 type="button"
+                title={version.title}
                 aria-pressed={selected.includes(version.id)}
                 onClick={(event) =>
                   onSelect(
@@ -504,6 +509,12 @@ export function VersionList({
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {version.author} · {version.time}
                 </span>
+                {version.wordDelta !== undefined && (
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {version.wordDelta > 0 ? '+' : ''}
+                    {version.wordDelta} words net
+                  </span>
+                )}
                 {(version.added !== undefined ||
                   version.removed !== undefined) && (
                   <span className="mt-1 block text-xs">
