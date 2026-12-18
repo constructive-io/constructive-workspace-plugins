@@ -55,9 +55,11 @@ describe('Drafts version navigation', () => {
       expect(documents.getSnapshot().activeId).toBeNull();
       expect(comparison().context).toEqual({});
       workspace.run('drafts.create', { title: 'Fresh draft' });
-      expect(comparison().context).toEqual({
-        documentId: documents.getSnapshot().activeId,
-      });
+      // An unbound Compare follows the active draft without an explicit ID.
+      expect(comparison().context).toEqual({});
+      expect(documents.document(documents.getSnapshot().activeId!)?.title).toBe(
+        'Fresh draft'
+      );
       documents.dispose();
     }
   );
