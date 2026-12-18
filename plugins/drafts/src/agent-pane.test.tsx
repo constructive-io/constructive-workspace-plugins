@@ -116,6 +116,7 @@ it('retries a stale whole-draft proposal against the latest draft without requir
     model: 'Test',
   });
   documents.edit(id, 'My new draft.');
+  capture(0, 2);
   await act(async () => render());
   expect(button('Accept').disabled).toBe(true);
   expect(container.querySelector('[role="alert"]')?.textContent).toContain(

@@ -66,7 +66,12 @@ export default function Agent({ pane }: PaneProps) {
     }
     // Retry the captured target, not an unrelated selection made during review.
     // A stale passage needs a new selection; a whole-draft retry uses current text.
-    const target = prior?.baseText === doc.text ? prior : range;
+    const target =
+      prior && wholeDraft(prior)
+        ? undefined
+        : prior?.baseText === doc.text
+          ? prior
+          : range;
     const from = target?.from ?? 0;
     const to = target?.to ?? doc.text.length;
     const base = doc.text;
