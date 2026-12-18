@@ -47,12 +47,13 @@ export function readReview(
     afterId === 'working'
       ? document.text
       : (document.versions.find((v) => v.id === afterId)?.text ?? '');
-  return review?.pinnedPair === pinnedPair &&
-    review.beforeId === beforeId &&
+  return review?.beforeId === beforeId &&
     review.afterId === afterId &&
     review.before === before &&
     review.after === after
-    ? review
+    ? review.pinnedPair === pinnedPair
+      ? review
+      : { ...review, pinnedPair }
     : {
         pinnedPair,
         beforeId,

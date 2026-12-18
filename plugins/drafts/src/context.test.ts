@@ -157,4 +157,22 @@ describe('Drafts session context', () => {
     ).toEqual(selected);
     documents.dispose();
   });
+
+  it('preserves decisions when the same automatic pair is explicitly reopened', () => {
+    const documents = createDraftsStore({ sample: false });
+    const id = documents.create('Review', 'Before');
+    documents.edit(id, 'After');
+    const automatic = {
+      ...readReview(undefined, documents.document(id)!),
+      decisions: { '0:0': 'discard' as const },
+      view: 'split' as const,
+    };
+    const pinned = readReview(
+      { reviews: { [id]: automatic } },
+      documents.document(id)!,
+      { before: automatic.beforeId, after: 'working' }
+    );
+    expect(pinned).toEqual({ ...automatic, pinnedPair: true });
+    documents.dispose();
+  });
 });
