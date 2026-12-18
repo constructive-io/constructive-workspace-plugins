@@ -4,7 +4,7 @@ import drafts from './index.tsx';
 import { createDraftsStore } from './store.ts';
 import { readReview, type DraftsSession } from './session.ts';
 
-describe('Writing partner clip context', () => {
+describe('Drafts session context', () => {
   it('retains multiple included passages through tab and document switches', () => {
     const documents = createDraftsStore({ sample: false });
     const first = documents.create('First', 'One. Two.');
@@ -133,6 +133,28 @@ describe('Writing partner clip context', () => {
     store.run('drafts.reviewState', { document: id, review: read() });
     documents.edit(id, 'New text');
     expect(read().decisions).toEqual({});
+    documents.dispose();
+  });
+
+  it('advances automatic baselines after saving without moving an explicitly selected pair', () => {
+    const documents = createDraftsStore({ sample: false });
+    const id = documents.create('Review', 'First');
+    const first = documents.document(id)!.head;
+    documents.pasteVersion(id, 'Second');
+    const second = documents.document(id)!.head;
+    const automatic = readReview(undefined, documents.document(id)!);
+    const selected = readReview(undefined, documents.document(id)!, {
+      before: first,
+      after: second,
+    });
+    documents.pasteVersion(id, 'Third');
+    expect(
+      readReview({ reviews: { [id]: automatic } }, documents.document(id)!)
+        .beforeId
+    ).toBe(second);
+    expect(
+      readReview({ reviews: { [id]: selected } }, documents.document(id)!)
+    ).toEqual(selected);
     documents.dispose();
   });
 });

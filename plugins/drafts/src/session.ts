@@ -6,6 +6,7 @@ import type {
 import type { DraftDocument } from './store.ts';
 
 export type DraftReviewSession = {
+  pinnedPair: boolean;
   beforeId: string;
   afterId: string;
   before: string;
@@ -26,12 +27,19 @@ export function readReview(
   context: { before?: string; after?: string } = {}
 ): DraftReviewSession {
   const review = session?.reviews?.[document.id];
+  const pinnedPair = Boolean(
+    context.before || context.after || review?.pinnedPair
+  );
   const beforeId =
-    document.versions.find((v) => v.id === (context.before ?? review?.beforeId))
-      ?.id ??
+    document.versions.find(
+      (v) =>
+        v.id ===
+        (context.before ?? (review?.pinnedPair ? review.beforeId : undefined))
+    )?.id ??
     document.versions.at(-2)?.id ??
     document.head;
-  const requestedAfter = context.after ?? review?.afterId;
+  const requestedAfter =
+    context.after ?? (review?.pinnedPair ? review.afterId : undefined);
   const afterId =
     document.versions.find((v) => v.id === requestedAfter)?.id ?? 'working';
   const before = document.versions.find((v) => v.id === beforeId)?.text ?? '';
@@ -39,12 +47,14 @@ export function readReview(
     afterId === 'working'
       ? document.text
       : (document.versions.find((v) => v.id === afterId)?.text ?? '');
-  return review?.beforeId === beforeId &&
+  return review?.pinnedPair === pinnedPair &&
+    review.beforeId === beforeId &&
     review.afterId === afterId &&
     review.before === before &&
     review.after === after
     ? review
     : {
+        pinnedPair,
         beforeId,
         afterId,
         before,
