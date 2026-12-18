@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import type { PaneProps } from '@constructive-workspace/core';
+import { Button } from '@constructive-io/ui/button';
+import {
+  ClipboardPaste,
+  GitBranch,
+  GitCompareArrows,
+  History,
+} from 'lucide-react';
+import { VersionList } from '@constructive-workspace/text-review';
+import { EmptyDraft, shortTime, useDraft } from './shared.tsx';
+import { words } from './store.ts';
+import { PasteVersionDialog } from './paste-dialog.tsx';
+export default function Versions({ pane }: PaneProps) {
+  const { workspace, store, doc } = useDraft(pane.id);
+  const [selection, setSelection] = useState<{ doc: string; ids: string[] }>();
+  const [paste, setPaste] = useState(false);
+  if (!doc) return <EmptyDraft />;
+  const selected =
+    selection?.doc === doc.id
+      ? selection.ids.filter((id) => doc.versions.some((v) => v.id === id))
+      : [];
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="space-y-4 p-5">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <History className="size-4" aria-hidden />
+          <span>{doc.versions.length} moments, nothing overwritten.</span>
+        </div>
+        <p className="text-xs leading-5 text-muted-foreground">
+          Select a version to compare with your draft. Shift-click to compare
+          two versions.
+        </p>
+        <div className="flex flex-wrap gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!selected.length}
+            onClick={() =>
+              workspace.run('drafts.compare', {
+                document: doc.id,
+                before: selected.at(-2) ?? selected[0]!,
+                after: selected.length > 1 ? selected.at(-1)! : 'working',
+              })
+            }
+          >
+            <GitCompareArrows aria-hidden className="size-3.5" />
+            Compare
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setPaste(true)}>
+            <ClipboardPaste aria-hidden className="size-3.5" />
+            Paste version
+          </Button>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto p-3">
+        <VersionList
+          selected={selected}
+          onSelect={(id, extend) =>
+            setSelection({
+              doc: doc.id,
+              ids: extend
+                ? [...selected.filter((v) => v !== id).slice(-1), id]
+                : [id],
+            })
+          }
+          onStar={(id) => store.star(doc.id, id)}
+          onRestore={(id) => store.restore(doc.id, id)}
+          versions={[...doc.versions].reverse().map((v) => {
+            const parent = doc.versions.find((p) => p.id === v.parent);
+            const delta = words(v.text) - words(parent?.text ?? '');
+            return {
+              id: v.id,
+              title: `${v.message}${v.id === doc.head ? ' · current' : ''}`,
+              author: v.author,
+              time: shortTime(v.at),
+              starred: v.starred,
+              added: Math.max(0, delta),
+              removed: Math.max(0, -delta),
+              depth: v.restoredFrom ? 1 : 0,
+            };
+          })}
+        />
+        {selected.length === 1 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="mt-4 text-xs"
+            onClick={() => {
+              const id = store.branch(doc.id, selected[0]!);
+              workspace.run('drafts.open', { document: id });
+            }}
+          >
+            <GitBranch aria-hidden className="size-3.5" />
+            Branch into a separate draft
+          </Button>
+        )}
+      </div>
+      <PasteVersionDialog
+        open={paste}
+        onClose={() => setPaste(false)}
+        onPaste={(text) => store.pasteVersion(doc.id, text)}
+      />
+    </div>
+  );
+}
