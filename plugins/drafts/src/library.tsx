@@ -37,6 +37,7 @@ export default function Library({ pane }: PaneProps) {
             title="New draft"
             onClick={() => {
               setSearch('');
+              setError('');
               setNotice('');
               workspace.run('drafts.create');
             }}
@@ -219,6 +220,7 @@ export default function Library({ pane }: PaneProps) {
               onClick={() => {
                 if (remove) {
                   store.remove(remove);
+                  setError('');
                   setNotice('Draft deleted.');
                 }
                 setRemove(undefined);
