@@ -48,7 +48,13 @@ export type DraftsStore = ReturnType<typeof createDraftsStore>;
 export const words = (text: string) =>
   text.trim() ? text.trim().split(/\s+/u).length : 0;
 const key = 'constructive.drafts.v1';
-const uid = () => globalThis.crypto.randomUUID();
+// getRandomValues is also available in non-secure contexts, where drafts still
+// work in temporary mode even though randomUUID and Web Locks are unavailable.
+const uid = () =>
+  globalThis.crypto.randomUUID?.() ??
+  Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('');
 const welcome = `# A place for your next draft\n\nGood writing rarely arrives all at once. It starts with a thought, gets a little clearer, and becomes something worth sharing.\n\nDrafts gives each of those moments a home. Write in Markdown, select a passage to work on, and keep the versions that matter.\n\n## Make it your own\n\n- Select a sentence to ask for a different take.\n- Paste an agent’s response as a new version.\n- Compare two versions, or restore an earlier direction.\n\nYour text stays in this browser. Nothing is sent to an agent until you ask.\n`;
 
 // Validate at the storage boundary, including nested values used by every pane.
