@@ -149,14 +149,15 @@ export default function Library({ pane }: PaneProps) {
           e.target.value = '';
           if (!file) return;
           setError('');
-          if (file.size > 5_000_000) {
+          const backup = /\.json$/i.test(file.name);
+          if (!backup && file.size > 5_000_000) {
             setError('Choose a text file smaller than 5 MB.');
             return;
           }
           void file
             .text()
             .then((text) => {
-              if (file.name.endsWith('.json')) store.importLibrary(text);
+              if (backup) store.importLibrary(text);
               else {
                 const id = store.create(
                   file.name.replace(/\.(md|txt|markdown)$/i, ''),
