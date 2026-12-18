@@ -68,7 +68,7 @@ function Review({
           <option value="lines">Lines</option>
         </select>
         <span className="ml-auto text-xs text-muted-foreground">
-          {changed.length} changes
+          {changed.length} {changed.length === 1 ? 'change' : 'changes'}
         </span>
       </div>
       <div className="min-h-40 flex-1 shrink-0 overflow-auto px-6 py-6">
