@@ -45,7 +45,7 @@
     "@codemirror/view": "^6.38.1",
     "@codemirror/commands": "^6.8.1",
     "@codemirror/lang-markdown": "^6.3.4",
-    "@constructive-workspace/text-review": "workspace:*",
+    "@constructive-workspace/text-review": "github:constructive-io/constructive-workspace-plugins#29b6a4796311694577b4a788f152c3400b6096cb&path:/packages/text-review",
     "lucide-react": "^0.577.0",
     "motion": "^13.5.1"
   }

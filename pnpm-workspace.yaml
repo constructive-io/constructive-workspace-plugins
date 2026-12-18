@@ -4,6 +4,7 @@ packages:
   - 'packages/*'
 
 overrides:
+  '@constructive-workspace/text-review': 'workspace:*'
   '@constructive-workspace/chrome>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#7de76cc2cc51b2560e8b43a8ef6d50434f6770c9&path:/packages/workspace'
   '@constructive-workspace/example-hello>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#7de76cc2cc51b2560e8b43a8ef6d50434f6770c9&path:/packages/workspace'
   '@constructive-workspace/example-terminal>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#7de76cc2cc51b2560e8b43a8ef6d50434f6770c9&path:/packages/workspace'
