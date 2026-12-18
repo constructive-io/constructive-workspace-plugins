@@ -146,7 +146,7 @@ export default function Compare({ pane }: PaneProps<DraftContext>) {
     workspace.update((state) =>
       updatePane<DraftContext>(state, pane.id, (p) => ({
         ...p,
-        context: { ...p.context, documentId: doc.id, before, after },
+          context: { ...p.context, before, after },
       }))
     );
   };
