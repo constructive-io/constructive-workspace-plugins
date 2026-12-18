@@ -17,6 +17,7 @@ export default function Library({ pane }: PaneProps) {
   const [search, setSearch] = useState('');
   const [remove, setRemove] = useState<string>();
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const documents = snapshot.documents.filter((d) =>
     `${d.title} ${d.text}`.toLowerCase().includes(search.toLowerCase())
@@ -34,7 +35,11 @@ export default function Library({ pane }: PaneProps) {
             variant="ghost"
             aria-label="New draft"
             title="New draft"
-            onClick={() => workspace.run('drafts.create')}
+            onClick={() => {
+              setSearch('');
+              setNotice('');
+              workspace.run('drafts.create');
+            }}
           >
             <Plus aria-hidden className="size-4" />
           </Button>
@@ -107,6 +112,11 @@ export default function Library({ pane }: PaneProps) {
           {error || snapshot.error}
         </p>
       )}
+      {notice && (
+        <p role="status" className="px-4 py-2 text-xs text-muted-foreground">
+          {notice}
+        </p>
+      )}
       <div className="space-y-1 px-3 py-5">
         <Button
           size="sm"
@@ -149,6 +159,7 @@ export default function Library({ pane }: PaneProps) {
           e.target.value = '';
           if (!file) return;
           setError('');
+          setNotice('');
           const backup = /\.json$/i.test(file.name);
           if (!backup && file.size > 5_000_000) {
             setError('Choose a text file smaller than 5 MB.');
@@ -157,12 +168,22 @@ export default function Library({ pane }: PaneProps) {
           void file
             .text()
             .then((text) => {
-              if (backup) store.importLibrary(text);
-              else {
+              if (backup) {
+                const ids = store.importLibrary(text);
+                setSearch('');
+                setNotice(
+                  ids.length
+                    ? `Imported ${ids.length} ${ids.length === 1 ? 'draft' : 'drafts'}. Existing drafts were kept.`
+                    : 'This backup contains no drafts.'
+                );
+                if (ids[0]) workspace.run('drafts.open', { document: ids[0] });
+              } else {
                 const id = store.create(
                   file.name.replace(/\.(md|txt|markdown)$/i, ''),
                   text
                 );
+                setSearch('');
+                setNotice('Text imported as a new draft.');
                 workspace.run('drafts.open', { document: id });
               }
             })
@@ -196,7 +217,14 @@ export default function Library({ pane }: PaneProps) {
             <Button
               variant="destructive"
               onClick={() => {
-                if (remove) store.remove(remove);
+                if (remove) {
+                  const wasActive = snapshot.activeId === remove;
+                  store.remove(remove);
+                  const nextId = store.getSnapshot().activeId;
+                  if (wasActive && nextId)
+                    workspace.run('drafts.open', { document: nextId });
+                  setNotice('Draft deleted.');
+                }
                 setRemove(undefined);
               }}
             >
