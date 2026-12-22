@@ -33,6 +33,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import demo from './demo.ts';
+import { createDemoDevices } from './demo-devices.ts';
 import { createDemoFlows } from './demo-flows.ts';
 import { createDemoStorage } from './demo-storage.ts';
 
@@ -47,8 +48,11 @@ const inferenceService = import.meta.env.DEV
   : undefined;
 const demoChat = createDemoPiChat();
 const liveChat = createBrowserPiChat('/__pi-chat');
+const previewDevices =
+  new URLSearchParams(window.location.search).get('preview') === 'devices';
+const devices = previewDevices ? createDemoDevices(demoChat) : undefined;
 const hasLiveChat = () => Boolean(inferenceService?.getSnapshot().configured);
-const chat = () => (hasLiveChat() ? liveChat : demoChat);
+const chat = () => devices?.piChat ?? (hasLiveChat() ? liveChat : demoChat);
 
 const { store, dispose } = createConstructiveWorkspace({
   extensions: [
@@ -72,11 +76,13 @@ const { store, dispose } = createConstructiveWorkspace({
     storage,
   ],
   frame: 'terminal.drawer',
-  layout: 'demo.flows',
+  layout: previewDevices ? 'demo.devices' : 'demo.flows',
   services: {
     flows: createDemoFlows(),
     storageDemo: createDemoStorage(),
     inference: inferenceService,
+    piChatMachines: devices?.piChatMachines,
+    piChatSync: devices?.piChatSync,
     piChat: {
       get mode() {
         return chat().mode;
@@ -84,6 +90,7 @@ const { store, dispose } = createConstructiveWorkspace({
       getSession: (id) => chat().getSession(id),
       listSessions: () => chat().listSessions(),
       subscribe(listener) {
+        if (devices) return devices.piChat.subscribe(listener);
         const subscriptions = [
           demoChat.subscribe(listener),
           liveChat.subscribe(listener),
@@ -96,11 +103,13 @@ const { store, dispose } = createConstructiveWorkspace({
   },
 });
 
-for (const id of ['order-flow', 'revenue-flow']) {
-  store.run('workspace.select', { id, items: ['Units'] });
-  store.run(graphCommands.run, { id });
+if (!previewDevices) {
+  for (const id of ['order-flow', 'revenue-flow']) {
+    store.run('workspace.select', { id, items: ['Units'] });
+    store.run(graphCommands.run, { id });
+  }
+  store.run('workspace.focus', { id: 'order-flow' });
 }
-store.run('workspace.focus', { id: 'order-flow' });
 
 for (const { id, reason } of store.registry.refused)
   console.warn(`The extension "${id}" was left out. ${reason}`);

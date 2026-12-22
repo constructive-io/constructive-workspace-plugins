@@ -101,7 +101,11 @@ export interface PiChatSession {
   setThinking?(level: string): Promise<void>;
 }
 
-export type PiChatSummary = { id: string; title: string };
+export type PiChatSummary = {
+  id: string;
+  title: string;
+  source?: 'local' | 'synced' | 'remote';
+};
 export interface PiChatService {
   mode: 'live' | 'demo';
   getSession(id: string): PiChatSession;

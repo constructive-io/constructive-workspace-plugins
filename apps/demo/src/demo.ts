@@ -12,6 +12,10 @@ export default defineExtension({
   id: 'demo',
   apiVersion: API_VERSION,
   layouts: {
+    devices: {
+      title: 'Devices',
+      build: () => row(pane('pi-chat.machines'), pane('pi-chat.continuity')),
+    },
     inference: {
       title: 'AI Providers',
       build: () => pane('inference.providers'),
