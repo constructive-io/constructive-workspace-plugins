@@ -17,15 +17,7 @@ import {
   EmptyTitle,
 } from '@constructive-io/ui/empty';
 import { Label } from '@constructive-io/ui/label';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@constructive-io/ui/table';
-import { Cable, Plus, Workflow } from 'lucide-react';
+import { Cable, Plus, Trash2, Workflow } from 'lucide-react';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useCommandRun } from '@constructive-workspace/core/react';
 
@@ -99,64 +91,70 @@ export default function Apis({ store }: PaneProps) {
               </Empty>
             </CardContent>
           ) : (
-            <Table aria-label="Connected APIs" className="min-w-112">
-              <TableHeader className="bg-muted/45">
-                <TableRow>
-                  <TableHead scope="col" className="pl-4 sm:pl-6">
-                    Name
-                  </TableHead>
-                  <TableHead scope="col">Address</TableHead>
-                  <TableHead scope="col">Called as</TableHead>
-                  <TableHead scope="col" className="sr-only">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {apis.map((entry) => (
-                  <TableRow key={entry.name} data-api={entry.name}>
-                    <TableCell className="py-3 pl-4 sm:pl-6">
-                      <div className="flex items-start flex-col gap-1">
-                        <span className="font-medium wrap-anywhere whitespace-normal">
-                          {entry.name}
-                        </span>
-                        {entry.kind && (
-                          <Badge
-                            variant={entry.kind === 'auth' ? 'info' : 'outline'}
+            <CardContent className="@container min-w-0">
+              <ul
+                aria-label="Connected APIs"
+                className="divide-y divide-border"
+              >
+                {apis.map((entry) => {
+                  const account = client.sessionFor(entry.name)?.email;
+                  const removeLabel = `Remove ${entry.name}`;
+                  return (
+                    <li
+                      key={entry.name}
+                      data-api={entry.name}
+                      className="flex min-w-0 items-center gap-2 py-2.5"
+                    >
+                      <div className="grid min-w-0 flex-1 gap-1 @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] @xl:items-center @xl:gap-3">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <span
+                            className="max-w-full shrink-0 truncate font-medium"
+                            title={entry.name}
                           >
-                            {entry.kind === 'auth' ? 'Auth' : entry.kind}
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="wrap-anywhere whitespace-normal">
-                      <code className="text-xs text-muted-foreground">
-                        {entry.url}
-                      </code>
-                    </TableCell>
-                    <TableCell className="wrap-anywhere whitespace-normal">
-                      {client.sessionFor(entry.name)?.email ?? (
-                        <span className="text-muted-foreground">
-                          Signed out
+                            {entry.name}
+                          </span>
+                          {entry.kind && (
+                            <Badge
+                              className="min-w-0 max-w-full shrink-0"
+                              variant={
+                                entry.kind === 'auth' ? 'info' : 'outline'
+                              }
+                            >
+                              <span className="truncate">
+                                {entry.kind === 'auth' ? 'Auth' : entry.kind}
+                              </span>
+                            </Badge>
+                          )}
+                        </div>
+                        <code
+                          className="truncate text-xs text-muted-foreground"
+                          title={entry.url}
+                        >
+                          {entry.url}
+                        </code>
+                        <span
+                          className="truncate text-xs text-muted-foreground"
+                          title={account}
+                        >
+                          {account ?? 'Signed out'}
                         </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="pr-4 text-right sm:pr-6">
+                      </div>
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon-sm"
                         disabled={remove.pending}
-                        aria-label={`Remove ${entry.name}`}
+                        aria-label={removeLabel}
+                        title={removeLabel}
                         onClick={() => remove.run({ name: entry.name })}
                       >
-                        Remove
+                        <Trash2 aria-hidden="true" />
                       </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
           )}
         </Card>
         <Card className="gap-5 rounded-xl">

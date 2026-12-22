@@ -34,9 +34,9 @@
     "react-dom": "^19.2.6"
   },
   "dependencies": {
-    "@agentic-kit/pi": "0.33.7",
+    "@agentic-kit/pi": "0.35.10",
     "@constructive-io/ui": "^0.17.2",
-    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
     "@remixicon/react": "^4.8.0",
     "motion": "^13.5.1",
     "react-markdown": "^10.1.0"
