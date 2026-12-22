@@ -10,16 +10,20 @@ import {
   updatePane,
 } from '@constructive-workspace/core';
 import type { PiChatService } from './model.ts';
+import type { PiChatMachinesService, PiChatSyncService } from './continuity.ts';
 import type { PiChatContext } from './pane.tsx';
 
 declare module '@constructive-workspace/core' {
   interface WorkspaceServices {
     piChat?: PiChatService;
+    piChatMachines?: PiChatMachinesService;
+    piChatSync?: PiChatSyncService;
   }
 }
 
 export type { PiChatContext };
 export * from './model.ts';
+export type * from './continuity.ts';
 export { ChatComposer } from './ui/composer.tsx';
 export { AssistantMessage, UserMessage } from './ui/message.tsx';
 export { StreamingMarkdown } from './ui/markdown.tsx';
@@ -44,12 +48,24 @@ export default defineExtension({
       targetable: false,
       Visual: lazy(() => import('./sessions-pane.tsx')),
     }),
+    machines: definePane({
+      title: 'Machines',
+      description: 'Choose where a new conversation runs',
+      single: true,
+      Visual: lazy(() => import('./machines-pane.tsx')),
+    }),
+    continuity: definePane({
+      title: 'Session Continuity',
+      description: 'Resume conversations and sync across devices',
+      single: true,
+      Visual: lazy(() => import('./continuity-pane.tsx')),
+    }),
   },
   commands: {
     select: defineCommand({
       title: 'Open a Pi session',
-      args: { session: arg.string() },
-      run(store, { session }) {
+      args: { session: arg.string(), focus: arg.boolean().optional() },
+      run(store, { session, focus }) {
         const id = 'pi-chat-transcript';
         const state = store.getState();
         if (findPane(state, id)?.kind !== 'pi-chat.chat') {
@@ -59,12 +75,13 @@ export default defineExtension({
           });
           return;
         }
-        store.update((current) =>
-          updatePane<PiChatContext>(current, id, (node) => ({
+        store.update((current) => {
+          const next = updatePane<PiChatContext>(current, id, (node) => ({
             ...node,
             context: { sessionId: session },
-          }))
-        );
+          }));
+          return focus ? { ...next, focus: id } : next;
+        });
       },
     }),
   },
