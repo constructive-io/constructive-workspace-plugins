@@ -36,8 +36,8 @@
   },
   "dependencies": {
     "@constructive-io/ui": "^0.17.2",
-    "@earendil-works/pi-ai": "1.7.0",
-    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
     "@remixicon/react": "^4.8.0"
   }
 }

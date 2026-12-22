@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { piHarness, type StartRunOptions } from '@agentic-kit/pi';
 import type {
+  AgentSession,
   AgentSessionEvent,
   ExtensionFactory,
 } from '@earendil-works/pi-coding-agent';
@@ -18,14 +19,55 @@ type ScopedModels = NonNullable<
   NonNullable<StartRunOptions['session']>['scopedModels']
 >;
 
+export type PiChatHost = (
+  options: StartRunOptions
+) => Promise<{ session: AgentSession; close(): Promise<void> }>;
+
 function format(value: unknown) {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+}
+
+function assistantParts(
+  content: Extract<
+    AgentSession['messages'][number],
+    { role: 'assistant' }
+  >['content'],
+  onTool: (tool: Tool) => void
+): Part[] {
+  const parts: Part[] = [];
+  for (const part of content) {
+    if (part.type === 'text' && part.text)
+      parts.push({ type: 'text', text: part.text });
+    if (part.type === 'thinking' && part.thinking)
+      parts.push({ type: 'thinking', text: part.thinking });
+    if (part.type === 'toolCall') {
+      parts.push({ type: 'tool', id: part.id });
+      onTool({
+        id: part.id,
+        name: part.name,
+        status: 'running',
+        input: format(part.arguments),
+      });
+    }
+  }
+  return parts;
+}
+
+function textContent(
+  content: string | readonly { type: string; text?: string }[]
+) {
+  return typeof content === 'string'
+    ? content
+    : content
+        .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+        .join('');
 }
 
 export async function createPiHarnessSession(
   options: StartRunOptions,
   allowTool: ToolPolicy,
-  loadScopedModels?: () => Promise<ScopedModels>
+  loadScopedModels?: () => Promise<ScopedModels>,
+  startRun: PiChatHost = piHarness.startRun
 ) {
   const approvals = new Map<string, (approved: boolean) => void>();
   const tools = new Map<string, Tool>();
@@ -129,16 +171,43 @@ export async function createPiHarnessSession(
       approvals.get(id)?.(approved);
     },
   });
-  const run = await piHarness.startRun({
+  const run = await startRun({
     ...options,
     extensions: [...(options.extensions ?? []), confirm],
   });
   const native = run.session;
+  for (const [index, message] of (native.messages ?? []).entries()) {
+    const id = `restored-${index}`;
+    if (message.role === 'user') {
+      emit({
+        type: 'message',
+        message: { id, role: 'user', text: textContent(message.content) },
+      });
+    } else if (message.role === 'assistant') {
+      const parts = assistantParts(message.content, (tool) =>
+        updateTool({
+          ...tool,
+          status: 'error',
+          output: 'Tool did not finish.',
+        })
+      );
+      emit({
+        type: 'message',
+        message: { id, role: 'assistant', parts, streaming: false },
+      });
+    } else if (message.role === 'toolResult') {
+      const tool = tools.get(message.toolCallId);
+      if (tool)
+        updateTool({
+          ...tool,
+          status: message.isError ? 'error' : 'done',
+          output: textContent(message.content),
+        });
+    }
+  }
   const modelKey = (model: { provider: string; id: string }) =>
     `${model.provider}/${model.id}`;
-  let models = (options.session?.scopedModels ?? []).map(
-    ({ model }) => model
-  );
+  let models = (options.session?.scopedModels ?? []).map(({ model }) => model);
   async function refreshModels(requested?: string) {
     if (loadScopedModels) {
       const scope = await loadScopedModels();
@@ -178,12 +247,7 @@ export async function createPiHarnessSession(
         if (event.message.role === 'assistant')
           assistantId = `assistant-${++sequence}`;
         if (event.message.role === 'user' && steers.length) {
-          const content =
-            typeof event.message.content === 'string'
-              ? event.message.content
-              : event.message.content
-                  .flatMap((part) => (part.type === 'text' ? [part.text] : []))
-                  .join('');
+          const content = textContent(event.message.content);
           const index = steers.findIndex((prompt) => prompt.text === content);
           if (index !== -1) {
             const [prompt] = steers.splice(index, 1);
@@ -199,23 +263,9 @@ export async function createPiHarnessSession(
       case 'message_end': {
         const { message } = event;
         if (message.role !== 'assistant') break;
-        const parts: Part[] = [];
-        for (const part of message.content) {
-          if (part.type === 'text' && part.text)
-            parts.push({ type: 'text', text: part.text });
-          if (part.type === 'thinking' && part.thinking)
-            parts.push({ type: 'thinking', text: part.thinking });
-          if (part.type === 'toolCall') {
-            parts.push({ type: 'tool', id: part.id });
-            if (!tools.has(part.id))
-              updateTool({
-                id: part.id,
-                name: part.name,
-                status: 'running',
-                input: format(part.arguments),
-              });
-          }
-        }
+        const parts = assistantParts(message.content, (tool) => {
+          if (!tools.has(tool.id)) updateTool(tool);
+        });
         if (event.type === 'message_end') {
           failure =
             message.stopReason === 'error'

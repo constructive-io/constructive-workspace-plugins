@@ -2,7 +2,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { piHarness } from '@agentic-kit/pi';
 import { expect, it, vi } from 'vitest';
-import { createPiHarnessSession, servePiChat } from '../node.ts';
+import {
+  createPiHarnessSession,
+  loadPiRuntime,
+  servePiChat,
+  type PiChatHost,
+} from '../node.ts';
 import { createSession } from '../session.ts';
 
 it('delivers UTF-8 prompts even when a character spans body chunks', async () => {
@@ -49,7 +54,12 @@ it('refreshes the model scope before each turn and replaces a disconnected model
     contextWindow: 1024,
     maxTokens: 128,
   };
-  const after: Model = { ...before, provider: 'second', id: 'new', name: 'New' };
+  const after: Model = {
+    ...before,
+    provider: 'second',
+    id: 'new',
+    name: 'New',
+  };
   const native = {
     model: before,
     setModel: vi.fn(async (model: typeof before) => {
@@ -80,7 +90,9 @@ it('refreshes the model scope before each turn and replaces a disconnected model
       model: 'second/new',
       models: [{ value: 'second/new', label: 'New' }],
     });
-    await vi.waitFor(() => expect(chat.session.getSnapshot().status).toBe('idle'));
+    await vi.waitFor(() =>
+      expect(chat.session.getSnapshot().status).toBe('idle')
+    );
     load.mockResolvedValueOnce([]);
     await chat.session.send('No connected provider');
     await vi.waitFor(() =>
@@ -94,4 +106,66 @@ it('refreshes the model scope before each turn and replaces a disconnected model
     await chat.close();
     start.mockRestore();
   }
+});
+
+it('starts and closes a host-owned run and restores its transcript before the first send', async () => {
+  const close = vi.fn(async () => {});
+  const prompt = vi.fn(async () => {});
+  const native = {
+    messages: [
+      { role: 'user', content: [{ type: 'text', text: 'Saved question' }] },
+      {
+        role: 'assistant',
+        content: [
+          { type: 'text', text: 'Saved answer' },
+          { type: 'toolCall', id: 'saved-tool', name: 'read', arguments: {} },
+        ],
+      },
+      {
+        role: 'toolResult',
+        toolCallId: 'saved-tool',
+        content: [{ type: 'text', text: 'Saved result' }],
+        isError: false,
+      },
+    ],
+    subscribe: () => () => {},
+    prompt,
+  } as unknown as Awaited<ReturnType<PiChatHost>>['session'];
+  const start = vi.fn<PiChatHost>(async () => ({ session: native, close }));
+  const extension = vi.fn();
+  const chat = await createPiHarnessSession(
+    { runId: 'restored', pi: await loadPiRuntime(), extensions: [extension] },
+    () => false,
+    undefined,
+    start
+  );
+  try {
+    expect(start).toHaveBeenCalledWith({
+      runId: 'restored',
+      pi: expect.any(Object),
+      extensions: [extension, expect.any(Function)],
+    });
+    expect(chat.session.getSnapshot()).toMatchObject({
+      status: 'idle',
+      messages: [
+        { role: 'user', text: 'Saved question' },
+        {
+          role: 'assistant',
+          parts: [
+            { type: 'text', text: 'Saved answer' },
+            { type: 'tool', id: 'saved-tool' },
+          ],
+          streaming: false,
+        },
+      ],
+      tools: [{ id: 'saved-tool', status: 'done', output: 'Saved result' }],
+    });
+    await chat.session.send('Follow up');
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(chat.session.getSnapshot().messages).toHaveLength(3);
+    await vi.waitFor(() => expect(chat.session.getSnapshot().status).toBe('idle'));
+  } finally {
+    await chat.close();
+  }
+  expect(close).toHaveBeenCalledOnce();
 });
