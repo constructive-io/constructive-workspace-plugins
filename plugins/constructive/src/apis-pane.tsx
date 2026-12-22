@@ -106,16 +106,16 @@ export default function Apis({ store }: PaneProps) {
                       className="flex min-w-0 items-center gap-2 py-2.5"
                     >
                       <div className="grid min-w-0 flex-1 gap-1 @xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] @xl:items-center @xl:gap-3">
-                        <div className="flex min-w-0 items-center gap-1.5">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                           <span
-                            className="truncate font-medium"
+                            className="max-w-full shrink-0 truncate font-medium"
                             title={entry.name}
                           >
                             {entry.name}
                           </span>
                           {entry.kind && (
                             <Badge
-                              className="min-w-0 max-w-1/2 shrink-0"
+                              className="min-w-0 max-w-full shrink-0"
                               variant={
                                 entry.kind === 'auth' ? 'info' : 'outline'
                               }
