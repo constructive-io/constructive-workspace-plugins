@@ -112,7 +112,12 @@ export default function ContinuityPane({ store }: PaneProps) {
                     <span className="min-w-0 flex-1 truncate" title={title}>
                       {title}
                     </span>
-                    <Badge variant="secondary">{sources[source]}</Badge>
+                    <Badge
+                      variant="outline"
+                      className="border-transparent bg-muted text-xs font-normal text-muted-foreground"
+                    >
+                      {sources[source]}
+                    </Badge>
                   </Button>
                 </li>
               ))}

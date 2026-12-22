@@ -95,7 +95,16 @@ export default function MachinesPane({ store }: PaneProps) {
                           {labels[placement.kind]}
                         </p>
                       </div>
-                      <Badge variant="secondary">{statuses[status]}</Badge>
+                      <Badge
+                        variant="outline"
+                        className="gap-1.5 border-transparent bg-muted text-xs font-normal text-muted-foreground"
+                      >
+                        <span
+                          aria-hidden
+                          className={`size-1.5 rounded-full ${status === 'available' ? 'bg-primary' : 'bg-muted-foreground/50'}`}
+                        />
+                        {statuses[status]}
+                      </Badge>
                       <Button
                         size="sm"
                         variant="outline"
