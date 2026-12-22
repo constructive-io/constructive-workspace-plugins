@@ -63,6 +63,24 @@ function textContent(
         .join('');
 }
 
+function toolOutput(result?: {
+  details?: unknown;
+  content?: readonly { type: string; text?: string }[];
+}) {
+  const details = result?.details;
+  if (
+    details &&
+    typeof details === 'object' &&
+    'diff' in details &&
+    typeof details.diff === 'string'
+  ) {
+    return details.diff;
+  }
+  return result?.content
+    ?.map((item) => (item.type === 'text' ? item.text : `[${item.type}]`))
+    .join('\n');
+}
+
 export async function createPiHarnessSession(
   options: StartRunOptions,
   allowTool: ToolPolicy,
@@ -204,7 +222,7 @@ export async function createPiHarnessSession(
         updateTool({
           ...tool,
           status: message.isError ? 'error' : 'done',
-          output: textContent(message.content),
+          output: toolOutput(message),
         });
     }
   }
@@ -293,18 +311,9 @@ export async function createPiHarnessSession(
           event.type === 'tool_execution_end'
             ? event.result
             : event.partialResult;
-        const details = result?.details;
-        const output =
-          details && typeof details.diff === 'string'
-            ? details.diff
-            : result?.content
-                ?.map((item: { type: string; text?: string }) =>
-                  item.type === 'text' ? item.text : `[${item.type}]`
-                )
-                .join('\n');
         updateTool({
           ...tool,
-          output,
+          output: toolOutput(result),
           status:
             event.type === 'tool_execution_update'
               ? 'running'

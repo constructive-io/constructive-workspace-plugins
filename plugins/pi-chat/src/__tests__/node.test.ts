@@ -220,3 +220,42 @@ it('restores messages before the latest compaction on the active branch', async 
     await chat.close();
   }
 });
+
+it('restores the rendered diff from an edit tool result', async () => {
+  const pi = await loadPiRuntime();
+  const sessionManager = pi.SessionManager.inMemory();
+  sessionManager.appendMessage({
+    role: 'assistant',
+    content: [{ type: 'toolCall', id: 'edit-1', name: 'edit', arguments: {} }],
+  } as Parameters<typeof sessionManager.appendMessage>[0]);
+  const diff = '-old content\n+new content';
+  sessionManager.appendMessage({
+    role: 'toolResult',
+    toolCallId: 'edit-1',
+    toolName: 'edit',
+    content: [{ type: 'text', text: 'Edited a file.' }],
+    details: { diff },
+    isError: false,
+    timestamp: 0,
+  });
+  const start: PiChatHost = async () => ({
+    session: {
+      sessionManager,
+      subscribe: () => () => {},
+    } as unknown as Awaited<ReturnType<PiChatHost>>['session'],
+    close: async () => {},
+  });
+  const chat = await createPiHarnessSession(
+    { runId: 'edited', pi },
+    () => false,
+    undefined,
+    start
+  );
+  try {
+    expect(chat.session.getSnapshot().tools).toMatchObject([
+      { id: 'edit-1', name: 'edit', status: 'done', output: diff },
+    ]);
+  } finally {
+    await chat.close();
+  }
+});
