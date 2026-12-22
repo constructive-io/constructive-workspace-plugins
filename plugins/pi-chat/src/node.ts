@@ -189,6 +189,7 @@ export async function createPiHarnessSession(
       approvals.get(id)?.(approved);
     },
   });
+  const { sessionEntryToContextMessages } = await loadPiRuntime();
   const run = await startRun({
     ...options,
     extensions: [...(options.extensions ?? []), confirm],
@@ -196,7 +197,9 @@ export async function createPiHarnessSession(
   const native = run.session;
   const transcript = native.sessionManager
     .getBranch()
-    .flatMap((entry) => (entry.type === 'message' ? [entry.message] : []));
+    .flatMap((entry) =>
+      entry.type === 'message' ? sessionEntryToContextMessages(entry) : []
+    );
   for (const [index, message] of transcript.entries()) {
     const id = `restored-${index}`;
     if (message.role === 'user') {

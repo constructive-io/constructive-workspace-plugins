@@ -259,3 +259,41 @@ it('restores the rendered diff from an edit tool result', async () => {
     await chat.close();
   }
 });
+
+it('restores saved messages when older entries are missing content', async () => {
+  const pi = await loadPiRuntime();
+  const sessionManager = pi.SessionManager.inMemory();
+  type SavedMessage = Parameters<typeof sessionManager.appendMessage>[0];
+  sessionManager.appendMessage({
+    role: 'user',
+    content: null,
+  } as unknown as SavedMessage);
+  sessionManager.appendMessage({ role: 'assistant' } as SavedMessage);
+  sessionManager.appendMessage({
+    role: 'user',
+    content: 'Next question',
+    timestamp: 0,
+  });
+  const start: PiChatHost = async () => ({
+    session: {
+      sessionManager,
+      subscribe: () => () => {},
+    } as unknown as Awaited<ReturnType<PiChatHost>>['session'],
+    close: async () => {},
+  });
+  const chat = await createPiHarnessSession(
+    { runId: 'legacy', pi },
+    () => false,
+    undefined,
+    start
+  );
+  try {
+    expect(chat.session.getSnapshot().messages).toMatchObject([
+      { role: 'user', text: '' },
+      { role: 'assistant', parts: [], streaming: false },
+      { role: 'user', text: 'Next question' },
+    ]);
+  } finally {
+    await chat.close();
+  }
+});
