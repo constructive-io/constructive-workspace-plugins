@@ -176,7 +176,10 @@ export async function createPiHarnessSession(
     extensions: [...(options.extensions ?? []), confirm],
   });
   const native = run.session;
-  for (const [index, message] of (native.messages ?? []).entries()) {
+  const transcript = native.sessionManager
+    .getBranch()
+    .flatMap((entry) => (entry.type === 'message' ? [entry.message] : []));
+  for (const [index, message] of transcript.entries()) {
     const id = `restored-${index}`;
     if (message.role === 'user') {
       emit({
