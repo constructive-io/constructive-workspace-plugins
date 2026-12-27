@@ -645,5 +645,9 @@ describe('the constructive plugin', () => {
       'shop',
     ]);
     expect(store.canUndo()).toBe(false);
+    expect([...store.registry.settingsSections.keys()]).toEqual([
+      'constructive.account',
+      'constructive.apis',
+    ]);
   });
 });

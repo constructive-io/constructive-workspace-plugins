@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import {
+  SectionHeading,
   SettingsGroup,
   SettingsRow,
 } from '@constructive-workspace/chrome/settings';
@@ -56,8 +57,12 @@ export function Unavailable() {
 function ConnectedSettings({ service }: { service: InferenceService }) {
   const { configured, ready } = useInference(service);
   return (
-    <div className="space-y-5">
-      <SettingsGroup title="Inference">
+    <div className="space-y-6">
+      <SectionHeading
+        title="Inference"
+        description="Connect AI model providers for workspace agents and chat."
+      />
+      <SettingsGroup title="Status" divided>
         <SettingsRow
           title="Connection status"
           description={

@@ -4,6 +4,13 @@ import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import chrome from '@constructive-workspace/chrome';
 import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
 import {
+  FloatingWindow,
+  FloatingWindowTrigger,
+  createFloatingWindowStore,
+  useWorkspaceFloatingPane,
+} from '@constructive-workspace/chrome/floating-window';
+import { initThemeMode } from '@constructive-workspace/chrome/settings';
+import {
   Workspace,
   WorkspaceProvider,
 } from '@constructive-workspace/core/react';
@@ -29,7 +36,7 @@ import { createDemoPiChat } from '@constructive-workspace/plugin-pi-chat/demo';
 import runLog from '@constructive-workspace/plugin-run-log';
 import storage from '@constructive-workspace/plugin-storage';
 import constructive3d from '@constructive-workspace/plugin-constructive-3d';
-import { StrictMode } from 'react';
+import { StrictMode, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import demo from './demo.ts';
@@ -37,11 +44,10 @@ import { createDemoDevices } from './demo-devices.ts';
 import { createDemoFlows } from './demo-flows.ts';
 import { createDemoStorage } from './demo-storage.ts';
 
-const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-const updateTheme = () =>
-  document.documentElement.classList.toggle('dark', scheme.matches);
-updateTheme();
-scheme.addEventListener('change', updateTheme);
+const stopThemeSync = initThemeMode();
+const floatingInspector = createFloatingWindowStore({
+  storageKey: 'constructive-workspace-demo:floating-inspector',
+});
 
 const inferenceService = import.meta.env.DEV
   ? createBrowserInference('/__inference')
@@ -116,17 +122,45 @@ for (const { id, reason } of store.registry.refused)
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
-    scheme.removeEventListener('change', updateTheme);
+    stopThemeSync();
     dispose();
   });
 }
 
 function DemoWorkspace() {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { dockToWorkspace } = useWorkspaceFloatingPane(
+    floatingInspector,
+    store,
+    'inspector.view'
+  );
   return (
-    <Workspace
-      store={store}
-      className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
-    />
+    <div className="relative h-full">
+      <Workspace
+        store={store}
+        className="h-full flex-col bg-muted/60 font-sans text-foreground [&_[data-workspace-node=content]]:p-2.5 sm:[&_[data-workspace-node=content]]:p-3 [&_[data-workspace-node=content]_[data-workspace-split]]:gap-2.5"
+      />
+      <div className="fixed bottom-11 right-3 z-30">
+        <FloatingWindowTrigger
+          store={floatingInspector}
+          label="Floating Inspector"
+          buttonRef={triggerRef}
+          className="border border-border/70 bg-card/95 shadow-md backdrop-blur-xs"
+        />
+      </div>
+      <FloatingWindow
+        store={floatingInspector}
+        title="Inspector"
+        subtitle="Pin, drag, or drop on the right edge to dock"
+        anchorRef={triggerRef}
+        onDock={dockToWorkspace}
+      >
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Drag this floating window anywhere to pin it, or drag it toward the
+          right edge of the workspace to dock it as an Inspector pane.
+        </p>
+      </FloatingWindow>
+    </div>
   );
 }
 
