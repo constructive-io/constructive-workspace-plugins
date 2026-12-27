@@ -189,5 +189,16 @@ export function createDemoStorage() {
       confirmations.set(id, 2);
     },
   });
-  return { databaseId, storage };
+  return {
+    databaseId,
+    storage: {
+      ...storage,
+      async remove() {
+        throw new Error('The demo files cannot be deleted.');
+      },
+      async downloadUrl() {
+        throw new Error('The demo files have no download URL.');
+      },
+    },
+  };
 }

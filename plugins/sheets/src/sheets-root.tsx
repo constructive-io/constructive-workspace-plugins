@@ -1,0 +1,49 @@
+import { SheetsProvider, type SheetsConfig } from '@constructive-io/sheets';
+import type { WorkspaceStore } from '@constructive-workspace/core';
+import {
+  useConstructive,
+  type Constructive,
+} from '@constructive-workspace/plugin-constructive';
+import { QueryClient } from '@tanstack/react-query';
+import { useMemo, type ReactNode } from 'react';
+
+const queries = new WeakMap<WorkspaceStore, QueryClient>();
+
+export function sheetsConfig(client: Constructive): SheetsConfig | null {
+  const { apis } = client.getSnapshot();
+  const data = apis.find((api) => api.name === 'api');
+  if (!data) return null;
+  const storage = apis.find((api) => api.name === 'storage');
+  const databaseId = data.metadata?.databaseId;
+  return {
+    endpoint: data.url,
+    ...(typeof databaseId === 'string' ? { databaseId } : {}),
+    ...(storage ? { storage: { endpoint: storage.url } } : {}),
+    auth: {
+      mode: 'embedded',
+      getToken: () =>
+        client.endpoint('api').headers.Authorization?.slice('Bearer '.length) ??
+        null,
+      getIdentityKey: () => client.sessionFor('api')?.userId ?? null,
+    },
+  };
+}
+
+export function SheetsRoot({
+  store,
+  children,
+}: {
+  store: WorkspaceStore;
+  children: ReactNode;
+}) {
+  const { client, apis, sessions } = useConstructive(store);
+  const config = useMemo(() => sheetsConfig(client), [client, apis, sessions]);
+  let queryClient = queries.get(store);
+  if (!queryClient) queries.set(store, (queryClient = new QueryClient()));
+  if (!config) return null;
+  return (
+    <SheetsProvider config={{ ...config, queryClient }}>
+      {children}
+    </SheetsProvider>
+  );
+}

@@ -72,6 +72,9 @@ export type Constructive = {
   setApi(api: NamedApi): void;
   // Also signs out of it when it is an auth API, without telling the API.
   removeApi(name: string): void;
+  // Runs `change`, saving what it did only if it succeeds. If it fails, the
+  // APIs and sessions are put back.
+  attempt<Result>(change: () => Promise<Result>): Promise<Result>;
   // The address and headers of one API, for a GraphQL client or a generated
   // SDK that sends its own requests. Read it for each request: the headers
   // change when a user signs in or out.
@@ -84,6 +87,13 @@ export type Constructive = {
     options?: RequestOptions
   ): Promise<Data>;
   signIn(credentials: Credentials, options?: RequestOptions): Promise<Session>;
+  // Signs in with an access token or API key issued elsewhere, once the auth
+  // API names who it belongs to.
+  signInWithToken(
+    token: string,
+    api?: string,
+    options?: RequestOptions
+  ): Promise<Session>;
   // Creates the account, then signs in to it.
   signUp(credentials: Credentials, options?: RequestOptions): Promise<Session>;
   register(credentials: Credentials, options?: RequestOptions): Promise<void>;
@@ -145,6 +155,7 @@ const MAGIC_LINK = `mutation RequestMagicLink($input: RequestMagicLinkInput!) { 
 const EXCHANGE = `mutation ExchangeNativeHandoff($input: ExchangeNativeHandoffInput!) {
   exchangeNativeHandoff(input: $input) { result { userId accessToken accessTokenExpiresAt } }
 }`;
+const CURRENT_USER = `query SignedInUser { currentUser { id } }`;
 const EMAILS = `query AccountEmails { emails(first: 20) { nodes { email isPrimary } } }`;
 
 const HANDOFF_KEY = 'constructive.auth-handoff';
@@ -231,11 +242,15 @@ export function createConstructive(
   };
   publish();
 
+  // While above zero, nothing is saved: the change may still be taken back.
+  let attempting = 0;
   const changed = () => {
     try {
-      storage?.setItem(APIS_KEY, JSON.stringify(apis));
-      if (held.length) storage?.setItem(SESSIONS_KEY, JSON.stringify(held));
-      else storage?.removeItem(SESSIONS_KEY);
+      if (!attempting) {
+        storage?.setItem(APIS_KEY, JSON.stringify(apis));
+        if (held.length) storage?.setItem(SESSIONS_KEY, JSON.stringify(held));
+        else storage?.removeItem(SESSIONS_KEY);
+      }
     } catch {
       // A full or blocked storage loses the next load, not this one.
     }
@@ -421,6 +436,34 @@ export function createConstructive(
     return api;
   };
 
+  async function signInWithToken(
+    token: string,
+    name?: string,
+    options: RequestOptions = {}
+  ): Promise<Session> {
+    const api = authApi(name);
+    const { currentUser } = await post<{ currentUser: { id: string } | null }>(
+      api,
+      CURRENT_USER,
+      undefined,
+      options,
+      token
+    );
+    if (!currentUser)
+      throw new Error(`The auth API "${api.name}" does not accept this token.`);
+    const emails = await post<{
+      emails?: { nodes: { email: string; isPrimary: boolean }[] };
+    }>(api, EMAILS, undefined, options, token).catch(() => undefined);
+    const nodes = emails?.emails?.nodes;
+    return saveSession(
+      api,
+      { userId: currentUser.id, accessToken: token },
+      (nodes?.find((entry) => entry.isPrimary) ?? nodes?.[0])?.email ??
+        'an access token',
+      'The token was not accepted.'
+    );
+  }
+
   async function signIn(
     { email, password, api: name }: Credentials,
     options: RequestOptions = {}
@@ -515,6 +558,19 @@ export function createConstructive(
         held = held.filter((s) => s.api !== kept.name);
       changed();
     },
+    async attempt(change) {
+      const before = { apis, held };
+      attempting++;
+      try {
+        return await change();
+      } catch (error) {
+        ({ apis, held } = before);
+        throw error;
+      } finally {
+        attempting--;
+        changed();
+      }
+    },
     removeApi(name) {
       need(name);
       apis = withoutApi(apis, name);
@@ -528,6 +584,7 @@ export function createConstructive(
     request: (name, query, variables, options) =>
       post(need(name), query, variables, options),
     signIn,
+    signInWithToken,
     async signUp(credentials, options = {}) {
       const api = authApi(credentials.api);
       await withProof(
