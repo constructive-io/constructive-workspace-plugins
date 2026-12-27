@@ -1,4 +1,11 @@
-import { createWorkspaceStore, allPanes } from '@constructive-workspace/core';
+import {
+  API_VERSION,
+  createWorkspaceStore,
+  allPanes,
+  defineExtension,
+  definePane,
+  type SplitNode,
+} from '@constructive-workspace/core';
 import { createConstructive } from '@constructive-workspace/plugin-constructive';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -208,6 +215,75 @@ describe('sheets extension', () => {
     expect(panes.map((p) => [p.kind, p.context.table])).toEqual([
       ['sheets.tables', 'Contact'],
       ['sheets.grid', 'Contact'],
+    ]);
+  });
+
+  it('opens Files beside the grid in an 80/20 split even when the top bar is focused', () => {
+    const storageStub = defineExtension({
+      id: 'storage',
+      apiVersion: API_VERSION,
+      panes: {
+        browser: definePane({
+          title: 'Storage',
+          Visual: () => null,
+        }),
+      },
+    });
+    const store = createWorkspaceStore({
+      extensions: [sheets, storageStub],
+      layout: 'sheets.workspace',
+    });
+
+    // Clicking a button in sheets-tables focuses the top bar before running the command.
+    store.run('workspace.focus', { id: 'sheets-tables' });
+    store.run('sheets.open-side', { kind: 'storage.browser', toggle: true });
+
+    const root = store.getState().content as SplitNode;
+    expect(root.type).toBe('split');
+    expect(root.direction).toBe('column');
+    expect(root.children).toHaveLength(2);
+    expect(root.children[0]?.type).toBe('pane');
+    expect(root.children[0]?.id).toBe('sheets-tables');
+    expect(root.children[0]?.size).toEqual({ fixed: 52 });
+
+    const mainRow = root.children[1] as SplitNode;
+    expect(mainRow.type).toBe('split');
+    expect(mainRow.direction).toBe('row');
+    expect(mainRow.children).toHaveLength(2);
+    expect(mainRow.children[0]).toMatchObject({
+      type: 'pane',
+      kind: 'sheets.grid',
+      size: { flex: 4 },
+    });
+    expect(mainRow.children[1]).toMatchObject({
+      type: 'pane',
+      kind: 'storage.browser',
+      size: { flex: 1 },
+    });
+
+    // Toggling again closes Files and restores the single grid pane under the top bar.
+    store.run('sheets.open-side', { kind: 'storage.browser', toggle: true });
+    const afterClose = store.getState().content as SplitNode;
+    expect(afterClose.type).toBe('split');
+    expect(afterClose.direction).toBe('column');
+    expect(afterClose.children.map((c) => c.type === 'pane' && c.kind)).toEqual(
+      ['sheets.tables', 'sheets.grid']
+    );
+  });
+
+  it('still toggles an open side pane when no grid pane is present', () => {
+    const store = createWorkspaceStore({
+      extensions: [sheets],
+    });
+    store.run('workspace.open', { kind: 'sheets.tables' });
+    store.run('sheets.open-side', { kind: 'sheets.connect', toggle: true });
+    expect(allPanes(store.getState()).map((p) => p.kind)).toEqual([
+      'sheets.tables',
+      'sheets.connect',
+    ]);
+    store.run('sheets.open-side', { kind: 'sheets.connect', toggle: true });
+    expect(allPanes(store.getState()).map((p) => p.kind)).toEqual([
+      'sheets.tables',
     ]);
   });
 });

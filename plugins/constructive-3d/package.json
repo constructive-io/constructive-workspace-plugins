@@ -52,7 +52,7 @@
     "react-dom": "^19.2.6"
   },
   "dependencies": {
-    "@constructive-io/ui": "^0.21.0",
+    "@constructive-io/ui": "^0.22.0",
     "@constructive-3d/core": "^0.25.0",
     "@constructive-3d/threejs": "^0.29.0",
     "three": "^0.187.0",

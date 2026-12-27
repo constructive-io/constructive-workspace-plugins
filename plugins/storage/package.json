@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@constructive-io/sdk": "^1.30.0",
-    "@constructive-io/ui": "^0.21.0",
+    "@constructive-io/ui": "^0.22.0",
     "motion": "^13.5.1",
     "react-resizable-panels": "^4.12.2",
     "@constructive-workspace/plugin-constructive": "workspace:*"
