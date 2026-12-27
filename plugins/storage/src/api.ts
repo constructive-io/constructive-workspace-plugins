@@ -1,3 +1,4 @@
+import { storage as storageSdk } from '@constructive-io/sdk';
 import {
   authApiFor,
   findApi,
@@ -194,7 +195,44 @@ export function createStorage({
     }
   }
 
+  // The generated SDK writes these documents; `request` still carries them.
+  const sdk = (signal?: AbortSignal) =>
+    storageSdk.createClient({
+      adapter: {
+        execute: async (
+          document: string,
+          variables?: Record<string, unknown>
+        ) => ({
+          ok: true as const,
+          data: (await call(
+            document,
+            variables as Parameters<Request>[2],
+            signal
+          )) as never,
+          errors: undefined,
+        }),
+      },
+    });
+
   return {
+    async remove(id: string, signal?: AbortSignal) {
+      await sdk(signal)
+        .file.delete({ where: { id }, select: { id: true } })
+        .unwrap();
+    },
+    async downloadUrl(id: string, signal?: AbortSignal) {
+      const { files } = await sdk(signal)
+        .file.findMany({
+          where: { id: { equalTo: id } },
+          first: 1,
+          select: { downloadUrl: { args: {} } },
+        })
+        .unwrap();
+      const url = files.nodes[0]?.downloadUrl;
+      if (!url || !/^https?:/.test(url))
+        throw new Error('Storage issued no download URL for this file.');
+      return url;
+    },
     listBuckets(databaseId: string, signal?: AbortSignal) {
       return list(
         async (after) =>

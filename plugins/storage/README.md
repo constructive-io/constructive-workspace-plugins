@@ -6,4 +6,4 @@ Open `layout storage.browser` or `open storage.browser`. Use a database UUID, or
 
 The workspace demo provides a deterministic in-memory backend **only when the default Storage API is not configured**. The default demo database UUID is shown in the Database ID field. Choose `project-files` for seeded successful and rejected files, or create a bucket and wait for provisioning. Upload a file twice to see deduplication; use a file with a different payload and a name ending in `.reject` to exercise rejection. Refreshing the whole page resets fixture data.
 
-The package default export is the extension. Register it in the host's extensions and include its source in the Tailwind scan. Downloads, delete, versions and entity-scoped storage are not included.
+The package default export is the extension. Register it in the host's extensions and include its source in the Tailwind scan. Files can be previewed, downloaded and deleted. Versions, rename and entity-scoped storage are not included. Previews open in a workspace drawer, so the app needs `WorkspaceDrawerProvider`.

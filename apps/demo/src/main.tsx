@@ -1,5 +1,6 @@
 import './index.css';
 
+import { PortalRoot } from '@constructive-io/ui/portal';
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import chrome from '@constructive-workspace/chrome';
 import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
@@ -27,6 +28,7 @@ import piChat from '@constructive-workspace/plugin-pi-chat';
 import { createBrowserPiChat } from '@constructive-workspace/plugin-pi-chat/browser';
 import { createDemoPiChat } from '@constructive-workspace/plugin-pi-chat/demo';
 import runLog from '@constructive-workspace/plugin-run-log';
+import sheets from '@constructive-workspace/plugin-sheets';
 import storage from '@constructive-workspace/plugin-storage';
 import constructive3d from '@constructive-workspace/plugin-constructive-3d';
 import { StrictMode } from 'react';
@@ -74,6 +76,7 @@ const { store, dispose } = createConstructiveWorkspace({
     cityBuilder,
     dataStudio,
     storage,
+    sheets,
   ],
   frame: 'terminal.drawer',
   layout: previewDevices ? 'demo.devices' : 'demo.flows',
@@ -137,6 +140,7 @@ createRoot(document.getElementById('root')!).render(
         <WorkspaceDrawerProvider>
           <DemoWorkspace />
         </WorkspaceDrawerProvider>
+        <PortalRoot />
       </WorkspaceProvider>
     </TooltipProvider>
   </StrictMode>

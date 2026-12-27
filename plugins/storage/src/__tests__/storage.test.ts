@@ -1,3 +1,4 @@
+import { toObject, visibleObjects } from '../objects.ts';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -206,5 +207,66 @@ describe('Storage', () => {
       expect.stringContaining('CREATED_AT_DESC'),
       { databaseId: db, bucketId: 'b1', after: 'next' }
     );
+  });
+});
+
+describe('delete, download and listing', () => {
+  const client = (data: unknown) => {
+    const request = vi.fn(async () => data);
+    return {
+      request,
+      storage: createStorage({
+        request: request as never,
+        authName: () => 'auth',
+        apiName: 'storage',
+      }),
+    };
+  };
+
+  it('deletes through the storage API with a generated document', async () => {
+    const { request, storage } = client({ deleteFile: { file: { id: 'f' } } });
+    await storage.remove('f');
+    expect(request).toHaveBeenCalledWith(
+      'storage',
+      expect.stringContaining('deleteFile'),
+      expect.anything(),
+      expect.anything()
+    );
+  });
+
+  it('gives a web download URL and refuses anything else', async () => {
+    const url = 'https://files.test/a';
+    const ok = client({ files: { nodes: [{ downloadUrl: url }] } });
+    expect(await ok.storage.downloadUrl('f')).toBe(url);
+    expect(ok.request.mock.calls[0]).toEqual([
+      'storage',
+      expect.stringContaining('downloadUrl'),
+      expect.anything(),
+      expect.anything(),
+    ]);
+    await expect(
+      client({ files: { nodes: [] } }).storage.downloadUrl('f')
+    ).rejects.toThrow('no download URL');
+  });
+
+  it('filters and sorts what the browser shows', () => {
+    const file = (filename: string, size: number) =>
+      toObject({
+        id: filename,
+        bucketId: 'b',
+        key: filename,
+        filename,
+        mimeType: null,
+        size: String(size),
+        status: 'UPLOADED',
+        rejectionReason: null,
+        createdAt: null,
+      });
+    const all = [file('a.txt', 10), file('b.txt', 2), file('c.png', 1)];
+    expect(
+      visibleObjects(all, 'TXT', { column: 'size', direction: 'asc' }).map(
+        (o) => o.filename
+      )
+    ).toEqual(['b.txt', 'a.txt']);
   });
 });

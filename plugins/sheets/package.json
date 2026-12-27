@@ -1,0 +1,51 @@
+{
+  "name": "@constructive-workspace/plugin-sheets",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Connect any Constructive database and edit its tables in a spreadsheet pane.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "constructive": {
+    "workspace": {
+      "extension": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@constructive-workspace/chrome": "*",
+    "@constructive-workspace/core": "*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#4b386cabfb084d19cbedd14b50fe3648da466a3b&path:/packages/workspace-chrome",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#4b386cabfb084d19cbedd14b50fe3648da466a3b&path:/packages/workspace",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "dependencies": {
+    "@constructive-io/data": "^0.11.3",
+    "@constructive-io/sdk": "^1.30.0",
+    "@constructive-io/sheets": "^0.18.1",
+    "@constructive-io/ui": "^0.21.0",
+    "@constructive-workspace/plugin-constructive": "workspace:*",
+    "@internationalized/date": "^3.12.0",
+    "@tanstack/react-form": "^1.29.0",
+    "@tanstack/react-query": "^5.100.0",
+    "leaflet": "^1.9.4",
+    "react-aria-components": "^1.17.0",
+    "react-leaflet": "^5.0.0"
+  }
+}

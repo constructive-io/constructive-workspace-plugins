@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import '@constructive-io/ui/globals.css';
+@import '@constructive-io/sheets/styles.css';
 @plugin "@tailwindcss/typography";
 @source "../node_modules/@constructive-io/ui/dist";
 @source "../node_modules/@constructive-workspace/chrome/src";

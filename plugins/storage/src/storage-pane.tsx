@@ -1,26 +1,20 @@
-import { durations, easings } from '@constructive-io/ui';
 import { Alert, AlertDescription } from '@constructive-io/ui/alert';
-import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
 import { Label } from '@constructive-io/ui/label';
-import { Progress } from '@constructive-io/ui/progress';
-import { Switch } from '@constructive-io/ui/switch';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@constructive-io/ui/table';
-import { ToneBadge, type Tone } from '@constructive-io/ui/workspace-kit';
+  StorageBrowser,
+  type ObjectSort,
+  type StorageObject,
+  type UploadItem,
+} from '@constructive-io/ui/storage';
+import { Switch } from '@constructive-io/ui/switch';
+import { useWorkspaceDrawers } from '@constructive-workspace/chrome/drawers';
 import type { PaneProps } from '@constructive-workspace/core';
 import {
   findApi,
   useConstructive,
 } from '@constructive-workspace/plugin-constructive';
-import { motion, useReducedMotion } from 'motion/react';
 import {
   useEffect,
   useId,
@@ -33,18 +27,13 @@ import {
 import {
   isDatabaseId,
   liveStorage,
-  type Bucket,
   type Storage,
   type StoredFile,
 } from './api.ts';
 import type { StorageContext } from './index.ts';
+import { toObject, visibleObjects } from './objects.ts';
+import { previewDrawer } from './preview-drawer.tsx';
 
-const tones: Record<StoredFile['status'], Tone> = {
-  REQUESTED: 'neutral',
-  UPLOADED: 'success',
-  PROCESSED: 'info',
-  REJECTED: 'danger',
-};
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 const inputClass = 'border-transparent bg-muted/70 shadow-none';
@@ -95,49 +84,6 @@ function Notice({ children }: { children: ReactNode }) {
     <Alert variant="destructive">
       <AlertDescription>{children}</AlertDescription>
     </Alert>
-  );
-}
-
-function EmptyState({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="grid min-h-36 place-content-center gap-1 p-6 text-center">
-      <h3 className="font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground">{children}</p>
-    </div>
-  );
-}
-
-function Copy({ label, value }: { label: string; value: string }) {
-  const [feedback, setFeedback] = useState('');
-  return (
-    <span className="inline-flex flex-col items-start">
-      <Button
-        aria-label={`Copy ${label}`}
-        title={value}
-        size="sm"
-        variant="ghost"
-        className="font-mono text-xs"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setFeedback('Copied');
-          } catch {
-            setFeedback('Copy failed');
-          }
-        }}
-      >
-        {label}
-      </Button>
-      <span className="text-2xs text-muted-foreground" role="status">
-        {feedback}
-      </span>
-    </span>
   );
 }
 
@@ -209,287 +155,236 @@ function NewBucket({
   );
 }
 
-function Files({
-  api,
-  databaseId,
-  bucket,
+function EmptyState({
+  title,
+  children,
 }: {
-  api: Storage;
-  databaseId: string;
-  bucket: Bucket;
+  title: string;
+  children: ReactNode;
 }) {
-  const [version, setVersion] = useState(0);
-  const [progress, setProgress] = useState<{
-    name: string;
-    percent: number | null;
-  }>();
-  const [feedback, setFeedback] = useState('');
-  const [error, setError] = useState('');
-  const operation = useOperation();
-  const picker = useRef<HTMLInputElement>(null);
-  const reducedMotion = useReducedMotion();
-  const refresh = () => setVersion((value) => value + 1);
-  const loadFiles = useMemo(
-    () => (signal: AbortSignal) => api.listFiles(databaseId, bucket.id, signal),
-    [api, databaseId, bucket.id, version]
-  );
-  const files = useLoad(loadFiles, api);
-
-  async function upload(file: File) {
-    if (operation.current) return;
-    const controller = new AbortController();
-    operation.current = controller;
-    setError('');
-    setFeedback('');
-    setProgress({ name: file.name, percent: null });
-    try {
-      const answer = await api.upload(
-        databaseId,
-        bucket.key,
-        file,
-        (percent) => setProgress({ name: file.name, percent }),
-        controller.signal
-      );
-      if (!controller.signal.aborted)
-        setFeedback(
-          answer.file.status === 'REJECTED'
-            ? `${file.name} was rejected.`
-            : answer.deduplicated
-              ? `${file.name} already exists. Reused the stored file.`
-              : `${file.name} confirmed.`
-        );
-    } catch (error) {
-      if (!controller.signal.aborted) setError(message(error));
-    } finally {
-      operation.current = null;
-      if (!controller.signal.aborted) {
-        setProgress(undefined);
-        refresh();
-      }
-    }
-  }
-
   return (
-    <motion.section
-      initial={reducedMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: durations.fast, ease: easings.easeOut }}
-      className="flex min-w-0 flex-1 flex-col gap-3"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-lg font-semibold">{bucket.key}</h3>
-          <p className="break-all font-mono text-xs text-muted-foreground">
-            {bucket.physicalName ?? 'Not provisioned yet'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-start gap-1">
-          <Copy key={bucket.id} label="bucket_id" value={bucket.id} />
-          <Button size="sm" variant="ghost" onClick={refresh}>
-            Refresh files
-          </Button>
-          <input
-            ref={picker}
-            type="file"
-            hidden
-            aria-label="File to upload"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = '';
-              if (file) void upload(file);
-            }}
-          />
-          <Button
-            size="sm"
-            disabled={Boolean(progress) || !bucket.physicalName}
-            onClick={() => picker.current?.click()}
-          >
-            Upload file
-          </Button>
-        </div>
-      </div>
-      {progress && (
-        <div className="space-y-1.5 rounded-md bg-muted/50 px-3 py-2">
-          <p role="status" className="text-xs">
-            {progress.percent === null
-              ? 'Preparing'
-              : progress.percent === 100
-                ? 'Confirming'
-                : 'Uploading'}{' '}
-            {progress.name}
-            {progress.percent !== null && progress.percent < 100
-              ? ` · ${progress.percent}%`
-              : '…'}
-          </p>
-          <Progress aria-label="Upload progress" value={progress.percent} />
-        </div>
-      )}
-      {feedback && (
-        <p role="status" className="rounded-md bg-muted/50 px-3 py-2 text-xs">
-          {feedback}
-        </p>
-      )}
-      {error && <Notice>{error}</Notice>}
-      {!files && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Loading files…
-        </p>
-      )}
-      {files?.error && (
-        <Notice>
-          {files.error}{' '}
-          <Button size="sm" variant="ghost" onClick={refresh}>
-            Retry
-          </Button>
-        </Notice>
-      )}
-      {files?.data?.length === 0 && (
-        <EmptyState title="No files yet">
-          Upload a file to get a storage reference.
-        </EmptyState>
-      )}
-      {files?.data && files.data.length > 0 && (
-        <Table aria-label="Stored files" className="text-xs">
-          <TableHeader>
-            <TableRow>
-              {[
-                'File',
-                'Status',
-                'Type',
-                'Bytes',
-                'Created',
-                'Copy references',
-              ].map((name) => (
-                <TableHead key={name}>{name}</TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {files.data.map((file) => (
-              <TableRow key={file.id}>
-                <TableCell className="font-medium">
-                  {file.filename ?? file.key}
-                </TableCell>
-                <TableCell>
-                  <ToneBadge tone={tones[file.status]}>
-                    {file.status.toLowerCase()}
-                  </ToneBadge>
-                  {file.rejectionReason && (
-                    <p className="mt-1 whitespace-normal text-foreground">
-                      {file.rejectionReason}
-                    </p>
-                  )}
-                </TableCell>
-                <TableCell>{file.mimeType}</TableCell>
-                <TableCell>{file.size}</TableCell>
-                <TableCell>
-                  {file.createdAt
-                    ? new Date(file.createdAt).toLocaleString()
-                    : ''}
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-1">
-                    <Copy label="file_id" value={file.id} />
-                    <Copy label="key" value={file.key} />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </motion.section>
+    <div className="grid min-h-36 place-content-center gap-1 p-6 text-center">
+      <h3 className="font-semibold">{title}</h3>
+      <p className="text-sm text-muted-foreground">{children}</p>
+    </div>
   );
 }
 
 function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
-  const [selected, select] = useState<string>();
+  const drawers = useWorkspaceDrawers();
+  const [chosen, choose] = useState<string>();
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((value) => value + 1);
+  const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<ObjectSort>({
+    column: 'createdAt',
+    direction: 'desc',
+  });
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const [failure, setFailure] = useState('');
+  const picker = useRef<HTMLInputElement>(null);
+  const controllers = useRef(new Map<string, AbortController>());
+  useEffect(
+    () => () => controllers.current.forEach((item) => item.abort()),
+    []
+  );
+
   const loadBuckets = useMemo(
     () => (signal: AbortSignal) => api.listBuckets(databaseId, signal),
     [api, databaseId, version]
   );
   const buckets = useLoad(loadBuckets, api);
-  const bucket = buckets?.data?.find(({ id }) => id === selected);
+  const bucket =
+    buckets?.data?.find(({ id }) => id === chosen) ?? buckets?.data?.[0];
+  const loadFiles = useMemo(
+    () => async (signal: AbortSignal) => ({
+      bucketId: bucket?.id,
+      rows: bucket
+        ? await api.listFiles(databaseId, bucket.id, signal)
+        : ([] as StoredFile[]),
+    }),
+    [api, databaseId, bucket?.id, version]
+  );
+  const loaded = useLoad(loadFiles, api);
+  // A reload of another bucket must not show the files of the last one.
+  const files =
+    loaded?.data && loaded.data.bucketId === bucket?.id
+      ? loaded.data.rows
+      : undefined;
+  const objects = visibleObjects(
+    (files ?? []).map((file) => toObject(file, bucket?.isPublic)),
+    query,
+    sort
+  );
+
+  const update = (id: string, patch: Partial<UploadItem>) =>
+    setUploads((items) =>
+      items.map((item) => (item.id === id ? { ...item, ...patch } : item))
+    );
+  const dismiss = (id: string) =>
+    setUploads((items) => items.filter((item) => item.id !== id));
+
+  async function upload(list: FileList) {
+    if (!bucket) return;
+    for (const file of Array.from(list)) {
+      const id = crypto.randomUUID();
+      const controller = new AbortController();
+      controllers.current.set(id, controller);
+      setUploads((items) => [
+        ...items,
+        {
+          id,
+          filename: file.name,
+          size: file.size,
+          progress: 0,
+          status: 'uploading',
+        },
+      ]);
+      try {
+        const result = await api.upload(
+          databaseId,
+          bucket.key,
+          file,
+          (progress) => update(id, { progress }),
+          controller.signal
+        );
+        update(
+          id,
+          result.file.status === 'REJECTED'
+            ? {
+                status: 'error',
+                error: result.file.rejectionReason ?? 'Rejected.',
+              }
+            : { status: 'done', progress: 100 }
+        );
+      } catch (error) {
+        if (!controller.signal.aborted)
+          update(id, { status: 'error', error: message(error) });
+      } finally {
+        controllers.current.delete(id);
+        refresh();
+      }
+    }
+  }
+
+  async function attempt(action: () => Promise<unknown>) {
+    setFailure('');
+    try {
+      await action();
+    } catch (error) {
+      setFailure(message(error));
+    }
+  }
+
+  async function remove(ids: string[]) {
+    if (!window.confirm(`Delete ${ids.length} file(s)? This cannot be undone.`))
+      return;
+    await attempt(async () => {
+      for (const id of ids) await api.remove(id);
+    });
+    setSelectedIds([]);
+    refresh();
+  }
+
+  const download = (object: StorageObject) =>
+    attempt(async () => {
+      const link = document.createElement('a');
+      link.href = await api.downloadUrl(object.id);
+      link.download = object.filename ?? object.key;
+      link.target = '_blank';
+      link.rel = 'noreferrer';
+      link.click();
+    });
+
+  const error = failure || buckets?.error || loaded?.error;
   return (
-    <div className="flex flex-col gap-5 md:flex-row">
-      <aside
-        className="flex w-full shrink-0 flex-col gap-2 md:w-52"
-        aria-label="Bucket management"
-      >
-        <div className="flex items-center justify-between gap-1">
-          <h3 className="font-semibold">Buckets</h3>
-          <Button size="sm" variant="ghost" onClick={refresh}>
-            Refresh buckets
-          </Button>
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {error && <Notice>{error}</Notice>}
+      {(creating || buckets?.data?.length === 0) && (
         <NewBucket
           create={async (key, isPublic, signal) => {
             try {
-              const bucket = await api.createBucket(
+              const created = await api.createBucket(
                 databaseId,
                 key,
                 isPublic,
                 signal
               );
-              if (!signal.aborted) select(bucket.id);
+              if (signal.aborted) return;
+              choose(created.id);
+              setCreating(false);
             } finally {
               if (!signal.aborted) refresh();
             }
           }}
         />
-        {!buckets && (
-          <p role="status" className="p-2 text-sm text-muted-foreground">
-            Loading buckets…
-          </p>
-        )}
-        {buckets?.error && (
-          <Notice>
-            {buckets.error}{' '}
-            <Button size="sm" variant="ghost" onClick={refresh}>
-              Retry
-            </Button>
-          </Notice>
-        )}
-        <ul className="space-y-1" aria-label="Buckets">
-          {buckets?.data?.map((item) => (
-            <li key={item.id}>
-              <Button
-                size="sm"
-                aria-pressed={item.id === selected}
-                variant={item.id === selected ? 'secondary' : 'ghost'}
-                className="w-full justify-between"
-                onClick={() => select(item.id)}
-              >
-                <span className="truncate">{item.key}</span>
-                <span className="text-2xs">
-                  {item.isPublic ? 'public' : 'private'}
-                </span>
-              </Button>
-            </li>
-          ))}
-          {buckets?.data?.length === 0 && (
-            <li className="p-2 text-sm text-muted-foreground">
-              No buckets yet.
-            </li>
-          )}
-        </ul>
-      </aside>
-      {bucket ? (
-        <Files
-          key={bucket.id}
-          api={api}
-          databaseId={databaseId}
-          bucket={bucket}
-        />
-      ) : (
-        <div className="flex-1 rounded-xl bg-muted/35">
-          <EmptyState title="Choose a bucket">
-            Pick a bucket to browse files and upload new ones.
-          </EmptyState>
-        </div>
       )}
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        aria-label="Files to upload"
+        className="hidden"
+        onChange={(event) => {
+          if (event.target.files) void upload(event.target.files);
+        }}
+      />
+      <StorageBrowser
+        className="min-h-0 flex-1"
+        buckets={(buckets?.data ?? []).map((item) => ({
+          id: item.id,
+          key: item.key,
+          visibility: item.isPublic ? 'public' : 'private',
+          isPublic: item.isPublic,
+          allowCustomKeys: false,
+          provisioned: Boolean(item.physicalName),
+        }))}
+        selectedBucketId={bucket?.id ?? null}
+        onSelectBucket={(id) => {
+          choose(id);
+          setSelectedIds([]);
+        }}
+        onNewBucket={() => setCreating(true)}
+        objects={objects}
+        isLoading={!buckets || Boolean(bucket && !files && !loaded?.error)}
+        emptyState={
+          buckets?.data && !bucket
+            ? 'no-buckets'
+            : files && !files.length
+              ? 'empty-bucket'
+              : null
+        }
+        onEmptyStateAction={() =>
+          bucket ? picker.current?.click() : setCreating(true)
+        }
+        query={query}
+        onQueryChange={setQuery}
+        sort={sort}
+        onSortChange={setSort}
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
+        onClearSelection={() => setSelectedIds([])}
+        onBulkDelete={(ids) => void remove(ids)}
+        onDelete={(object) => void remove([object.id])}
+        onDownload={(object) => void download(object)}
+        onCopyLink={(object) =>
+          void attempt(async () =>
+            navigator.clipboard.writeText(await api.downloadUrl(object.id))
+          )
+        }
+        onOpenObject={(object) => drawers.push(previewDrawer({ api, object }))}
+        onUpload={() => picker.current?.click()}
+        onDropFiles={(list) => void upload(list)}
+        isUploading={uploads.some((item) => item.status === 'uploading')}
+        uploads={uploads}
+        onCancelUpload={(id) => {
+          controllers.current.get(id)?.abort();
+          dismiss(id);
+        }}
+        onDismissUpload={dismiss}
+      />
     </div>
   );
 }
@@ -511,23 +406,19 @@ export default function StoragePane({
   );
   const [typed, setTyped] = useState('');
   const id = useId();
-  const fixed = pane.context.databaseId;
+  const connected = configured?.metadata?.databaseId;
+  const fixed =
+    pane.context.databaseId ??
+    (typeof connected === 'string' ? connected : undefined);
   const candidate = fixed ?? (typed.trim() || demo?.databaseId || '');
   const databaseId = isDatabaseId(candidate) ? candidate : '';
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+    <div className="flex h-full min-h-0 w-full flex-col gap-3 p-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary">
-              {demo ? 'Demo data' : 'Constructive Storage'}
-            </Badge>
-          </div>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight">
-            Database files
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Manage buckets, upload files, and copy references for your flows.
+          <h2 className="text-lg font-semibold tracking-tight">Files</h2>
+          <p className="text-xs text-muted-foreground">
+            {demo ? 'Demo data' : (configured?.url ?? 'Constructive Storage')}
           </p>
         </div>
         <div className="w-full max-w-80 space-y-1.5">
@@ -550,12 +441,6 @@ export default function StoragePane({
           )}
         </div>
       </header>
-      {demo && (
-        <p className="rounded-lg bg-muted/45 px-3 py-2 text-xs text-muted-foreground">
-          Try uploading any file twice to see deduplication. Use a filename
-          ending in <code>.reject</code> to see a rejected upload.
-        </p>
-      )}
       {!configured && !demo ? (
         <EmptyState title="Configure a Storage API">
           Add <code>{apiName}</code> in Constructive APIs and sign in to its

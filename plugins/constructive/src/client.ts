@@ -84,6 +84,13 @@ export type Constructive = {
     options?: RequestOptions
   ): Promise<Data>;
   signIn(credentials: Credentials, options?: RequestOptions): Promise<Session>;
+  // Signs in with an access token or API key issued elsewhere, once the auth
+  // API names who it belongs to.
+  signInWithToken(
+    token: string,
+    api?: string,
+    options?: RequestOptions
+  ): Promise<Session>;
   // Creates the account, then signs in to it.
   signUp(credentials: Credentials, options?: RequestOptions): Promise<Session>;
   register(credentials: Credentials, options?: RequestOptions): Promise<void>;
@@ -145,6 +152,7 @@ const MAGIC_LINK = `mutation RequestMagicLink($input: RequestMagicLinkInput!) { 
 const EXCHANGE = `mutation ExchangeNativeHandoff($input: ExchangeNativeHandoffInput!) {
   exchangeNativeHandoff(input: $input) { result { userId accessToken accessTokenExpiresAt } }
 }`;
+const CURRENT_USER = `query SignedInUser { currentUser { id } }`;
 const EMAILS = `query AccountEmails { emails(first: 20) { nodes { email isPrimary } } }`;
 
 const HANDOFF_KEY = 'constructive.auth-handoff';
@@ -421,6 +429,34 @@ export function createConstructive(
     return api;
   };
 
+  async function signInWithToken(
+    token: string,
+    name?: string,
+    options: RequestOptions = {}
+  ): Promise<Session> {
+    const api = authApi(name);
+    const { currentUser } = await post<{ currentUser: { id: string } | null }>(
+      api,
+      CURRENT_USER,
+      undefined,
+      options,
+      token
+    );
+    if (!currentUser)
+      throw new Error(`The auth API "${api.name}" does not accept this token.`);
+    const emails = await post<{
+      emails?: { nodes: { email: string; isPrimary: boolean }[] };
+    }>(api, EMAILS, undefined, options, token).catch(() => undefined);
+    const nodes = emails?.emails?.nodes;
+    return saveSession(
+      api,
+      { userId: currentUser.id, accessToken: token },
+      (nodes?.find((entry) => entry.isPrimary) ?? nodes?.[0])?.email ??
+        'an access token',
+      'The token was not accepted.'
+    );
+  }
+
   async function signIn(
     { email, password, api: name }: Credentials,
     options: RequestOptions = {}
@@ -528,6 +564,7 @@ export function createConstructive(
     request: (name, query, variables, options) =>
       post(need(name), query, variables, options),
     signIn,
+    signInWithToken,
     async signUp(credentials, options = {}) {
       const api = authApi(credentials.api);
       await withProof(
