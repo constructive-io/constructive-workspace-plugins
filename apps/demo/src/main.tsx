@@ -129,10 +129,10 @@ if (import.meta.hot) {
 
 function DemoWorkspace() {
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const { dockToWorkspace } = useWorkspaceFloatingPane(
+  const { dockToWorkspace, undockFromWorkspace } = useWorkspaceFloatingPane(
     floatingInspector,
     store,
-    'inspector.view'
+    'inspector.tree'
   );
   return (
     <div className="relative h-full">
@@ -145,6 +145,8 @@ function DemoWorkspace() {
           store={floatingInspector}
           label="Floating Inspector"
           buttonRef={triggerRef}
+          onDock={dockToWorkspace}
+          onUndock={undockFromWorkspace}
           className="border border-border/70 bg-card/95 shadow-md backdrop-blur-xs"
         />
       </div>

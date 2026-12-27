@@ -8,6 +8,13 @@ import {
 import type { SettingsSectionProps } from '@constructive-workspace/core';
 import { useConstructive } from './use-constructive.ts';
 
+function openPaneFromSettings(store: SettingsSectionProps['store'], kind: string) {
+  if (store.getState().overlay.length > 0) {
+    store.run('workspace.dismiss');
+  }
+  store.run('workspace.open', { kind });
+}
+
 export function ConstructiveAccountSettings({ store }: SettingsSectionProps) {
   const { client, apis, sessions } = useConstructive(store);
   const authApis = apis.filter((api) => api.kind === 'auth');
@@ -22,9 +29,7 @@ export function ConstructiveAccountSettings({ store }: SettingsSectionProps) {
             variant="secondary"
             size="sm"
             className="rounded-lg"
-            onClick={() =>
-              store.run('workspace.open', { kind: 'constructive.account' })
-            }
+            onClick={() => openPaneFromSettings(store, 'constructive.account')}
           >
             Open Account pane
             <ArrowUpRight className="size-3.5" />
@@ -81,9 +86,7 @@ export function ConstructiveApisSettings({ store }: SettingsSectionProps) {
             variant="secondary"
             size="sm"
             className="rounded-lg"
-            onClick={() =>
-              store.run('workspace.open', { kind: 'constructive.apis' })
-            }
+            onClick={() => openPaneFromSettings(store, 'constructive.apis')}
           >
             Manage APIs
             <ArrowUpRight className="size-3.5" />
