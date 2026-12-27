@@ -5,10 +5,10 @@ packages:
 
 overrides:
   '@constructive-workspace/text-review': 'workspace:*'
-  '@constructive-workspace/chrome>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#4b386cabfb084d19cbedd14b50fe3648da466a3b&path:/packages/workspace'
-  '@constructive-workspace/example-hello>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#4b386cabfb084d19cbedd14b50fe3648da466a3b&path:/packages/workspace'
-  '@constructive-workspace/example-terminal>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#4b386cabfb084d19cbedd14b50fe3648da466a3b&path:/packages/workspace'
-  '@constructive-workspace/example-hello>@constructive-workspace/chrome': 'github:constructive-io/constructive-workspace-starter#4b386cabfb084d19cbedd14b50fe3648da466a3b&path:/packages/workspace-chrome'
+  '@constructive-workspace/chrome>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#8488085532bf942c2a32000fac89e355790a77f8&path:/packages/workspace'
+  '@constructive-workspace/example-hello>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#8488085532bf942c2a32000fac89e355790a77f8&path:/packages/workspace'
+  '@constructive-workspace/example-terminal>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#8488085532bf942c2a32000fac89e355790a77f8&path:/packages/workspace'
+  '@constructive-workspace/example-hello>@constructive-workspace/chrome': 'github:constructive-io/constructive-workspace-starter#8488085532bf942c2a32000fac89e355790a77f8&path:/packages/workspace-chrome'
 
 # A third-party release must be 2 days old before it can be installed.
 minimumReleaseAge: 2880
