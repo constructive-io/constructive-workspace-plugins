@@ -79,10 +79,13 @@ const openSide = defineCommand({
     const definition = store.registry.panes.get(kind);
     if (!definition) throw new Error(`There is no pane "${kind}".`);
     const currentState = store.getState();
-    const grid = panesIn(currentState.content).find(
+    const existingNow = panesIn(currentState.content).find(
+      (node) => node.kind === kind
+    );
+    const gridNow = panesIn(currentState.content).find(
       (node) => node.kind === 'sheets.grid'
     );
-    if (!grid || !currentState.content) {
+    if (!existingNow && (!gridNow || !currentState.content)) {
       openPane(store, kind);
       return;
     }
@@ -101,9 +104,12 @@ const openSide = defineCommand({
           existing.id,
           () => null
         ) as ContentRoot | null;
+        const grid = panesIn(content).find(
+          (node) => node.kind === 'sheets.grid'
+        );
         const focus =
           state.focus === existing.id
-            ? (grid.id ??
+            ? (grid?.id ??
               state.recent.find((other) => other !== existing.id) ??
               null)
             : state.focus;

@@ -270,6 +270,22 @@ describe('sheets extension', () => {
       ['sheets.tables', 'sheets.grid']
     );
   });
+
+  it('still toggles an open side pane when no grid pane is present', () => {
+    const store = createWorkspaceStore({
+      extensions: [sheets],
+    });
+    store.run('workspace.open', { kind: 'sheets.tables' });
+    store.run('sheets.open-side', { kind: 'sheets.connect', toggle: true });
+    expect(allPanes(store.getState()).map((p) => p.kind)).toEqual([
+      'sheets.tables',
+      'sheets.connect',
+    ]);
+    store.run('sheets.open-side', { kind: 'sheets.connect', toggle: true });
+    expect(allPanes(store.getState()).map((p) => p.kind)).toEqual([
+      'sheets.tables',
+    ]);
+  });
 });
 
 describe('a token the auth API does not know', () => {
