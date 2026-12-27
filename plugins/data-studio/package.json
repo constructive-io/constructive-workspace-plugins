@@ -32,7 +32,7 @@
     "react-dom": "^19.2.6"
   },
   "dependencies": {
-    "@constructive-io/ui": "^0.21.0",
+    "@constructive-io/ui": "^0.22.0",
     "motion": "^13.5.1"
   }
 }

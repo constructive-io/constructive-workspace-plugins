@@ -1,46 +1,26 @@
 import {
+  renderCardStackRecordDrawer,
   Sheets,
   SheetsStateMessage,
-  type SheetsRowIdentifier,
 } from '@constructive-io/sheets';
 import type { PaneProps } from '@constructive-workspace/core';
-import { useWorkspaceDrawers } from '@constructive-workspace/chrome/drawers';
 import { useConstructive } from '@constructive-workspace/plugin-constructive';
-import { useState } from 'react';
 
 import { ConnectForm } from './connect-form.tsx';
 import type { SheetsContext } from './index.ts';
-import { recordDrawer } from './record-drawer.tsx';
 import { SheetsRoot } from './sheets-root.tsx';
 import { useTables } from './use-tables.ts';
 
 type Props = PaneProps<SheetsContext>;
 
-function Grid({ pane, store, table }: Props & { table: string }) {
-  const drawers = useWorkspaceDrawers();
-  // Only set while editing: otherwise a record opens in a drawer instead of
-  // the grid's own panel.
-  const [editing, setEditing] = useState<SheetsRowIdentifier | null>(null);
+const recordDrawer = renderCardStackRecordDrawer();
+
+function Grid({ table }: { table: string }) {
   return (
     <Sheets
       tableName={table}
       infiniteScroll
-      recordId={editing}
-      onRecordOpenChange={(id) => {
-        if (id === null || editing !== null) setEditing(id);
-        else
-          drawers.push(
-            recordDrawer({
-              store,
-              table,
-              recordId: id,
-              onEdit: () => {
-                drawers.clear();
-                setEditing(id);
-              },
-            })
-          );
-      }}
+      renderRecordDrawer={recordDrawer}
     />
   );
 }
@@ -62,7 +42,7 @@ function Connected(props: Props) {
         {meta.isLoading ? 'Loading tables…' : 'This database has no tables.'}
       </p>
     );
-  return <Grid key={selected} {...props} table={selected} />;
+  return <Grid key={selected} table={selected} />;
 }
 
 export default function GridPane(props: Props) {

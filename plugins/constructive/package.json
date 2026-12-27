@@ -55,7 +55,7 @@
     "react-dom": "^19.2.6"
   },
   "dependencies": {
-    "@constructive-io/ui": "^0.21.0",
+    "@constructive-io/ui": "^0.22.0",
     "@remixicon/react": "4.8.0",
     "lucide-react": "^0.525.0"
   }

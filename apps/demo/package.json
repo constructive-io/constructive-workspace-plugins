@@ -10,8 +10,8 @@
     "typecheck": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@constructive-io/sheets": "^0.18.1",
-    "@constructive-io/ui": "^0.21.0",
+    "@constructive-io/sheets": "^0.19.0",
+    "@constructive-io/ui": "^0.22.0",
     "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace-chrome",
     "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace",
     "@constructive-workspace/example-hello": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/examples/hello-pane",
