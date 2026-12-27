@@ -16,14 +16,8 @@ import {
 } from '@constructive-workspace/chrome/drawers';
 import { useQuery } from '@tanstack/react-query';
 
+import { toFileValue, type FileValue } from './file-value.ts';
 import { SheetsRoot } from './sheets-root.tsx';
-
-type FileValue = {
-  id?: string;
-  url?: string;
-  filename?: string;
-  mime?: string;
-};
 
 function FilePreview({ file }: { file: FileValue }) {
   const { storage, scopeKey } = useSheetsContext();
@@ -109,7 +103,7 @@ function Record({ store, table, recordId, onEdit }: RecordProps) {
                   [row[column.name]]
                     .flat()
                     .map((file, index) => (
-                      <FilePreview key={index} file={file as FileValue} />
+                      <FilePreview key={index} file={toFileValue(file)} />
                     ))
                 ) : (
                   <span>{formatColumnValue(column, row[column.name])}</span>

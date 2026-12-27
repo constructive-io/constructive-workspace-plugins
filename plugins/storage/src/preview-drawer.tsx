@@ -1,3 +1,4 @@
+import { Button } from '@constructive-io/ui/button';
 import type { StorageObject } from '@constructive-io/ui/storage';
 import type { DrawerSpec } from '@constructive-workspace/chrome/drawers';
 import { useEffect, useState } from 'react';
@@ -6,7 +7,32 @@ import type { Storage } from './api.ts';
 
 type Props = { api: Storage; object: StorageObject };
 
-function Preview({ api, object }: Props) {
+function CopyId({ label, value }: { label: string; value: string }) {
+  const [feedback, setFeedback] = useState('');
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        aria-label={`Copy ${label}`}
+        size="sm"
+        variant="ghost"
+        onClick={() =>
+          navigator.clipboard.writeText(value).then(
+            () => setFeedback('Copied'),
+            () => setFeedback('Copy failed')
+          )
+        }
+      >
+        {label}
+      </Button>
+      <code className="text-xs break-all">{value}</code>
+      <span role="status" className="text-xs text-muted-foreground">
+        {feedback}
+      </span>
+    </div>
+  );
+}
+
+export function Preview({ api, object }: Props) {
   const [result, setResult] = useState<{ url?: string; error?: string }>({});
   useEffect(() => {
     const controller = new AbortController();
@@ -34,6 +60,8 @@ function Preview({ api, object }: Props) {
         {object.mimeType} · {object.size} bytes
       </p>
       <p className="font-mono text-xs break-all">{object.key}</p>
+      <CopyId label="file_id" value={object.id} />
+      <CopyId label="bucket_id" value={object.bucketId} />
       {url && (
         <a
           href={url}

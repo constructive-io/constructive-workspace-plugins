@@ -2,6 +2,7 @@ import { createWorkspaceStore, allPanes } from '@constructive-workspace/core';
 import { createConstructive } from '@constructive-workspace/plugin-constructive';
 import { describe, expect, it, vi } from 'vitest';
 
+import { toFileValue } from '../file-value.ts';
 import sheets, { connectDatabase, discoverApis } from '../index.ts';
 
 const answer = (data: unknown) =>
@@ -105,6 +106,58 @@ describe('endpoint discovery', () => {
     expect(client.endpoint('storage').headers.Authorization).toBe(
       'Bearer secret'
     );
+  });
+});
+
+describe('signing in while connecting', () => {
+  const answering = (currentUser: unknown, apis: unknown[]) =>
+    vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const body = String(init?.body);
+      if (body.includes('_meta')) return meta(apis);
+      if (body.includes('currentUser')) return answer({ currentUser });
+      return answer({ emails: { nodes: [] } });
+    }) as unknown as typeof fetch;
+
+  it('asks the entry endpoint when no auth API is reported', async () => {
+    const send = answering({ id: 'u1' }, []);
+    const client = createConstructive({ fetch: send });
+    const result = await connectDatabase(
+      client,
+      { url: 'https://entry.test/graphql', token: 't' },
+      { fetch: send }
+    );
+    expect(result.signedIn).toBe(true);
+    expect(client.endpoint('auth').url).toBe('https://entry.test/graphql');
+  });
+
+  it('keeps the previous connection and session when it fails', async () => {
+    let user: unknown = { id: 'u1' };
+    const send = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const body = String(init?.body);
+      if (body.includes('_meta')) return meta([]);
+      if (body.includes('currentUser')) return answer({ currentUser: user });
+      return answer({ emails: { nodes: [] } });
+    }) as unknown as typeof fetch;
+    const client = createConstructive({ fetch: send });
+    const connect = (url: string) =>
+      connectDatabase(client, { url, token: 't' }, { fetch: send });
+    await connect('https://entry.test/graphql');
+    const before = client.getSnapshot();
+    user = null;
+    await expect(connect('https://other.test/graphql')).rejects.toThrow(
+      'does not accept'
+    );
+    expect(client.getSnapshot().apis).toEqual(before.apis);
+    expect(client.sessionFor('api')?.userId).toBe('u1');
+  });
+});
+
+describe('file cell values', () => {
+  it('reads a bare URL as a link', () => {
+    expect(toFileValue('https://files.test/a.png').url).toBe(
+      'https://files.test/a.png'
+    );
+    expect(toFileValue({ id: 'f' })).toEqual({ id: 'f' });
   });
 });
 

@@ -122,16 +122,18 @@ export async function connectDatabase(
     if (client.getSnapshot().apis.some((api) => api.name === name))
       client.removeApi(name);
   };
+  const signingIn = Boolean(token || (email && password));
+  // An endpoint that reports no auth API may sign users in itself.
+  const authUrl = named('auth')?.url ?? (signingIn ? entry.url : undefined);
   const register = () => {
-    const auth = named('auth');
     const data = named('api');
     const id =
       databaseId || data?.databaseId || named('storage')?.databaseId || '';
     const link: NamedApi['metadata'] = {
-      ...(auth ? { auth: 'auth' } : {}),
+      ...(authUrl ? { auth: 'auth' } : {}),
       ...(id ? { databaseId: id } : {}),
     };
-    if (auth) client.setApi({ name: 'auth', kind: 'auth', url: auth.url });
+    if (authUrl) client.setApi({ name: 'auth', kind: 'auth', url: authUrl });
     else drop('auth');
     client.setApi({ name: 'api', url: data?.url ?? entry.url, metadata: link });
     const storage = named('storage');
@@ -139,21 +141,16 @@ export async function connectDatabase(
       client.setApi({ name: 'storage', url: storage.url, metadata: link });
     else drop('storage');
   };
-  register();
 
-  let signedIn = Boolean(client.sessionFor('api'));
-  if (token || (email && password)) {
-    if (!named('auth'))
-      throw new Error(
-        'The endpoint did not report an auth API, so there is nowhere to sign in.'
-      );
+  const signedIn = await client.attempt(async () => {
+    register();
+    if (!signingIn) return Boolean(client.sessionFor('api'));
     const session = token
       ? await client.signInWithToken(token, 'auth', { signal: send.signal })
       : await client.signIn(
           { email: email!, password: password!, api: 'auth' },
           { signal: send.signal }
         );
-    signedIn = Boolean(session);
     if (!named('storage')) {
       // Some endpoints only list their APIs to a signed-in user.
       found = await discoverApis(entry.url, databaseId, {
@@ -164,6 +161,7 @@ export async function connectDatabase(
       });
       if (named('storage')) register();
     }
-  }
+    return Boolean(session);
+  });
   return { storage: Boolean(named('storage')), signedIn };
 }

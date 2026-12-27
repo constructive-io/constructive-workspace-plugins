@@ -184,12 +184,20 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [failure, setFailure] = useState('');
+  const select = (id: string) => {
+    choose(id);
+    setSelectedIds([]);
+  };
   const picker = useRef<HTMLInputElement>(null);
+  const open = useRef(true);
   const controllers = useRef(new Map<string, AbortController>());
-  useEffect(
-    () => () => controllers.current.forEach((item) => item.abort()),
-    []
-  );
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      controllers.current.forEach((item) => item.abort());
+    };
+  }, []);
 
   const loadBuckets = useMemo(
     () => (signal: AbortSignal) => api.listBuckets(databaseId, signal),
@@ -229,6 +237,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
   async function upload(list: FileList) {
     if (!bucket) return;
     for (const file of Array.from(list)) {
+      if (!open.current) return;
       const id = crypto.randomUUID();
       const controller = new AbortController();
       controllers.current.set(id, controller);
@@ -313,7 +322,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
                 signal
               );
               if (signal.aborted) return;
-              choose(created.id);
+              select(created.id);
               setCreating(false);
             } finally {
               if (!signal.aborted) refresh();
@@ -342,10 +351,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
           provisioned: Boolean(item.physicalName),
         }))}
         selectedBucketId={bucket?.id ?? null}
-        onSelectBucket={(id) => {
-          choose(id);
-          setSelectedIds([]);
-        }}
+        onSelectBucket={select}
         onNewBucket={() => setCreating(true)}
         objects={objects}
         isLoading={!buckets || Boolean(bucket && !files && !loaded?.error)}

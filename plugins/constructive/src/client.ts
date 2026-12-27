@@ -72,6 +72,8 @@ export type Constructive = {
   setApi(api: NamedApi): void;
   // Also signs out of it when it is an auth API, without telling the API.
   removeApi(name: string): void;
+  // Runs `change`, and puts the APIs and sessions back if it fails.
+  attempt<Result>(change: () => Promise<Result>): Promise<Result>;
   // The address and headers of one API, for a GraphQL client or a generated
   // SDK that sends its own requests. Read it for each request: the headers
   // change when a user signs in or out.
@@ -550,6 +552,16 @@ export function createConstructive(
       if (!isAuthApi(kept) || kept.url !== before?.url)
         held = held.filter((s) => s.api !== kept.name);
       changed();
+    },
+    async attempt(change) {
+      const before = { apis, held };
+      try {
+        return await change();
+      } catch (error) {
+        ({ apis, held } = before);
+        changed();
+        throw error;
+      }
     },
     removeApi(name) {
       need(name);
