@@ -28,14 +28,14 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#ba400831a8ba880c6a1b44b87c4bf136084eef68&path:/packages/workspace",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace",
     "jsdom": "^26.1.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
   "dependencies": {
     "@agentic-kit/pi": "0.35.10",
-    "@constructive-io/ui": "^0.17.2",
+    "@constructive-io/ui": "^0.21.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
     "@remixicon/react": "^4.8.0",
     "motion": "^13.5.1",

@@ -34,8 +34,8 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#ba400831a8ba880c6a1b44b87c4bf136084eef68&path:/packages/workspace-chrome",
-    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#ba400831a8ba880c6a1b44b87c4bf136084eef68&path:/packages/workspace",
+    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace-chrome",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace",
     "@constructive-workspace/plugin-inference": "workspace:*",
     "@constructive-workspace/plugin-pi-chat": "workspace:*",
     "jsdom": "^26.1.0",
@@ -47,7 +47,7 @@
     "@codemirror/lang-markdown": "^6.3.4",
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.1",
-    "@constructive-io/ui": "^0.17.2",
+    "@constructive-io/ui": "^0.21.0",
     "@constructive-workspace/text-review": "github:constructive-io/constructive-workspace-plugins#29b6a4796311694577b4a788f152c3400b6096cb&path:/packages/text-review",
     "lucide-react": "^0.577.0",
     "motion": "^13.5.1"
