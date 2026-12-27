@@ -7,8 +7,16 @@ import {
   defineExtension,
   definePane,
   fixed,
+  flex,
+  idsIn,
+  insertBeside,
+  openPane,
   pane,
+  panesIn,
+  updateNode,
   updatePane,
+  withIds,
+  type ContentRoot,
 } from '@constructive-workspace/core';
 import { constructiveOf } from '@constructive-workspace/plugin-constructive';
 import { lazy } from 'react';
@@ -58,6 +66,79 @@ const openTable = defineCommand({
   },
 });
 
+const openSide = defineCommand({
+  title: 'Open a pane beside the sheet',
+  args: {
+    kind: arg.string().describe('Pane kind to open beside the spreadsheet'),
+    toggle: arg
+      .boolean()
+      .optional()
+      .describe('Close the pane when it is already open'),
+  },
+  run(store, { kind, toggle }) {
+    const definition = store.registry.panes.get(kind);
+    if (!definition) throw new Error(`There is no pane "${kind}".`);
+    const currentState = store.getState();
+    const grid = panesIn(currentState.content).find(
+      (node) => node.kind === 'sheets.grid'
+    );
+    if (!grid || !currentState.content) {
+      openPane(store, kind);
+      return;
+    }
+    store.update((state) => {
+      if (!state.content) return state;
+      const existing = panesIn(state.content).find(
+        (node) => node.kind === kind
+      );
+      if (existing) {
+        if (!toggle)
+          return state.focus === existing.id
+            ? state
+            : { ...state, focus: existing.id };
+        const content = updateNode(
+          state.content,
+          existing.id,
+          () => null
+        ) as ContentRoot | null;
+        const focus =
+          state.focus === existing.id
+            ? (grid.id ??
+              state.recent.find((other) => other !== existing.id) ??
+              null)
+            : state.focus;
+        return { ...state, content, focus };
+      }
+      const target = panesIn(state.content).find(
+        (node) => node.kind === 'sheets.grid'
+      );
+      if (!target) return state;
+      const taken = idsIn(state);
+      const added = withIds(
+        {
+          type: 'pane',
+          kind,
+          context: definition.initialContext ?? {},
+          size: flex(1),
+        },
+        taken
+      );
+      const inserted = insertBeside(
+        state.content,
+        target.id,
+        added,
+        'row',
+        taken
+      );
+      const content = updateNode(inserted, target.id, (node) => ({
+        ...node,
+        size: flex(4),
+      })) as ContentRoot;
+      return { ...state, content, focus: added.id };
+    });
+  },
+});
+
 export default defineExtension({
   id: 'sheets',
   apiVersion: API_VERSION,
@@ -83,13 +164,18 @@ export default defineExtension({
       Visual: lazy(() => import('./grid-pane.tsx')),
     }),
   },
-  commands: { connect, 'open-table': openTable },
+  commands: { connect, 'open-table': openTable, 'open-side': openSide },
   layouts: {
     workspace: {
       title: 'Sheets',
       build: () =>
         column(
-          pane('sheets.tables', { id: 'sheets-tables', size: fixed(52) }),
+          pane('sheets.tables', {
+            id: 'sheets-tables',
+            size: fixed(52),
+            targetable: false,
+            closeable: false,
+          }),
           pane('sheets.grid', { id: 'sheets-grid' })
         ),
     },
