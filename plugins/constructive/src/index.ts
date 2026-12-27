@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { Globe, UserCircle2 } from 'lucide-react';
 
 import {
   API_VERSION,
@@ -22,6 +23,10 @@ import {
   type ConstructiveStorage,
 } from './client.ts';
 import * as commands from './commands.ts';
+import {
+  ConstructiveAccountSettings,
+  ConstructiveApisSettings,
+} from './settings-sections.tsx';
 
 export type { AccountContext } from './account-pane.tsx';
 export * from './apis.ts';
@@ -74,6 +79,26 @@ const extension = defineExtension({
     setup: {
       title: 'Constructive setup',
       build: () => row(pane('constructive.apis'), pane('constructive.account')),
+    },
+  },
+  settingsSections: {
+    account: {
+      title: 'Account',
+      description: 'Sign in and manage Constructive auth sessions.',
+      group: 'Constructive',
+      icon: UserCircle2,
+      order: 10,
+      keywords: ['auth', 'login', 'sign in', 'session', 'user'],
+      Visual: ConstructiveAccountSettings,
+    },
+    apis: {
+      title: 'APIs',
+      description: 'Manage named GraphQL endpoints for this workspace.',
+      group: 'Constructive',
+      icon: Globe,
+      order: 20,
+      keywords: ['graphql', 'endpoints', 'backend', 'url'],
+      Visual: ConstructiveApisSettings,
     },
   },
 });
