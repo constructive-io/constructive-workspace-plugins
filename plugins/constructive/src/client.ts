@@ -72,7 +72,8 @@ export type Constructive = {
   setApi(api: NamedApi): void;
   // Also signs out of it when it is an auth API, without telling the API.
   removeApi(name: string): void;
-  // Runs `change`, and puts the APIs and sessions back if it fails.
+  // Runs `change`, saving what it did only if it succeeds. If it fails, the
+  // APIs and sessions are put back.
   attempt<Result>(change: () => Promise<Result>): Promise<Result>;
   // The address and headers of one API, for a GraphQL client or a generated
   // SDK that sends its own requests. Read it for each request: the headers
@@ -241,11 +242,15 @@ export function createConstructive(
   };
   publish();
 
+  // While above zero, nothing is saved: the change may still be taken back.
+  let attempting = 0;
   const changed = () => {
     try {
-      storage?.setItem(APIS_KEY, JSON.stringify(apis));
-      if (held.length) storage?.setItem(SESSIONS_KEY, JSON.stringify(held));
-      else storage?.removeItem(SESSIONS_KEY);
+      if (!attempting) {
+        storage?.setItem(APIS_KEY, JSON.stringify(apis));
+        if (held.length) storage?.setItem(SESSIONS_KEY, JSON.stringify(held));
+        else storage?.removeItem(SESSIONS_KEY);
+      }
     } catch {
       // A full or blocked storage loses the next load, not this one.
     }
@@ -555,12 +560,15 @@ export function createConstructive(
     },
     async attempt(change) {
       const before = { apis, held };
+      attempting++;
       try {
         return await change();
       } catch (error) {
         ({ apis, held } = before);
-        changed();
         throw error;
+      } finally {
+        attempting--;
+        changed();
       }
     },
     removeApi(name) {

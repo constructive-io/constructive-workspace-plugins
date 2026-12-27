@@ -152,6 +152,40 @@ describe('signing in while connecting', () => {
   });
 });
 
+describe('the saved connection', () => {
+  it('is written only once sign-in succeeds', async () => {
+    const saved = new Map<string, string>();
+    const writes: string[] = [];
+    const storage = {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        saved.set(key, value);
+        writes.push(value);
+      },
+      removeItem: (key: string) => void saved.delete(key),
+    };
+    let user: unknown = null;
+    const send = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const body = String(init?.body);
+      if (body.includes('_meta')) return meta(served);
+      if (body.includes('currentUser')) return answer({ currentUser: user });
+      return answer({ emails: { nodes: [] } });
+    }) as unknown as typeof fetch;
+    const client = createConstructive({ fetch: send, storage });
+    const connect = () =>
+      connectDatabase(
+        client,
+        { url: 'https://entry.test/graphql', token: 't' },
+        { fetch: send }
+      );
+    await expect(connect()).rejects.toThrow('does not accept');
+    expect(writes.join()).not.toContain('one.test');
+    user = { id: 'u1' };
+    await connect();
+    expect(writes.join()).toContain('one.test');
+  });
+});
+
 describe('file cell values', () => {
   it('reads a bare URL as a link', () => {
     expect(toFileValue('https://files.test/a.png').url).toBe(
