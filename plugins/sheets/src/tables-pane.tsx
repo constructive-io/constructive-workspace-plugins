@@ -155,7 +155,7 @@ export default function TablesPane(props: Props) {
   const toggleSide = (kind: string) => () =>
     store.run('sheets.open-side', { kind, toggle: true });
   const changeDatabase = async (id: string) => {
-    if (!organizationId || databaseId === id) return;
+    if (!organizationId || (databaseId === id && active)) return;
     setConnecting(organizationId);
     setError(undefined);
     try {

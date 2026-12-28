@@ -175,6 +175,22 @@ describe('Sheets switchers', () => {
     }
   });
 
+  it('reconnects when Undo restores a database selection without its endpoint', async () => {
+    const { client, store, selections } = await setup();
+    store.run('sheets.select-organization', { organizationId: 'org-a' });
+    await store.run('sheets.select-database', { databaseId: 'db-a' });
+    store.run('sheets.open-table', { table: 'Contacts' });
+    store.run('sheets.select-organization', { organizationId: 'org-b' });
+    store.run('workspace.undo');
+
+    expect(selections()).toEqual(
+      Array(2).fill({ organizationId: 'org-a', databaseId: 'db-a' })
+    );
+    expect(connectedDatabase(client, 'org-a', 'db-a')).toBeUndefined();
+    await store.run('sheets.select-database', { databaseId: 'db-a' });
+    expect(connectedDatabase(client, 'org-a', 'db-a')?.url).toBe(tenant);
+  });
+
   it('handles empty memberships and does not connect to the catalog as a tenant', async () => {
     try {
       const { client } = await setup({ empty: true });

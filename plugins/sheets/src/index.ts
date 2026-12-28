@@ -27,6 +27,7 @@ import {
   catalogSession,
   clearConnectedDatabase,
   connectDatabase,
+  connectedDatabase,
   resolveDatabase,
   setConnectedDatabase,
 } from './connection.ts';
@@ -132,11 +133,15 @@ const selectDatabase = defineCommand({
     const organizationId = current?.context.organizationId;
     if (typeof organizationId !== 'string')
       throw new Error('Select an organization first.');
-    if (current?.context.databaseId === databaseId) return;
+    const client = constructiveOf(store);
+    if (
+      current?.context.databaseId === databaseId &&
+      connectedDatabase(client, organizationId, databaseId)
+    )
+      return;
     resetSelection(store, { organizationId });
     const request = {};
     switches.set(store, request);
-    const client = constructiveOf(store);
     const entry = catalogEndpoint(client)?.url;
     const session = catalogSession(client)?.userId;
     try {
