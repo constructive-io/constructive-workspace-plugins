@@ -17,6 +17,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       '@constructive-io/ui',
+      '@constructive-io/ui/alert-dialog',
       '@constructive-io/ui/command',
       '@constructive-io/ui/kbd',
       '@constructive-io/ui/select',

@@ -23,10 +23,12 @@
     "test": "vitest run"
   },
   "peerDependencies": {
+    "@constructive-workspace/chrome": "*",
     "@constructive-workspace/core": "*",
     "react": "^19.0.0"
   },
   "devDependencies": {
+    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace-chrome",
     "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace",
     "jsdom": "^26.1.0",
     "react": "^19.2.6",

@@ -88,6 +88,104 @@ describe('Storage', () => {
     expect(call).toHaveBeenCalledTimes(4);
   });
 
+  it('creates a bucket with its settings, leaving out the unset ones', async () => {
+    const { storage, call } = fixture({
+      StorageCurrentUser: [{ currentUser: { id: 'actor' } }],
+      StorageCreateBucket: [{ createBucket: { bucket: { id: 'b1' } } }],
+      StorageBucket: [
+        { buckets: { nodes: [{ id: 'b1', physicalName: 'provisioned' }] } },
+      ],
+    });
+    await storage.createBucket(db, 'docs', false, undefined, {
+      allowCustomKeys: false,
+      allowedMimeTypes: ['application/pdf'],
+      allowedOrigins: [],
+      maxFileSize: 1024,
+      description: ' Reports ',
+    });
+    expect(call.mock.calls[1]?.[2]).toEqual({
+      input: {
+        bucket: {
+          databaseId: db,
+          key: 'docs',
+          actorId: 'actor',
+          isPublic: false,
+          type: 'PRIVATE',
+          allowedMimeTypes: ['application/pdf'],
+          maxFileSize: '1024',
+          description: 'Reports',
+        },
+      },
+    });
+  });
+
+  it('updates bucket settings and keeps the type unless visibility is given', async () => {
+    const { storage, call } = fixture({
+      StorageUpdateBucket: [
+        { updateBucket: { bucket: { id: 'b1' } } },
+        { updateBucket: { bucket: { id: 'b1' } } },
+        { updateBucket: { bucket: null } },
+      ],
+    });
+    const settings = {
+      allowCustomKeys: false,
+      allowedMimeTypes: [],
+      allowedOrigins: [],
+      maxFileSize: null,
+      description: '',
+    };
+    const cleared = {
+      allowCustomKeys: false,
+      allowedMimeTypes: null,
+      allowedOrigins: null,
+      maxFileSize: null,
+      description: null,
+    };
+    await storage.updateBucket('b1', { ...settings, isPublic: true });
+    await storage.updateBucket('b1', settings);
+    expect(call.mock.calls.map(([, , variables]) => variables)).toEqual([
+      {
+        input: {
+          id: 'b1',
+          bucketPatch: {
+            ...cleared,
+            isPublic: true,
+            type: 'PUBLIC',
+            destinationBucketId: null,
+            stagingTtl: null,
+          },
+        },
+      },
+      { input: { id: 'b1', bucketPatch: cleared } },
+    ]);
+    await expect(storage.updateBucket('b1', settings)).rejects.toThrow(
+      'did not update'
+    );
+  });
+
+  it('clears the staging columns when a bucket becomes private', async () => {
+    const { storage, call } = fixture({
+      StorageUpdateBucket: [{ updateBucket: { bucket: { id: 'b1' } } }],
+    });
+    await storage.updateBucket('b1', {
+      allowCustomKeys: false,
+      allowedMimeTypes: [],
+      allowedOrigins: [],
+      maxFileSize: null,
+      description: '',
+      isPublic: false,
+    });
+    expect(call.mock.calls[0]?.[2]).toMatchObject({
+      input: {
+        bucketPatch: {
+          type: 'PRIVATE',
+          destinationBucketId: null,
+          stagingTtl: null,
+        },
+      },
+    });
+  });
+
   it('reports a created but unprovisioned bucket and refuses creation when signed out', async () => {
     const { storage } = fixture(
       {
