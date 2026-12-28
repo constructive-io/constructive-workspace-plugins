@@ -9,6 +9,12 @@ import { useMemo, type ReactNode } from 'react';
 
 const queries = new WeakMap<WorkspaceStore, QueryClient>();
 
+export function sheetsQueries(store: WorkspaceStore) {
+  let queryClient = queries.get(store);
+  if (!queryClient) queries.set(store, (queryClient = new QueryClient()));
+  return queryClient;
+}
+
 export function sheetsConfig(client: Constructive): SheetsConfig | null {
   const { apis } = client.getSnapshot();
   const data = apis.find((api) => api.name === 'api');
@@ -38,11 +44,16 @@ export function SheetsRoot({
 }) {
   const { client, apis, sessions } = useConstructive(store);
   const config = useMemo(() => sheetsConfig(client), [client, apis, sessions]);
-  let queryClient = queries.get(store);
-  if (!queryClient) queries.set(store, (queryClient = new QueryClient()));
   if (!config) return null;
   return (
-    <SheetsProvider config={{ ...config, queryClient }}>
+    <SheetsProvider
+      key={JSON.stringify([
+        config.endpoint,
+        config.databaseId,
+        config.auth.mode === 'embedded' && config.auth.getIdentityKey?.(),
+      ])}
+      config={{ ...config, queryClient: sheetsQueries(store) }}
+    >
       {children}
     </SheetsProvider>
   );
