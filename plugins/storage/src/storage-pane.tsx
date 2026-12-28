@@ -1,15 +1,21 @@
 import { Alert, AlertDescription } from '@constructive-io/ui/alert';
 import { Button } from '@constructive-io/ui/button';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from '@constructive-io/ui/empty';
 import { Input } from '@constructive-io/ui/input';
 import { Label } from '@constructive-io/ui/label';
 import {
+  ObjectDetailSheet,
   StorageBrowser,
   type ObjectSort,
   type StorageObject,
   type UploadItem,
 } from '@constructive-io/ui/storage';
 import { Switch } from '@constructive-io/ui/switch';
-import { useWorkspaceDrawers } from '@constructive-workspace/chrome/drawers';
 import type { PaneProps } from '@constructive-workspace/core';
 import {
   findApi,
@@ -32,7 +38,6 @@ import {
 } from './api.ts';
 import type { StorageContext } from './index.ts';
 import { toObject, visibleObjects } from './objects.ts';
-import { previewDrawer } from './preview-drawer.tsx';
 
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -163,15 +168,16 @@ function EmptyState({
   children: ReactNode;
 }) {
   return (
-    <div className="grid min-h-36 place-content-center gap-1 p-6 text-center">
-      <h3 className="font-semibold">{title}</h3>
-      <p className="text-sm text-muted-foreground">{children}</p>
-    </div>
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{children}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
 function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
-  const drawers = useWorkspaceDrawers();
   const [chosen, choose] = useState<string>();
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((value) => value + 1);
@@ -184,6 +190,8 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [failure, setFailure] = useState('');
+  const [openedId, setOpenedId] = useState<string>();
+  const [preview, setPreview] = useState<{ id: string; url?: string }>();
   const select = (id: string) => {
     choose(id);
     setSelectedIds([]);
@@ -221,11 +229,26 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
     loaded?.data && loaded.data.bucketId === bucket?.id
       ? loaded.data.rows
       : undefined;
-  const objects = visibleObjects(
-    (files ?? []).map((file) => toObject(file, bucket?.isPublic)),
-    query,
-    sort
+  const allObjects = (files ?? []).map((file) =>
+    toObject(file, bucket?.isPublic)
   );
+  const objects = visibleObjects(allObjects, query, sort);
+  const opened = allObjects.find(({ id }) => id === openedId);
+  const imageId = opened?.mimeType.startsWith('image/') ? opened.id : undefined;
+  useEffect(() => {
+    if (!imageId) return;
+    const controller = new AbortController();
+    api.downloadUrl(imageId, controller.signal).then(
+      (url) => setPreview({ id: imageId, url }),
+      () => {
+        if (!controller.signal.aborted) setPreview({ id: imageId });
+      }
+    );
+    return () => {
+      controller.abort();
+      setPreview(undefined);
+    };
+  }, [api, imageId]);
 
   const update = (id: string, patch: Partial<UploadItem>) =>
     setUploads((items) =>
@@ -284,6 +307,8 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
       await action();
     } catch (error) {
       setFailure(message(error));
+      // The notice sits behind the sheet.
+      setOpenedId(undefined);
     }
   }
 
@@ -297,6 +322,14 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
     refresh();
   }
 
+  // The detail sheet confirms a deletion itself.
+  async function removeOpened(id: string) {
+    setOpenedId(undefined);
+    await attempt(() => api.remove(id));
+    setSelectedIds((ids) => ids.filter((selected) => selected !== id));
+    refresh();
+  }
+
   const download = (object: StorageObject) =>
     attempt(async () => {
       const link = document.createElement('a');
@@ -307,28 +340,39 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
       link.click();
     });
 
+  const copyLink = (object: StorageObject) =>
+    attempt(async () =>
+      navigator.clipboard.writeText(await api.downloadUrl(object.id))
+    );
+
   const error = failure || buckets?.error || loaded?.error;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {error && <Notice>{error}</Notice>}
+    <div className="flex min-h-0 flex-1 flex-col">
+      {error && (
+        <div className="p-3">
+          <Notice>{error}</Notice>
+        </div>
+      )}
       {(creating || buckets?.data?.length === 0) && (
-        <NewBucket
-          create={async (key, isPublic, signal) => {
-            try {
-              const created = await api.createBucket(
-                databaseId,
-                key,
-                isPublic,
-                signal
-              );
-              if (signal.aborted) return;
-              select(created.id);
-              setCreating(false);
-            } finally {
-              if (!signal.aborted) refresh();
-            }
-          }}
-        />
+        <div className="p-3">
+          <NewBucket
+            create={async (key, isPublic, signal) => {
+              try {
+                const created = await api.createBucket(
+                  databaseId,
+                  key,
+                  isPublic,
+                  signal
+                );
+                if (signal.aborted) return;
+                select(created.id);
+                setCreating(false);
+              } finally {
+                if (!signal.aborted) refresh();
+              }
+            }}
+          />
+        </div>
       )}
       <input
         ref={picker}
@@ -341,7 +385,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
         }}
       />
       <StorageBrowser
-        className="min-h-0 flex-1"
+        className="min-h-0 flex-1 rounded-none border-0"
         buckets={(buckets?.data ?? []).map((item) => ({
           id: item.id,
           key: item.key,
@@ -375,12 +419,8 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
         onBulkDelete={(ids) => void remove(ids)}
         onDelete={(object) => void remove([object.id])}
         onDownload={(object) => void download(object)}
-        onCopyLink={(object) =>
-          void attempt(async () =>
-            navigator.clipboard.writeText(await api.downloadUrl(object.id))
-          )
-        }
-        onOpenObject={(object) => drawers.push(previewDrawer({ api, object }))}
+        onCopyLink={(object) => void copyLink(object)}
+        onOpenObject={(object) => setOpenedId(object.id)}
         onUpload={() => picker.current?.click()}
         onDropFiles={(list) => void upload(list)}
         isUploading={uploads.some((item) => item.status === 'uploading')}
@@ -390,6 +430,25 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
           dismiss(id);
         }}
         onDismissUpload={dismiss}
+      />
+      <ObjectDetailSheet
+        object={
+          opened
+            ? {
+                ...opened,
+                downloadUrl:
+                  preview?.id === opened.id ? preview.url : undefined,
+              }
+            : null
+        }
+        open={Boolean(opened)}
+        onOpenChange={(open) => {
+          if (!open) setOpenedId(undefined);
+        }}
+        isPreviewLoading={Boolean(imageId && preview?.id !== imageId)}
+        onDownload={(object) => void download(object)}
+        onCopyLink={(object) => void copyLink(object)}
+        onDelete={(id) => void removeOpened(id)}
       />
     </div>
   );
@@ -416,37 +475,30 @@ export default function StoragePane({
   const fixed =
     pane.context.databaseId ??
     (typeof connected === 'string' ? connected : undefined);
-  const candidate = fixed ?? (typed.trim() || demo?.databaseId || '');
+  const candidate = fixed ?? demo?.databaseId ?? typed.trim();
   const databaseId = isDatabaseId(candidate) ? candidate : '';
   return (
-    <div className="flex h-full min-h-0 w-full flex-col gap-3 p-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Files</h2>
-          <p className="text-xs text-muted-foreground">
-            {demo ? 'Demo data' : (configured?.url ?? 'Constructive Storage')}
-          </p>
-        </div>
-        <div className="w-full max-w-80 space-y-1.5">
+    <div className="flex h-full min-h-0 w-full flex-col">
+      {!fixed && !demo && (
+        <div className="space-y-1.5 p-3">
           <Label htmlFor={id} className="text-xs">
             Database ID
           </Label>
           <Input
             id={id}
-            readOnly={Boolean(fixed)}
-            value={fixed ?? typed}
-            placeholder={demo?.databaseId ?? 'Enter a database UUID'}
-            className={`${inputClass} font-mono text-xs`}
+            value={typed}
+            placeholder="Enter a database UUID"
+            className={`${inputClass} max-w-80 font-mono text-xs`}
             onChange={(event) => setTyped(event.target.value)}
             aria-invalid={Boolean(candidate && !databaseId)}
           />
-          {candidate && !databaseId && (
-            <p role="alert" className="text-xs text-destructive">
-              Not a database ID.
-            </p>
-          )}
         </div>
-      </header>
+      )}
+      {candidate && !databaseId && (
+        <p role="alert" className="px-3 pb-3 text-xs text-destructive">
+          Not a database ID.
+        </p>
+      )}
       {!configured && !demo ? (
         <EmptyState title="Configure a Storage API">
           Add <code>{apiName}</code> in Constructive APIs and sign in to its

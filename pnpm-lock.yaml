@@ -568,12 +568,12 @@ importers:
         specifier: ^4.12.2
         version: 4.28.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
-      '@constructive-workspace/chrome':
-        specifier: github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace-chrome
-        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a#path:/packages/workspace-chrome(3ec4c8e9eb775b3ddc0a5684d802d2e5)
       '@constructive-workspace/core':
         specifier: github:constructive-io/constructive-workspace-starter#bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a&path:/packages/workspace
         version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/bbd8b0f9e83ba2f57ae1177dddbc3ef4b86ab31a#path:/packages/workspace(react@19.3.1)
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
       react:
         specifier: ^19.2.6
         version: 19.3.1
