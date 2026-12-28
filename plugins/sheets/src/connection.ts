@@ -411,7 +411,7 @@ export async function connectDatabase(
   };
 
   const requireDataApi = () => {
-    if (databaseId && !named('api')) {
+    if (platform.length && databaseId && !named('api')) {
       throw new Error(
         `No published data API was found for database "${databaseId}".`
       );

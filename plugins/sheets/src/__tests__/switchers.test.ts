@@ -193,6 +193,15 @@ describe('Sheets switchers', () => {
     expect(connectedDatabase(client, 'org-a', 'db-a')?.url).toBe(tenant);
   });
 
+  it('accepts a database ID with a direct endpoint that does not advertise APIs', async () => {
+    const { client, store } = await setup({ direct: true });
+    await store.run('sheets.connect', { url: entry, database: 'local-db' });
+    expect(connectedDatabase(client)).toMatchObject({
+      url: entry,
+      metadata: { databaseId: 'local-db' },
+    });
+  });
+
   it('handles empty memberships and does not connect to the catalog as a tenant', async () => {
     try {
       const { client } = await setup({ empty: true });
@@ -207,18 +216,22 @@ describe('Sheets switchers', () => {
     try {
       const { client, store, selections } = await setup({ missingApi: true });
       store.run('sheets.select-organization', { organizationId: 'org-a' });
+      client.setApi({ name: 'api', url: tenant });
+      client.setApi({ name: 'storage', url: storage });
+      const before = client.getSnapshot();
       await expect(
         store.run('sheets.select-database', { databaseId: 'db-a' })
       ).rejects.toThrow('no published data API');
       expect(selections()).toEqual(Array(2).fill({ organizationId: 'org-a' }));
       expect(connectedDatabase(client, 'org-a')).toBeUndefined();
+      expect(client.getSnapshot()).toEqual(before);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
   it.each([undefined, 'test-token'])(
-    'preserves the current connection if an explicit database has no data API (token: %s)',
+    'preserves the current connection if a platform database has no data API (token: %s)',
     async (token) => {
       const { client, store } = await setup({ missingApi: true });
       client.setApi({ name: 'api', url: tenant, metadata: { auth: 'auth' } });
