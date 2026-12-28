@@ -410,7 +410,15 @@ export async function connectDatabase(
     }
   };
 
+  const requireDataApi = () => {
+    if (databaseId && !named('api')) {
+      throw new Error(
+        `No published data API was found for database "${databaseId}".`
+      );
+    }
+  };
   const signedIn = await client.attempt(async () => {
+    if (!signingIn) requireDataApi();
     register();
     if (!signingIn) return Boolean(catalogSession(client));
     const session = token
@@ -432,11 +440,12 @@ export async function connectDatabase(
       if (platform.length) {
         found = databaseId ? await published(databaseId, authenticated) : [];
         register();
-      } else if (!named('storage')) {
+      } else if (!named('storage') || (databaseId && !named('api'))) {
         found = await discoverApis(entry.url, databaseId, authenticated);
-        if (named('storage')) register();
+        if (named('storage') || (databaseId && named('api'))) register();
       }
     }
+    requireDataApi();
     return Boolean(session);
   });
   return { storage: Boolean(named('storage')), signedIn };

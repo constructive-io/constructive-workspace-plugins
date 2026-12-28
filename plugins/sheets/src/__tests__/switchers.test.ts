@@ -48,9 +48,11 @@ async function setup({
     if (direct)
       return Response.json({ errors: [{ message: 'Unknown field' }] });
 
-    expect(new Headers(init?.headers).get('Authorization')).toBe(
-      'Bearer test-token'
-    );
+    if (!missingApi || !query.includes('serviceUrl')) {
+      expect(new Headers(init?.headers).get('Authorization')).toBe(
+        'Bearer test-token'
+      );
+    }
     if (query.includes('orgMemberships')) {
       expect(url).toBe(admin);
       expect(variables.where).toEqual({
@@ -214,4 +216,19 @@ describe('Sheets switchers', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it.each([undefined, 'test-token'])(
+    'preserves the current connection if an explicit database has no data API (token: %s)',
+    async (token) => {
+      const { client, store } = await setup({ missingApi: true });
+      client.setApi({ name: 'api', url: tenant, metadata: { auth: 'auth' } });
+      client.setApi({ name: 'storage', url: storage });
+      const before = client.getSnapshot();
+
+      await expect(
+        connectSheets(store, { url: entry, token, databaseId: 'db-a' })
+      ).rejects.toThrow('No published data API was found for database "db-a".');
+      expect(client.getSnapshot()).toEqual(before);
+    }
+  );
 });
