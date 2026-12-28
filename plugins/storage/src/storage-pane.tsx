@@ -9,19 +9,23 @@ import {
 import { Input } from '@constructive-io/ui/input';
 import { Label } from '@constructive-io/ui/label';
 import {
-  ObjectDetailSheet,
+  BucketConfigSheet,
+  objectDisplayName,
   StorageBrowser,
+  type BucketConfigMode,
+  type BucketConfigValue,
   type ObjectSort,
   type StorageObject,
   type UploadItem,
 } from '@constructive-io/ui/storage';
-import { Switch } from '@constructive-io/ui/switch';
+import { useWorkspaceDrawers } from '@constructive-workspace/chrome/drawers';
 import type { PaneProps } from '@constructive-workspace/core';
 import {
   findApi,
   useConstructive,
 } from '@constructive-workspace/plugin-constructive';
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -33,9 +37,11 @@ import {
 import {
   isDatabaseId,
   liveStorage,
+  type Bucket,
   type Storage,
   type StoredFile,
 } from './api.ts';
+import { copyFileLink, FileCard, saveFile } from './file-card.tsx';
 import type { StorageContext } from './index.ts';
 import { toObject, visibleObjects } from './objects.ts';
 
@@ -78,12 +84,6 @@ function useLoad<T>(
   return undefined;
 }
 
-function useOperation() {
-  const operation = useRef<AbortController | null>(null);
-  useEffect(() => () => operation.current?.abort(), []);
-  return operation;
-}
-
 function Notice({ children }: { children: ReactNode }) {
   return (
     <Alert variant="destructive">
@@ -92,73 +92,8 @@ function Notice({ children }: { children: ReactNode }) {
   );
 }
 
-function NewBucket({
-  create,
-}: {
-  create: (
-    key: string,
-    isPublic: boolean,
-    signal: AbortSignal
-  ) => Promise<void>;
-}) {
-  const [key, setKey] = useState('');
-  const [isPublic, setIsPublic] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const operation = useOperation();
-  const publicId = useId();
-  return (
-    <form
-      className="grid gap-2 rounded-xl bg-muted/45 p-3"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!key.trim() || operation.current) return;
-        const controller = new AbortController();
-        operation.current = controller;
-        setError('');
-        setBusy(true);
-        try {
-          await create(key.trim(), isPublic, controller.signal);
-          if (!controller.signal.aborted) setKey('');
-        } catch (error) {
-          if (!controller.signal.aborted) setError(message(error));
-        } finally {
-          operation.current = null;
-          if (!controller.signal.aborted) setBusy(false);
-        }
-      }}
-    >
-      <Input
-        aria-label="Bucket key"
-        placeholder="Bucket key"
-        value={key}
-        className={inputClass}
-        onChange={(event) => setKey(event.target.value)}
-        disabled={busy}
-      />
-      <div className="flex items-center justify-between gap-1">
-        <Label htmlFor={publicId} className="text-xs">
-          Public bucket
-        </Label>
-        <Switch
-          id={publicId}
-          checked={isPublic}
-          onCheckedChange={setIsPublic}
-          disabled={busy}
-        />
-      </div>
-      <Button type="submit" size="sm" disabled={busy || !key.trim()}>
-        {busy ? 'Provisioning…' : 'Create bucket'}
-      </Button>
-      {busy && (
-        <span role="status" className="text-xs text-muted-foreground">
-          Waiting for the bucket to be ready
-        </span>
-      )}
-      {error && <Notice>{error}</Notice>}
-    </form>
-  );
-}
+const visibilityOf = (bucket: Bucket) =>
+  bucket.type === 'TEMP' ? 'temp' : bucket.isPublic ? 'public' : 'private';
 
 function EmptyState({
   title,
@@ -181,7 +116,8 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
   const [chosen, choose] = useState<string>();
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((value) => value + 1);
-  const [creating, setCreating] = useState(false);
+  const [configuring, setConfiguring] = useState<BucketConfigMode>();
+  const [saving, setSaving] = useState('');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<ObjectSort>({
     column: 'createdAt',
@@ -190,8 +126,14 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [failure, setFailure] = useState('');
-  const [openedId, setOpenedId] = useState<string>();
-  const [preview, setPreview] = useState<{ id: string; url?: string }>();
+  const drawers = useWorkspaceDrawers();
+  const cards = useRef(new Set<() => void>());
+  const register = useCallback((close: () => void) => {
+    cards.current.add(close);
+    return () => {
+      cards.current.delete(close);
+    };
+  }, []);
   const select = (id: string) => {
     choose(id);
     setSelectedIds([]);
@@ -204,6 +146,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
     return () => {
       open.current = false;
       controllers.current.forEach((item) => item.abort());
+      cards.current.forEach((close) => close());
     };
   }, []);
 
@@ -233,23 +176,6 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
     toObject(file, bucket?.isPublic)
   );
   const objects = visibleObjects(allObjects, query, sort);
-  const opened = allObjects.find(({ id }) => id === openedId);
-  const imageId = opened?.mimeType.startsWith('image/') ? opened.id : undefined;
-  useEffect(() => {
-    if (!imageId) return;
-    const controller = new AbortController();
-    api.downloadUrl(imageId, controller.signal).then(
-      (url) => setPreview({ id: imageId, url }),
-      () => {
-        if (!controller.signal.aborted) setPreview({ id: imageId });
-      }
-    );
-    return () => {
-      controller.abort();
-      setPreview(undefined);
-    };
-  }, [api, imageId]);
-
   const update = (id: string, patch: Partial<UploadItem>) =>
     setUploads((items) =>
       items.map((item) => (item.id === id ? { ...item, ...patch } : item))
@@ -307,8 +233,6 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
       await action();
     } catch (error) {
       setFailure(message(error));
-      // The notice sits behind the sheet.
-      setOpenedId(undefined);
     }
   }
 
@@ -322,28 +246,85 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
     refresh();
   }
 
-  // The detail sheet confirms a deletion itself.
-  async function removeOpened(id: string) {
-    setOpenedId(undefined);
-    await attempt(() => api.remove(id));
-    setSelectedIds((ids) => ids.filter((selected) => selected !== id));
-    refresh();
+  function openFile(object: StorageObject) {
+    drawers.push({
+      id: `storage-file:${object.id}`,
+      title: objectDisplayName(object),
+      // The card sits beside the workspace without dimming it.
+      backdrop: { className: 'bg-transparent' },
+      Component: FileCard,
+      props: {
+        object,
+        api,
+        register,
+        onDeleted: (id: string) => {
+          setSelectedIds((ids) => ids.filter((selected) => selected !== id));
+          refresh();
+        },
+      },
+    });
   }
 
   const download = (object: StorageObject) =>
-    attempt(async () => {
-      const link = document.createElement('a');
-      link.href = await api.downloadUrl(object.id);
-      link.download = object.filename ?? object.key;
-      link.target = '_blank';
-      link.rel = 'noreferrer';
-      link.click();
-    });
+    attempt(() => saveFile(api, object));
 
   const copyLink = (object: StorageObject) =>
-    attempt(async () =>
-      navigator.clipboard.writeText(await api.downloadUrl(object.id))
+    attempt(() => copyFileLink(api, object));
+
+  const startBucket = () => {
+    if (!saving) setConfiguring('create');
+  };
+
+  async function configure(value: BucketConfigValue) {
+    const mode = configuring;
+    const target = mode === 'edit' ? bucket : undefined;
+    setConfiguring(undefined);
+    const keptTemp = target && visibilityOf(target) === 'temp';
+    if (value.visibility === 'temp' && !keptTemp) {
+      setFailure(
+        'A temporary bucket needs a destination bucket, which cannot be set here. Choose private or public.'
+      );
+      return;
+    }
+    const controller = new AbortController();
+    const key = `bucket:${value.key}`;
+    controllers.current.set(key, controller);
+    setSaving(
+      target ? 'Saving bucket…' : 'Waiting for the bucket to be ready…'
     );
+    await attempt(async () => {
+      try {
+        if (target)
+          await api.updateBucket(
+            target.id,
+            {
+              ...value,
+              isPublic:
+                value.visibility === 'temp'
+                  ? undefined
+                  : value.visibility === 'public',
+            },
+            controller.signal
+          );
+        else {
+          const created = await api.createBucket(
+            databaseId,
+            value.key.trim(),
+            value.visibility === 'public',
+            controller.signal,
+            value
+          );
+          if (!controller.signal.aborted) select(created.id);
+        }
+      } finally {
+        controllers.current.delete(key);
+        if (!controller.signal.aborted) {
+          setSaving('');
+          refresh();
+        }
+      }
+    });
+  }
 
   const error = failure || buckets?.error || loaded?.error;
   return (
@@ -353,26 +334,10 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
           <Notice>{error}</Notice>
         </div>
       )}
-      {(creating || buckets?.data?.length === 0) && (
-        <div className="p-3">
-          <NewBucket
-            create={async (key, isPublic, signal) => {
-              try {
-                const created = await api.createBucket(
-                  databaseId,
-                  key,
-                  isPublic,
-                  signal
-                );
-                if (signal.aborted) return;
-                select(created.id);
-                setCreating(false);
-              } finally {
-                if (!signal.aborted) refresh();
-              }
-            }}
-          />
-        </div>
+      {saving && (
+        <p role="status" className="px-4 py-2 text-xs text-muted-foreground">
+          {saving}
+        </p>
       )}
       <input
         ref={picker}
@@ -389,14 +354,14 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
         buckets={(buckets?.data ?? []).map((item) => ({
           id: item.id,
           key: item.key,
-          visibility: item.isPublic ? 'public' : 'private',
+          visibility: visibilityOf(item),
           isPublic: item.isPublic,
-          allowCustomKeys: false,
+          allowCustomKeys: item.allowCustomKeys ?? false,
           provisioned: Boolean(item.physicalName),
         }))}
         selectedBucketId={bucket?.id ?? null}
         onSelectBucket={select}
-        onNewBucket={() => setCreating(true)}
+        onNewBucket={startBucket}
         objects={objects}
         isLoading={!buckets || Boolean(bucket && !files && !loaded?.error)}
         emptyState={
@@ -407,7 +372,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
               : null
         }
         onEmptyStateAction={() =>
-          bucket ? picker.current?.click() : setCreating(true)
+          bucket ? picker.current?.click() : startBucket()
         }
         query={query}
         onQueryChange={setQuery}
@@ -420,7 +385,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
         onDelete={(object) => void remove([object.id])}
         onDownload={(object) => void download(object)}
         onCopyLink={(object) => void copyLink(object)}
-        onOpenObject={(object) => setOpenedId(object.id)}
+        onOpenObject={openFile}
         onUpload={() => picker.current?.click()}
         onDropFiles={(list) => void upload(list)}
         isUploading={uploads.some((item) => item.status === 'uploading')}
@@ -431,24 +396,41 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
         }}
         onDismissUpload={dismiss}
       />
-      <ObjectDetailSheet
-        object={
-          opened
+      {bucket && (
+        <div className="flex justify-end border-t px-3 py-1.5">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={Boolean(saving)}
+            onClick={() => setConfiguring('edit')}
+          >
+            Bucket settings
+          </Button>
+        </div>
+      )}
+      <BucketConfigSheet
+        mode={configuring ?? 'create'}
+        initial={
+          configuring === 'edit' && bucket
             ? {
-                ...opened,
-                downloadUrl:
-                  preview?.id === opened.id ? preview.url : undefined,
+                id: bucket.id,
+                key: bucket.key,
+                visibility: visibilityOf(bucket),
+                allowCustomKeys: bucket.allowCustomKeys ?? false,
+                allowedMimeTypes: bucket.allowedMimeTypes ?? [],
+                allowedOrigins: bucket.allowedOrigins ?? [],
+                maxFileSize: bucket.maxFileSize
+                  ? Number(bucket.maxFileSize)
+                  : null,
+                description: bucket.description ?? '',
               }
-            : null
+            : undefined
         }
-        open={Boolean(opened)}
+        open={Boolean(configuring)}
         onOpenChange={(open) => {
-          if (!open) setOpenedId(undefined);
+          if (!open) setConfiguring(undefined);
         }}
-        isPreviewLoading={Boolean(imageId && preview?.id !== imageId)}
-        onDownload={(object) => void download(object)}
-        onCopyLink={(object) => void copyLink(object)}
-        onDelete={(id) => void removeOpened(id)}
+        onSubmit={(value) => void configure(value)}
       />
     </div>
   );

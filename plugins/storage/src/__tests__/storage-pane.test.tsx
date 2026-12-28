@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import { pane } from '@constructive-workspace/core';
 import { WorkspaceProvider } from '@constructive-workspace/core/react';
+import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { Storage } from '../api.ts';
 import StoragePane from '../storage-pane.tsx';
 
 const databaseId = '3f84179d-c128-4db3-b464-7a0b81ef4901';
+const url = 'https://objects.example.test/photo.png';
 const file = {
   id: 'file-1',
   bucketId: 'bucket-1',
@@ -17,12 +19,22 @@ const file = {
   filename: 'photo.png',
   mimeType: 'image/png',
   size: 2048,
-  status: 'UPLOADED',
+  status: 'UPLOADED' as const,
   rejectionReason: null,
   createdAt: '2026-12-01T12:00:00Z',
 };
+const bucket = {
+  id: 'bucket-1',
+  key: 'assets',
+  isPublic: false,
+  physicalName: 'a',
+  maxFileSize: '4096',
+  description: 'Team files',
+};
 
-it('gives the browser the whole pane and opens a file in the detail sheet', async () => {
+let cleanup: (() => Promise<void>) | undefined;
+
+beforeEach(() => {
   vi.stubGlobal('React', React);
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('matchMedia', () => ({
@@ -38,51 +50,166 @@ it('gives the browser the whole pane and opens a file in the detail sheet', asyn
       disconnect() {}
     }
   );
+});
+
+afterEach(async () => {
+  await cleanup?.();
+  cleanup = undefined;
+  vi.unstubAllGlobals();
+});
+
+async function mount(storage: Partial<Storage>) {
   const container = document.body.appendChild(document.createElement('div'));
   const root = createRoot(container);
   const { store, dispose } = createConstructiveWorkspace({ apis: [] });
-  const url = 'https://objects.example.test/photo.png';
   store.services.storageDemo = {
     databaseId,
     storage: {
-      listBuckets: async () => [
-        { id: 'bucket-1', key: 'assets', isPublic: false, physicalName: 'a' },
-      ],
+      listBuckets: async () => [bucket],
       listFiles: async () => [file],
       downloadUrl: async () => url,
-    } as unknown as Storage,
+      ...storage,
+    } as Storage,
   };
-  try {
-    await act(async () =>
+  const render = (open: boolean) =>
+    act(async () =>
       root.render(
         <WorkspaceProvider store={store}>
-          <StoragePane
-            focused
-            pane={{ ...pane('storage.browser'), id: 'storage', context: {} }}
-            store={store}
-          />
+          <WorkspaceDrawerProvider>
+            {open && (
+              <StoragePane
+                focused
+                pane={{
+                  ...pane('storage.browser'),
+                  id: 'storage',
+                  context: {},
+                }}
+                store={store}
+              />
+            )}
+          </WorkspaceDrawerProvider>
         </WorkspaceProvider>
       )
     );
-    expect(container.textContent).not.toContain('Database ID');
-    const open = await vi.waitFor(() => {
-      const found = container.querySelector<HTMLButtonElement>(
-        'button[aria-label="Open details for photo.png"]'
-      );
-      expect(found).not.toBeNull();
-      return found!;
-    });
-    await act(async () => open.click());
-    await vi.waitFor(() => {
-      const sheet = document.querySelector('[role="dialog"]');
-      expect(sheet?.querySelector('img')?.getAttribute('src')).toBe(url);
-      expect(sheet?.textContent).toContain('2.0 KB');
-      expect(sheet?.textContent).toContain('Copy link');
-    });
-  } finally {
+  await render(true);
+  cleanup = async () => {
     await act(async () => root.unmount());
     container.remove();
     dispose();
-    vi.unstubAllGlobals();
-  }
+  };
+  return { container, closePane: () => render(false) };
+}
+
+const find = <E extends Element>(selector: string, text?: string) =>
+  vi.waitFor(() => {
+    const found = [...document.querySelectorAll<E>(selector)].find(
+      (element) => !text || element.textContent?.trim() === text
+    );
+    expect(found).toBeDefined();
+    return found!;
+  });
+const click = async (element: HTMLElement) => act(async () => element.click());
+const openFile = async (name = 'photo.png') =>
+  click(await find(`button[aria-label="Open details for ${name}"]`));
+const card = () => find<HTMLElement>('[role="dialog"]');
+
+it('opens a file in an undimmed stack card and closes it with the pane', async () => {
+  const { container, closePane } = await mount({});
+  expect(container.textContent).not.toContain('Database ID');
+  await openFile();
+  await vi.waitFor(async () => {
+    const dialog = await card();
+    expect(dialog.querySelector('img')?.getAttribute('src')).toBe(url);
+    expect(dialog.textContent).toContain('2.0 KB');
+    expect(dialog.textContent).toContain('Copy link');
+    expect(dialog.textContent).toContain('Keydemo/photo.png');
+    expect(dialog.textContent).toContain('Filenamephoto.png');
+  });
+  expect(
+    document.querySelector('.bg-transparent.fixed.inset-0')
+  ).not.toBeNull();
+  expect(document.querySelector('[class*="bg-black/25"]')).toBeNull();
+
+  await closePane();
+  await vi.waitFor(() =>
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  );
+});
+
+it('names a file once when its filename is its key', async () => {
+  await mount({
+    listFiles: async () => [{ ...file, key: 'photo.png' }],
+  });
+  await openFile();
+  const dialog = await card();
+  expect(dialog.textContent).toContain('Keyphoto.png');
+  expect(dialog.textContent).not.toContain('Filename');
+});
+
+it('confirms before deleting from the card, then closes it', async () => {
+  const remove = vi.fn(async () => {});
+  await mount({ remove });
+  await openFile();
+  await click(await find('[role="dialog"] button', 'Delete'));
+  expect(remove).not.toHaveBeenCalled();
+
+  const confirm = await find<HTMLElement>('[role="alertdialog"]');
+  await act(async () => {
+    confirm.querySelector('button')!.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  });
+  await vi.waitFor(() =>
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+  );
+  expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+
+  await click(await find('[role="dialog"] button', 'Delete'));
+  await click(await find('[role="alertdialog"] button', 'Delete'));
+  expect(remove).toHaveBeenCalledWith('file-1');
+  await vi.waitFor(() =>
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  );
+});
+
+it('creates a bucket through the Blocks configuration sheet', async () => {
+  const createBucket = vi.fn(async () => ({ ...bucket, id: 'bucket-2' }));
+  await mount({ listBuckets: async () => [], createBucket });
+  await click(await find('button', 'New bucket'));
+  const input = await find<HTMLInputElement>('[role="dialog"] input');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value'
+    )!.set!.call(input, 'reports');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await click(await find('[role="dialog"] button', 'Create bucket'));
+  expect(createBucket).toHaveBeenCalledWith(
+    databaseId,
+    'reports',
+    false,
+    expect.any(AbortSignal),
+    expect.objectContaining({ key: 'reports', visibility: 'private' })
+  );
+});
+
+it('configures the open bucket', async () => {
+  const updateBucket = vi.fn(async () => {});
+  await mount({ updateBucket });
+  await click(await find('button', 'Bucket settings'));
+  await click(await find('[role="dialog"] button', 'Save changes'));
+  expect(updateBucket).toHaveBeenCalledWith(
+    'bucket-1',
+    expect.objectContaining({
+      isPublic: false,
+      maxFileSize: 4096,
+      description: 'Team files',
+    }),
+    expect.any(AbortSignal)
+  );
 });

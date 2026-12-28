@@ -84,20 +84,36 @@ export function createDemoStorage() {
         });
       case 'StorageCreateBucket': {
         const { bucket: input } = variables?.input as {
-          bucket: { databaseId: string; key: string; isPublic: boolean };
+          bucket: Partial<Bucket> & {
+            databaseId: string;
+            key: string;
+            isPublic: boolean;
+          };
         };
         const items = dbBuckets(input.databaseId);
         if (items.some(({ key }) => key === input.key))
           throw new Error('A bucket with this key already exists.');
+        const { databaseId: _databaseId, ...columns } = input;
         const bucket: Bucket = {
+          ...columns,
           id: fixtureId(next++),
-          key: input.key,
-          isPublic: input.isPublic,
           physicalName: null,
         };
         buckets.set(input.databaseId, [bucket, ...items]);
         provisions.set(bucket.id, 2);
         return response({ createBucket: { bucket } });
+      }
+      case 'StorageUpdateBucket': {
+        const { id, bucketPatch } = variables?.input as {
+          id: string;
+          bucketPatch: Partial<Bucket>;
+        };
+        const bucket = [...buckets.values()]
+          .flat()
+          .find((item) => item.id === id);
+        if (!bucket) throw new Error('No bucket with that ID.');
+        Object.assign(bucket, bucketPatch);
+        return response({ updateBucket: { bucket: { id } } });
       }
       case 'StorageBucket': {
         const bucket = [...buckets.values()]

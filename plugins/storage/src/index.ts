@@ -9,7 +9,13 @@ import { lazy } from 'react';
 import type { Storage } from './api.ts';
 
 export { createStorage, delay } from './api.ts';
-export type { Bucket, Storage, StorageTransport, StoredFile } from './api.ts';
+export type {
+  Bucket,
+  BucketSettings,
+  Storage,
+  StorageTransport,
+  StoredFile,
+} from './api.ts';
 export type StorageContext = { databaseId?: string; apiName?: string };
 
 declare module '@constructive-workspace/core' {

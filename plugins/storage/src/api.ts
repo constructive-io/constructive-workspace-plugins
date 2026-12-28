@@ -10,6 +10,19 @@ export type Bucket = {
   key: string;
   isPublic: boolean;
   physicalName: string | null;
+  type?: 'PUBLIC' | 'PRIVATE' | 'TEMP' | null;
+  allowCustomKeys?: boolean | null;
+  allowedMimeTypes?: string[] | null;
+  allowedOrigins?: string[] | null;
+  maxFileSize?: string | null;
+  description?: string | null;
+};
+export type BucketSettings = {
+  allowCustomKeys: boolean;
+  allowedMimeTypes: string[];
+  allowedOrigins: string[];
+  maxFileSize: number | null;
+  description: string;
 };
 export type FileStatus = 'REQUESTED' | 'UPLOADED' | 'PROCESSED' | 'REJECTED';
 export type StoredFile = {
@@ -118,7 +131,8 @@ export function delay(ms: number, signal?: AbortSignal) {
   });
 }
 
-const bucketFields = 'id key isPublic physicalName';
+const bucketFields =
+  'id key isPublic physicalName type allowCustomKeys allowedMimeTypes allowedOrigins maxFileSize description';
 const fileFields =
   'id bucketId key filename mimeType size status rejectionReason createdAt';
 const pages = 'pageInfo { hasNextPage endCursor }';
@@ -130,9 +144,25 @@ const documents = {
   file: `query StorageFile($id: UUID!) { files(where: {id: {equalTo: $id}}, first: 1) { nodes { ${fileFields} } } }`,
   currentUser: 'query StorageCurrentUser { currentUser { id } }',
   createBucket: `mutation StorageCreateBucket($input: CreateBucketInput!) { createBucket(input: $input) { bucket { ${bucketFields} } } }`,
+  updateBucket:
+    'mutation StorageUpdateBucket($input: UpdateBucketInput!) { updateBucket(input: $input) { bucket { id } } }',
   upload:
     'mutation StorageUploadFile($input: UploadFileInput!) { uploadFile(input: $input) { uploadUrl uploadHeaders fileId deduplicated } }',
 };
+
+// An empty control means "no limit", which the schema writes as null.
+const settingsColumns = (settings: BucketSettings) => ({
+  allowCustomKeys: settings.allowCustomKeys,
+  allowedMimeTypes: settings.allowedMimeTypes.length
+    ? settings.allowedMimeTypes
+    : null,
+  allowedOrigins: settings.allowedOrigins.length
+    ? settings.allowedOrigins
+    : null,
+  maxFileSize:
+    settings.maxFileSize === null ? null : String(settings.maxFileSize),
+  description: settings.description.trim() || null,
+});
 
 async function list<T>(
   read: (after: string | null) => Promise<Connection<T>>,
@@ -263,7 +293,8 @@ export function createStorage({
       databaseId: string,
       key: string,
       isPublic: boolean,
-      signal?: AbortSignal
+      signal?: AbortSignal,
+      settings?: BucketSettings
     ) {
       const { currentUser } = await read<{
         currentUser: { id: string } | null;
@@ -282,6 +313,12 @@ export function createStorage({
               isPublic,
               type: isPublic ? 'PUBLIC' : 'PRIVATE',
               actorId: currentUser.id,
+              ...(settings &&
+                Object.fromEntries(
+                  Object.entries(settingsColumns(settings)).filter(
+                    ([, value]) => value !== null && value !== false
+                  )
+                )),
             },
           },
         },
@@ -303,6 +340,34 @@ export function createStorage({
         `Bucket ${key} was created but is not provisioned yet. Refresh the bucket list in a moment.`,
         signal
       );
+    },
+    // Without `isPublic` the bucket keeps the visibility and type it has.
+    async updateBucket(
+      id: string,
+      settings: BucketSettings & { isPublic?: boolean },
+      signal?: AbortSignal
+    ) {
+      const { isPublic } = settings;
+      const { updateBucket } = await call<{
+        updateBucket: { bucket: { id: string } | null } | null;
+      }>(
+        documents.updateBucket,
+        {
+          input: {
+            id,
+            bucketPatch: {
+              ...settingsColumns(settings),
+              ...(isPublic !== undefined && {
+                isPublic,
+                type: isPublic ? 'PUBLIC' : 'PRIVATE',
+              }),
+            },
+          },
+        },
+        signal
+      );
+      if (!updateBucket?.bucket)
+        throw new Error('Storage did not update the bucket.');
     },
     async upload(
       databaseId: string,

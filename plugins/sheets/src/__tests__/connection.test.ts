@@ -253,12 +253,13 @@ describe('sheets extension', () => {
     expect(mainRow.children[0]).toMatchObject({
       type: 'pane',
       kind: 'sheets.grid',
-      size: { flex: 2 },
+      size: { flex: 1 },
     });
     expect(mainRow.children[1]).toMatchObject({
       type: 'pane',
       kind: 'storage.browser',
-      size: { flex: 1 },
+      size: { flex: 2 },
+      frame: 'none',
     });
 
     // Toggling again closes Files and restores the single grid pane under the top bar.
@@ -269,6 +270,7 @@ describe('sheets extension', () => {
     expect(afterClose.children.map((c) => c.type === 'pane' && c.kind)).toEqual(
       ['sheets.tables', 'sheets.grid']
     );
+    expect(afterClose.children[1]?.size).toEqual({ flex: 2 });
   });
 
   it('still toggles an open side pane when no grid pane is present', () => {
