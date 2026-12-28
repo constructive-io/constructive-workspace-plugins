@@ -118,6 +118,12 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
   const refresh = () => setVersion((value) => value + 1);
   const [configuring, setConfiguring] = useState<BucketConfigMode>();
   const [saving, setSaving] = useState('');
+  // What was last submitted and not saved. The sheet starts from it again.
+  const [draft, setDraft] = useState<{
+    error: string;
+    bucketId?: string;
+    value: BucketConfigValue;
+  }>();
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<ObjectSort>({
     column: 'createdAt',
@@ -275,15 +281,24 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
     if (!saving) setConfiguring('create');
   };
 
+  const draftFor = (mode: BucketConfigMode) =>
+    draft && draft.bucketId === (mode === 'edit' ? bucket?.id : undefined)
+      ? draft.value
+      : undefined;
+
   async function configure(value: BucketConfigValue) {
     const mode = configuring;
     const target = mode === 'edit' ? bucket : undefined;
     setConfiguring(undefined);
+    setDraft(undefined);
+    const keep = (error: string) =>
+      setDraft({ error, bucketId: target?.id, value });
     const keptTemp = target && visibilityOf(target) === 'temp';
     if (value.visibility === 'temp' && !keptTemp) {
-      setFailure(
-        'A temporary bucket needs a destination bucket, which cannot be set here. Choose private or public.'
-      );
+      const error =
+        'A temporary bucket needs a destination bucket, which cannot be set here. Choose private or public.';
+      keep(error);
+      setFailure(error);
       return;
     }
     const controller = new AbortController();
@@ -316,6 +331,9 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
           );
           if (!controller.signal.aborted) select(created.id);
         }
+      } catch (error) {
+        keep(message(error));
+        throw error;
       } finally {
         controllers.current.delete(key);
         if (!controller.signal.aborted) {
@@ -327,11 +345,32 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
   }
 
   const error = failure || buckets?.error || loaded?.error;
+  const reopen =
+    draft?.error === error
+      ? draft?.bucketId === undefined
+        ? 'create'
+        : draft.bucketId === bucket?.id
+          ? 'edit'
+          : undefined
+      : undefined;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {error && (
         <div className="p-3">
-          <Notice>{error}</Notice>
+          <Notice>
+            {error}
+            {reopen && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="ml-2"
+                disabled={Boolean(saving)}
+                onClick={() => setConfiguring(reopen)}
+              >
+                Edit again
+              </Button>
+            )}
+          </Notice>
         </div>
       )}
       {saving && (
@@ -423,12 +462,15 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
                   ? Number(bucket.maxFileSize)
                   : null,
                 description: bucket.description ?? '',
+                ...draftFor('edit'),
               }
-            : undefined
+            : draftFor('create')
         }
         open={Boolean(configuring)}
         onOpenChange={(open) => {
-          if (!open) setConfiguring(undefined);
+          if (open) return;
+          setConfiguring(undefined);
+          setDraft(undefined);
         }}
         onSubmit={(value) => void configure(value)}
       />

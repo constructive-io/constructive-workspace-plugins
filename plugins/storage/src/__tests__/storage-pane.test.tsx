@@ -180,14 +180,7 @@ it('creates a bucket through the Blocks configuration sheet', async () => {
   const createBucket = vi.fn(async () => ({ ...bucket, id: 'bucket-2' }));
   await mount({ listBuckets: async () => [], createBucket });
   await click(await find('button', 'New bucket'));
-  const input = await find<HTMLInputElement>('[role="dialog"] input');
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      'value'
-    )!.set!.call(input, 'reports');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  await type(await find('[role="dialog"] input'), 'reports');
   await click(await find('[role="dialog"] button', 'Create bucket'));
   expect(createBucket).toHaveBeenCalledWith(
     databaseId,
@@ -195,6 +188,40 @@ it('creates a bucket through the Blocks configuration sheet', async () => {
     false,
     expect.any(AbortSignal),
     expect.objectContaining({ key: 'reports', visibility: 'private' })
+  );
+});
+
+const type = async (input: HTMLInputElement, value: string) =>
+  act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value'
+    )!.set!.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+it('keeps what was typed when a bucket fails to save', async () => {
+  const createBucket = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('A bucket with this key already exists.'))
+    .mockResolvedValue({ ...bucket, id: 'bucket-2' });
+  await mount({ listBuckets: async () => [], createBucket });
+  await click(await find('button', 'New bucket'));
+  await type(await find('[role="dialog"] input'), 'reports');
+  await click(await find('[role="dialog"] button', 'Create bucket'));
+  await find('[role="alert"] *', 'Edit again');
+  expect(document.body.textContent).toContain('already exists');
+
+  await click(await find('button', 'Edit again'));
+  const input = await find<HTMLInputElement>('[role="dialog"] input');
+  expect(input.value).toBe('reports');
+  await type(input, 'reports-2');
+  await click(await find('[role="dialog"] button', 'Create bucket'));
+  expect(createBucket.mock.calls[1]?.[1]).toBe('reports-2');
+
+  await click(await find('button', 'New bucket'));
+  expect((await find<HTMLInputElement>('[role="dialog"] input')).value).toBe(
+    ''
   );
 });
 
