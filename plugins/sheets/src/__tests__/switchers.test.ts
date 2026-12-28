@@ -149,6 +149,14 @@ describe('Sheets switchers', () => {
       store.run('sheets.select-organization', { organizationId: 'org-b' });
       expect(selections()).toEqual(Array(2).fill({ organizationId: 'org-b' }));
       expect(connectedDatabase(client, 'org-b')).toBeUndefined();
+      store.run('workspace.layout', { name: 'sheets.workspace' });
+      expect(selections()).toEqual([{}, {}]);
+      expect(connectedDatabase(client)).toBeUndefined();
+      expect(client.getSnapshot().apis.map(({ name }) => name)).not.toContain(
+        'storage'
+      );
+      expect(catalogEndpoint(client)?.url).toBe(catalog);
+      expect(catalogSession(client)?.userId).toBe('user');
       expect(await listDatabases(client, 'org-b')).toEqual([]);
     } finally {
       vi.unstubAllGlobals();

@@ -270,6 +270,21 @@ export function connectedDatabase(
     : undefined;
 }
 
+export function clearConnectedDatabase(client: Constructive) {
+  const data = namedApi(client, 'api');
+  if (data && !namedApi(client, PLATFORM)) {
+    const entry = catalogEndpoint(client)!;
+    const auth = catalogSession(client)?.api;
+    client.setApi({
+      name: PLATFORM,
+      url: entry.url,
+      metadata: auth ? { auth } : undefined,
+    });
+  }
+  if (data) client.removeApi('api');
+  if (namedApi(client, 'storage')) client.removeApi('storage');
+}
+
 function registerDatabase(
   client: Constructive,
   dataUrl: string,

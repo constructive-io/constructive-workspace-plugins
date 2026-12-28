@@ -25,6 +25,7 @@ import { lazy } from 'react';
 import {
   catalogEndpoint,
   catalogSession,
+  clearConnectedDatabase,
   connectDatabase,
   resolveDatabase,
   setConnectedDatabase,
@@ -116,6 +117,7 @@ const selectOrganization = defineCommand({
     if (current?.context.organizationId === organizationId) return;
     switches.delete(store);
     resetSelection(store, { organizationId });
+    clearConnectedDatabase(constructiveOf(store));
   },
 });
 
