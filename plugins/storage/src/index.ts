@@ -24,8 +24,7 @@ export default defineExtension({
   panes: {
     browser: definePane<StorageContext>({
       title: 'Storage',
-      description:
-        'Browse database buckets, upload files and copy storage references',
+      description: 'Browse database buckets, upload files and copy file links',
       Visual: lazy(() => import('./storage-pane.tsx')),
     }),
   },
