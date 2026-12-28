@@ -138,7 +138,7 @@ const openSide = defineCommand({
       );
       const content = updateNode(inserted, target.id, (node) => ({
         ...node,
-        size: flex(4),
+        size: flex(2),
       })) as ContentRoot;
       return { ...state, content, focus: added.id };
     });

@@ -76,9 +76,12 @@ export function Preview({ api, object }: Props) {
   );
 }
 
+export const PREVIEW_DRAWER_WIDTH = 560;
+
 export const previewDrawer = (props: Props): DrawerSpec<Props> => ({
   id: `storage-file-${props.object.id}`,
   title: props.object.filename ?? props.object.key,
+  width: PREVIEW_DRAWER_WIDTH,
   Component: Preview,
   props,
 });

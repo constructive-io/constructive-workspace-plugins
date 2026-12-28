@@ -218,7 +218,7 @@ describe('sheets extension', () => {
     ]);
   });
 
-  it('opens Files beside the grid in an 80/20 split even when the top bar is focused', () => {
+  it('opens Files beside the grid in a 2:1 split even when the top bar is focused', () => {
     const storageStub = defineExtension({
       id: 'storage',
       apiVersion: API_VERSION,
@@ -253,7 +253,7 @@ describe('sheets extension', () => {
     expect(mainRow.children[0]).toMatchObject({
       type: 'pane',
       kind: 'sheets.grid',
-      size: { flex: 4 },
+      size: { flex: 2 },
     });
     expect(mainRow.children[1]).toMatchObject({
       type: 'pane',
