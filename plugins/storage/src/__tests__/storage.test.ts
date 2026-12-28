@@ -147,7 +147,13 @@ describe('Storage', () => {
       {
         input: {
           id: 'b1',
-          bucketPatch: { ...cleared, isPublic: true, type: 'PUBLIC' },
+          bucketPatch: {
+            ...cleared,
+            isPublic: true,
+            type: 'PUBLIC',
+            destinationBucketId: null,
+            stagingTtl: null,
+          },
         },
       },
       { input: { id: 'b1', bucketPatch: cleared } },
@@ -155,6 +161,29 @@ describe('Storage', () => {
     await expect(storage.updateBucket('b1', settings)).rejects.toThrow(
       'did not update'
     );
+  });
+
+  it('clears the staging columns when a bucket becomes private', async () => {
+    const { storage, call } = fixture({
+      StorageUpdateBucket: [{ updateBucket: { bucket: { id: 'b1' } } }],
+    });
+    await storage.updateBucket('b1', {
+      allowCustomKeys: false,
+      allowedMimeTypes: [],
+      allowedOrigins: [],
+      maxFileSize: null,
+      description: '',
+      isPublic: false,
+    });
+    expect(call.mock.calls[0]?.[2]).toMatchObject({
+      input: {
+        bucketPatch: {
+          type: 'PRIVATE',
+          destinationBucketId: null,
+          stagingTtl: null,
+        },
+      },
+    });
   });
 
   it('reports a created but unprovisioned bucket and refuses creation when signed out', async () => {

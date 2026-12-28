@@ -342,6 +342,7 @@ export function createStorage({
       );
     },
     // Without `isPublic` the bucket keeps the visibility and type it has.
+    // With it the bucket is permanent, which must not have staging columns.
     async updateBucket(
       id: string,
       settings: BucketSettings & { isPublic?: boolean },
@@ -360,6 +361,8 @@ export function createStorage({
               ...(isPublic !== undefined && {
                 isPublic,
                 type: isPublic ? 'PUBLIC' : 'PRIVATE',
+                destinationBucketId: null,
+                stagingTtl: null,
               }),
             },
           },
