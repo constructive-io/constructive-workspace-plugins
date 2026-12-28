@@ -6,12 +6,14 @@ import type { WorkspaceStore } from '@constructive-workspace/core';
 import { useConstructive } from '@constructive-workspace/plugin-constructive';
 import { useId, useState } from 'react';
 
-import { connectDatabase, PRESETS, type ConnectInput } from './connection.ts';
+import { connectionEntry, PRESETS, type ConnectInput } from './connection.ts';
+import { connectSheets } from './index.ts';
 
 export function ConnectForm({ store }: { store: WorkspaceStore }) {
-  const { client, apis, sessions } = useConstructive(store);
-  const current = apis.find((api) => api.name === 'api');
-  const [input, setInput] = useState<ConnectInput>({ url: current?.url ?? '' });
+  const { client, sessions } = useConstructive(store);
+  const [input, setInput] = useState<ConnectInput>({
+    url: connectionEntry(client) ?? '',
+  });
   const [status, setStatus] = useState<{ error?: string; done?: string }>({});
   const [busy, setBusy] = useState(false);
   const id = useId();
@@ -45,7 +47,7 @@ export function ConnectForm({ store }: { store: WorkspaceStore }) {
         setBusy(true);
         setStatus({});
         try {
-          const result = await connectDatabase(client, input);
+          const result = await connectSheets(store, input);
           setInput({ url: input.url, databaseId: input.databaseId });
           setStatus({
             done: `Connected${result.signedIn ? ' and signed in' : ''}${result.storage ? '.' : '. No storage API was reported.'}`,

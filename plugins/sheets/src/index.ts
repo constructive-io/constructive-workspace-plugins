@@ -17,14 +17,72 @@ import {
   updatePane,
   withIds,
   type ContentRoot,
+  type WorkspaceStore,
 } from '@constructive-workspace/core';
 import { constructiveOf } from '@constructive-workspace/plugin-constructive';
 import { lazy } from 'react';
 
-import { connectDatabase } from './connection.ts';
+import {
+  catalogEndpoint,
+  catalogSession,
+  connectDatabase,
+  resolveDatabase,
+  setConnectedDatabase,
+} from './connection.ts';
 
 export * from './connection.ts';
-export type SheetsContext = { table?: string };
+export type SheetsContext = {
+  organizationId?: string;
+  databaseId?: string;
+  table?: string;
+};
+
+const switches = new WeakMap<WorkspaceStore, object>();
+
+function resetSelection(store: WorkspaceStore, context: SheetsContext) {
+  store.update(
+    (state) => {
+      const files = panesIn(state.content).find(
+        (node) => node.kind === 'storage.browser'
+      );
+      const next =
+        files && state.content
+          ? {
+              ...state,
+              content: updateNode(
+                state.content,
+                files.id,
+                () => null
+              ) as ContentRoot | null,
+            }
+          : state;
+      return allPanes(next)
+        .filter(
+          (node) => node.kind === 'sheets.tables' || node.kind === 'sheets.grid'
+        )
+        .reduce(
+          (updated, node) =>
+            updatePane(updated, node.id, (current) => ({
+              ...current,
+              context,
+            })),
+          next
+        );
+    },
+    { history: false }
+  );
+}
+
+export async function connectSheets(
+  store: WorkspaceStore,
+  input: Parameters<typeof connectDatabase>[1],
+  send?: Parameters<typeof connectDatabase>[2]
+) {
+  switches.delete(store);
+  const result = await connectDatabase(constructiveOf(store), input, send);
+  resetSelection(store, {});
+  return result;
+}
 
 const connect = defineCommand({
   title: 'Connect a database',
@@ -38,12 +96,61 @@ const connect = defineCommand({
     database: arg.string().optional().describe('The database ID'),
   },
   async run(store, { url, token, database }, { signal }) {
-    const result = await connectDatabase(
-      constructiveOf(store),
+    const result = await connectSheets(
+      store,
       { url, token, databaseId: database },
       { signal }
     );
     return `Connected${result.storage ? '' : ' (no storage API reported)'}.`;
+  },
+});
+
+const selectOrganization = defineCommand({
+  title: 'Switch Sheets organization',
+  history: false,
+  args: { organizationId: arg.string().describe('Organization ID') },
+  run(store, { organizationId }) {
+    const current = allPanes(store.getState()).find(
+      (node) => node.kind === 'sheets.tables'
+    );
+    if (current?.context.organizationId === organizationId) return;
+    switches.delete(store);
+    resetSelection(store, { organizationId });
+  },
+});
+
+const selectDatabase = defineCommand({
+  title: 'Switch Sheets database',
+  history: false,
+  args: { databaseId: arg.string().describe('Database ID') },
+  async run(store, { databaseId }, { signal }) {
+    const current = allPanes(store.getState()).find(
+      (node) => node.kind === 'sheets.tables'
+    );
+    const organizationId = current?.context.organizationId;
+    if (typeof organizationId !== 'string')
+      throw new Error('Select an organization first.');
+    if (current?.context.databaseId === databaseId) return;
+    resetSelection(store, { organizationId });
+    const request = {};
+    switches.set(store, request);
+    const client = constructiveOf(store);
+    const entry = catalogEndpoint(client)?.url;
+    const session = catalogSession(client)?.userId;
+    try {
+      const endpoint = await resolveDatabase(client, databaseId, { signal });
+      signal.throwIfAborted();
+      if (
+        switches.get(store) !== request ||
+        catalogEndpoint(client)?.url !== entry ||
+        catalogSession(client)?.userId !== session
+      )
+        return;
+      setConnectedDatabase(client, databaseId, endpoint);
+      resetSelection(store, { organizationId, databaseId });
+    } finally {
+      if (switches.get(store) === request) switches.delete(store);
+    }
   },
 });
 
@@ -170,7 +277,13 @@ export default defineExtension({
       Visual: lazy(() => import('./grid-pane.tsx')),
     }),
   },
-  commands: { connect, 'open-table': openTable, 'open-side': openSide },
+  commands: {
+    connect,
+    'select-organization': selectOrganization,
+    'select-database': selectDatabase,
+    'open-table': openTable,
+    'open-side': openSide,
+  },
   layouts: {
     workspace: {
       title: 'Sheets',

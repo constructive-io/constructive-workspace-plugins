@@ -7,6 +7,7 @@ import type { PaneProps } from '@constructive-workspace/core';
 import { useConstructive } from '@constructive-workspace/plugin-constructive';
 
 import { ConnectForm } from './connect-form.tsx';
+import { catalogEndpoint, connectedDatabase } from './connection.ts';
 import type { SheetsContext } from './index.ts';
 import { SheetsRoot } from './sheets-root.tsx';
 import { useTables } from './use-tables.ts';
@@ -26,7 +27,8 @@ function Grid({ table }: { table: string }) {
 }
 
 function Connected(props: Props) {
-  const { meta, selected } = useTables(props.pane.context.table);
+  const { organizationId, table } = props.pane.context;
+  const { meta, selected, hasTables } = useTables(table, !organizationId);
   if (meta.error)
     return (
       <SheetsStateMessage
@@ -39,16 +41,27 @@ function Connected(props: Props) {
   if (meta.isLoading || !selected)
     return (
       <p className="p-6 text-sm text-muted-foreground">
-        {meta.isLoading ? 'Loading tables…' : 'This database has no tables.'}
+        {meta.isLoading
+          ? 'Loading tables…'
+          : hasTables
+            ? 'Select a table.'
+            : 'This database has no tables.'}
       </p>
     );
   return <Grid key={selected} table={selected} />;
 }
 
 export default function GridPane(props: Props) {
-  const { apis } = useConstructive(props.store);
-  if (!apis.some((api) => api.name === 'api'))
-    return <ConnectForm store={props.store} />;
+  const { client } = useConstructive(props.store);
+  const { organizationId, databaseId } = props.pane.context;
+  if (!connectedDatabase(client, organizationId, databaseId)) {
+    if (!catalogEndpoint(client)) return <ConnectForm store={props.store} />;
+    return (
+      <p className="p-6 text-sm text-muted-foreground">
+        {organizationId ? 'Select a database.' : 'Select an organization.'}
+      </p>
+    );
+  }
   return (
     <div className="flex h-full min-h-0 flex-col">
       <SheetsRoot store={props.store}>
