@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { pane } from '@constructive-workspace/core';
 import { WorkspaceProvider } from '@constructive-workspace/core/react';
-import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
+import {
+  useWorkspaceDrawers,
+  WorkspaceDrawerProvider,
+} from '@constructive-workspace/chrome/drawers';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -239,4 +242,78 @@ it('configures the open bucket', async () => {
     }),
     expect.any(AbortSignal)
   );
+});
+
+it('stacks file preview cards directly on top of a Storage card in the same CardStack', async () => {
+  const container = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(container);
+  const { store, dispose } = createConstructiveWorkspace({ apis: [] });
+  store.services.storageDemo = {
+    databaseId,
+    storage: {
+      listBuckets: async () => [bucket],
+      listFiles: async () => [file],
+      downloadUrl: async () => url,
+    } as unknown as Storage,
+  };
+  function StorageCard() {
+    return (
+      <StoragePane
+        focused
+        pane={{ ...pane('storage.browser'), id: 'storage-card', context: {} }}
+        store={store}
+      />
+    );
+  }
+  function Opener() {
+    const drawers = useWorkspaceDrawers();
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          drawers.push({
+            id: 'storage.browser',
+            title: 'Storage',
+            width: 'min(960px, 85vw)',
+            Component: StorageCard,
+          })
+        }
+      >
+        Files
+      </button>
+    );
+  }
+  await act(async () =>
+    root.render(
+      <WorkspaceProvider store={store}>
+        <WorkspaceDrawerProvider>
+          <Opener />
+        </WorkspaceDrawerProvider>
+      </WorkspaceProvider>
+    )
+  );
+  cleanup = async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    dispose();
+  };
+
+  await click(await find('button', 'Files'));
+  await vi.waitFor(() => {
+    const cards = document.querySelectorAll('[data-slot="stack-card"]');
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.getAttribute('aria-label')).toBe('Storage');
+  });
+
+  await openFile();
+  await vi.waitFor(() => {
+    const cards = [...document.querySelectorAll('[data-slot="stack-card"]')];
+    expect(cards).toHaveLength(2);
+    expect(cards.map((el) => el.getAttribute('aria-label'))).toEqual([
+      'Storage',
+      'photo.png',
+    ]);
+    expect(cards[0]?.getAttribute('data-is-top')).toBe('false');
+    expect(cards[1]?.getAttribute('data-is-top')).toBe('true');
+  });
 });

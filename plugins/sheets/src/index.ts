@@ -221,37 +221,25 @@ const openSide = defineCommand({
         const grid = panesIn(content).find(
           (node) => node.kind === 'sheets.grid'
         );
-        // The grid gave up its larger share to Files.
-        const restored =
-          kind === 'storage.browser' && grid && content
-            ? (updateNode(content, grid.id, (node) => ({
-                ...node,
-                size: flex(2),
-              })) as ContentRoot)
-            : content;
         const focus =
           state.focus === existing.id
             ? (grid?.id ??
               state.recent.find((other) => other !== existing.id) ??
               null)
             : state.focus;
-        return { ...state, content: restored, focus };
+        return { ...state, content, focus };
       }
       const target = panesIn(state.content).find(
         (node) => node.kind === 'sheets.grid'
       );
       if (!target) return state;
-      // StorageBrowser draws its own toolbar, and shows its bucket rail only
-      // from 768px, so Files takes no pane header and the larger share.
-      const files = kind === 'storage.browser';
       const taken = idsIn(state);
       const added = withIds(
         {
           type: 'pane',
           kind,
           context: definition.initialContext ?? {},
-          size: flex(files ? 2 : 1),
-          ...(files ? { frame: 'none' } : {}),
+          size: flex(1),
         },
         taken
       );
@@ -264,7 +252,7 @@ const openSide = defineCommand({
       );
       const content = updateNode(inserted, target.id, (node) => ({
         ...node,
-        size: flex(files ? 1 : 2),
+        size: flex(2),
       })) as ContentRoot;
       return { ...state, content, focus: added.id };
     });
