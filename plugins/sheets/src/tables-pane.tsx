@@ -54,23 +54,21 @@ type StorageDrawerCardProps = {
   store: WorkspaceStore;
   Visual: ComponentType<PaneProps<JsonObject>>;
   initialContext: JsonObject;
-  databaseId?: string;
 };
 
 function StorageDrawerCard({
   store,
   Visual,
   initialContext,
-  databaseId,
 }: StorageDrawerCardProps) {
   const node = useMemo<PaneNode>(
     () => ({
       type: 'pane',
       id: STORAGE_CARD_ID,
       kind: 'storage.browser',
-      context: databaseId ? { ...initialContext, databaseId } : initialContext,
+      context: initialContext,
     }),
-    [initialContext, databaseId]
+    [initialContext]
   );
   return (
     <Suspense
@@ -233,7 +231,6 @@ export default function TablesPane(props: Props) {
         store,
         Visual: definition.Visual,
         initialContext: definition.initialContext ?? {},
-        databaseId,
       },
     });
   };
