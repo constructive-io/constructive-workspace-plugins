@@ -13,11 +13,25 @@ import {
   PopoverTrigger,
   popoverSurfaceClass,
 } from '@constructive-io/ui/popover';
-import { panesIn, type PaneProps } from '@constructive-workspace/core';
+import { useCardStack, useStackCards } from '@constructive-io/ui/stack';
+import {
+  panesIn,
+  type JsonObject,
+  type PaneNode,
+  type PaneProps,
+  type WorkspaceStore,
+} from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
 import { useConstructive } from '@constructive-workspace/plugin-constructive';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 
 import {
   catalogEndpoint,
@@ -32,6 +46,42 @@ import { SheetsRoot, sheetsQueries } from './sheets-root.tsx';
 import { useTables } from './use-tables.ts';
 
 type Props = PaneProps<SheetsContext>;
+
+export const STORAGE_CARD_ID = 'storage.browser';
+const STORAGE_CARD_WIDTH = 'min(960px, 85vw)';
+
+type StorageDrawerCardProps = {
+  store: WorkspaceStore;
+  Visual: ComponentType<PaneProps<JsonObject>>;
+  initialContext: JsonObject;
+};
+
+function StorageDrawerCard({
+  store,
+  Visual,
+  initialContext,
+}: StorageDrawerCardProps) {
+  const node = useMemo<PaneNode>(
+    () => ({
+      type: 'pane',
+      id: STORAGE_CARD_ID,
+      kind: 'storage.browser',
+      context: initialContext,
+    }),
+    [initialContext]
+  );
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-full min-h-0 flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
+          Loading storage…
+        </div>
+      }
+    >
+      <Visual pane={node} store={store} focused />
+    </Suspense>
+  );
+}
 
 function Switcher({
   label,
@@ -146,12 +196,44 @@ export default function TablesPane(props: Props) {
     organizationId: string;
     message: string;
   }>();
-  const filesOpen = useWorkspace((state) =>
-    panesIn(state.content).some((node) => node.kind === 'storage.browser')
-  );
+  const stack = useCardStack();
+  const cards = useStackCards();
+  const filesOpen = cards.some((card) => card.id === STORAGE_CARD_ID);
   const connectOpen = useWorkspace((state) =>
     panesIn(state.content).some((node) => node.kind === 'sheets.connect')
   );
+  const connectionKey = `${active?.url ?? ''}:${databaseId ?? ''}`;
+  const previousConnection = useRef(connectionKey);
+  useEffect(() => {
+    if (previousConnection.current === connectionKey) return;
+    previousConnection.current = connectionKey;
+    if (stack.has(STORAGE_CARD_ID)) stack.dismiss(STORAGE_CARD_ID);
+  }, [connectionKey, stack]);
+  useEffect(
+    () => () => {
+      if (stack.has(STORAGE_CARD_ID)) stack.dismiss(STORAGE_CARD_ID);
+    },
+    [stack]
+  );
+  const toggleFiles = () => {
+    if (stack.has(STORAGE_CARD_ID)) {
+      stack.dismiss(STORAGE_CARD_ID);
+      return;
+    }
+    const definition = store.registry.panes.get('storage.browser');
+    if (!definition) return;
+    stack.push({
+      id: STORAGE_CARD_ID,
+      title: definition.title,
+      width: STORAGE_CARD_WIDTH,
+      Component: StorageDrawerCard,
+      props: {
+        store,
+        Visual: definition.Visual,
+        initialContext: definition.initialContext ?? {},
+      },
+    });
+  };
   const toggleSide = (kind: string) => () =>
     store.run('sheets.open-side', { kind, toggle: true });
   const changeDatabase = async (id: string) => {
@@ -251,7 +333,7 @@ export default function TablesPane(props: Props) {
           size="sm"
           variant={filesOpen ? 'secondary' : 'ghost'}
           aria-pressed={filesOpen}
-          onClick={toggleSide('storage.browser')}
+          onClick={toggleFiles}
         >
           Files
         </Button>

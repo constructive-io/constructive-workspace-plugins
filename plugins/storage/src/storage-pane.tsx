@@ -389,7 +389,7 @@ function Buckets({ api, databaseId }: { api: Storage; databaseId: string }) {
         }}
       />
       <StorageBrowser
-        className="min-h-0 flex-1 rounded-none border-0"
+        className="min-h-0 flex-1 rounded-none border-0 in-[[data-slot=stack-card]]:[&_aside:not([data-collapsed])>div:first-child]:justify-end in-[[data-slot=stack-card]]:[&_aside:not([data-collapsed])>div:first-child>div:first-child]:hidden"
         buckets={(buckets?.data ?? []).map((item) => ({
           id: item.id,
           key: item.key,
