@@ -1,8 +1,6 @@
-import {
-  renderCardStackRecordDrawer,
-  Sheets,
-  SheetsStateMessage,
-} from '@constructive-io/sheets';
+import { renderCardStackRecordDrawer } from '@constructive-io/sheets';
+import { Sheets } from '@constructive-io/sheets/containers';
+import { SheetsStateMessage } from '@constructive-io/sheets/presentational';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useConstructive } from '@constructive-workspace/plugin-constructive';
 

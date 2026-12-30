@@ -1,4 +1,8 @@
-import { SheetsProvider, type SheetsConfig } from '@constructive-io/sheets';
+import {
+  createPostGraphileAdapter,
+  SheetsProvider,
+  type SheetsConfig,
+} from '@constructive-io/sheets/containers';
 import type { WorkspaceStore } from '@constructive-workspace/core';
 import {
   useConstructive,
@@ -22,6 +26,7 @@ export function sheetsConfig(client: Constructive): SheetsConfig | null {
   const storage = apis.find((api) => api.name === 'storage');
   const databaseId = data.metadata?.databaseId;
   return {
+    adapter: createPostGraphileAdapter(),
     endpoint: data.url,
     ...(typeof databaseId === 'string' ? { databaseId } : {}),
     ...(storage ? { storage: { endpoint: storage.url } } : {}),

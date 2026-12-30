@@ -11,7 +11,7 @@
     "typecheck": "tsc --project tsconfig.json"
   },
   "peerDependencies": {
-    "@constructive-io/ui": "^0.22.0",
+    "@constructive-io/ui": "^0.27.0",
     "react": "^19.0.0"
   },
   "dependencies": {
