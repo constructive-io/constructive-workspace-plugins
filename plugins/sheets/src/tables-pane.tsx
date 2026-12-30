@@ -1,4 +1,4 @@
-import { SheetsTablePicker } from '@constructive-io/sheets';
+import { SheetsTablePicker } from '@constructive-io/sheets/presentational';
 import { Button } from '@constructive-io/ui/button';
 import {
   Command,

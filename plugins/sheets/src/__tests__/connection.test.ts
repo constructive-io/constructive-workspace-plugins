@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { toFileValue } from '../file-value.ts';
 import sheets, { connectDatabase, discoverApis } from '../index.ts';
+import { sheetsConfig } from '../sheets-root.tsx';
 
 const answer = (data: unknown) =>
   new Response(JSON.stringify({ data }), {
@@ -38,6 +39,19 @@ describe('endpoint discovery', () => {
       auth: 'auth',
       databaseId: 'db',
     });
+    expect(sheetsConfig(client)).toMatchObject({
+      adapter: { fetchMeta: expect.any(Function) },
+      endpoint: served[0]!.url,
+      databaseId: 'db',
+      storage: { endpoint: served[2]!.url },
+    });
+  });
+
+  it('does not configure Sheets without a data endpoint', () => {
+    const client = createConstructive({
+      apis: [{ name: 'storage', url: served[2]!.url }],
+    });
+    expect(sheetsConfig(client)).toBeNull();
   });
 
   it('falls back to published Api.serviceUrl rows', async () => {
@@ -110,6 +124,13 @@ describe('endpoint discovery', () => {
     expect(client.endpoint('storage').headers.Authorization).toBe(
       'Bearer secret'
     );
+    const config = sheetsConfig(client);
+    expect(config?.auth.mode === 'embedded' && config.auth.getToken()).toBe(
+      'secret'
+    );
+    expect(
+      config?.auth.mode === 'embedded' && config.auth.getIdentityKey?.()
+    ).toBe('u1');
   });
 });
 
