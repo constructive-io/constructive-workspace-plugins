@@ -31,14 +31,14 @@ const store = createWorkspaceStore({
 
 ## Install
 
-Requires `@constructive-workspace/plugin-flow-graph` and `@constructive-workspace/plugin-constructive` as peer plugins from the same revision:
+Requires `@constructive-workspace/plugin-flow-graph` and `@constructive-workspace/plugin-constructive` as peer plugins:
 
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-constructive": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/constructive",
-    "@constructive-workspace/plugin-flow-graph": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/flow-graph",
-    "@constructive-workspace/plugin-flows": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/flows"
+    "@constructive-workspace/plugin-constructive": "^0.1.0",
+    "@constructive-workspace/plugin-flow-graph": "^0.1.0",
+    "@constructive-workspace/plugin-flows": "^0.1.0"
   }
 }
 ```

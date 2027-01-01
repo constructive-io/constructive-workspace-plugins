@@ -1,6 +1,6 @@
 import type { Constructive } from '@constructive-workspace/plugin-constructive';
 
-import { readAsset, type AssetRef } from './assets.ts';
+import { type AssetRef, readAsset } from './assets.ts';
 
 export const STORAGE_API = 'storage';
 export const isDatabaseId = (value: string) =>

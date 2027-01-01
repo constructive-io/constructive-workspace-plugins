@@ -1,11 +1,11 @@
 import {
+  type CitySpec,
+  extent,
   FLOOR_HEIGHT,
+  lots,
   PODIUM_FLOORS,
   TOWER_FROM,
   TOWER_INSET,
-  extent,
-  lots,
-  type CitySpec,
 } from './model.ts';
 import { toneOf } from './tone.ts';
 

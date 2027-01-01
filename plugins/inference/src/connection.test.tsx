@@ -7,6 +7,7 @@ import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
+
 import { ProviderConnection } from './connection.tsx';
 import inference from './index.ts';
 import type { InferenceService, InferenceSnapshot } from './model.ts';

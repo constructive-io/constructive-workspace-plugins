@@ -1,4 +1,5 @@
 import type { Json, JsonObject } from '@constructive-workspace/core';
+
 import type { Graph } from './model.ts';
 
 export type PortDefinition = JsonObject & { name: string; type?: string };

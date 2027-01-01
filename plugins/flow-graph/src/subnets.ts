@@ -1,23 +1,23 @@
 import {
   definitionType,
-  nodeDefinition,
   type NodeDefinition,
+  nodeDefinition,
 } from './definitions.ts';
 import {
   editScope,
   freeStepPosition,
+  type Graph,
   inputName,
   outputName,
   prop,
+  type Scope,
   scopeOf,
   setProp,
+  type Step,
   stepCard,
   stepLayout,
   stepPorts,
   subnetCard,
-  type Graph,
-  type Scope,
-  type Step,
   type Wire,
 } from './model.ts';
 

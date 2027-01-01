@@ -1,8 +1,7 @@
-import { useMemo } from 'react';
-
 import type { PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
 import { Viewport } from '@constructive-workspace/plugin-constructive-3d/viewport';
+import { useMemo } from 'react';
 
 import { PLAN_KIND } from './commands.ts';
 import { FollowLine, NoCity } from './follow.tsx';

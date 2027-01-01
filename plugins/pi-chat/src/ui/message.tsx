@@ -1,4 +1,5 @@
 import { RiSparkling2Line } from '@remixicon/react';
+
 import type { Message, Tool } from '../model.ts';
 import { StreamingMarkdown } from './markdown.tsx';
 import { ThinkingBlock } from './thinking.tsx';

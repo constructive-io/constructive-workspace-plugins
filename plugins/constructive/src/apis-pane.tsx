@@ -1,4 +1,3 @@
-import { useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import {
@@ -17,9 +16,10 @@ import {
   EmptyTitle,
 } from '@constructive-io/ui/empty';
 import { Label } from '@constructive-io/ui/label';
-import { Cable, Plus, Trash2, Workflow } from 'lucide-react';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useCommandRun } from '@constructive-workspace/core/react';
+import { Cable, Plus, Trash2, Workflow } from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
 
 import { api as apiCommand, forget } from './commands.ts';
 import {

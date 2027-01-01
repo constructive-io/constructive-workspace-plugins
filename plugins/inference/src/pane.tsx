@@ -1,4 +1,5 @@
 import type { PaneProps } from '@constructive-workspace/core';
+
 import { ProviderConnection } from './connection.tsx';
 import { Unavailable } from './surfaces.tsx';
 

@@ -1,18 +1,17 @@
-import './app.css';
-import { useEffect, useRef } from 'react';
+import { Button } from '@constructive-io/ui/button';
+import { Panel } from '@constructive-io/ui/workspace-kit';
 import {
   API_VERSION,
   defineExtension,
-  panesIn,
-  type PaneNode,
   type PaneFrameProps,
+  type PaneNode,
+  panesIn,
   type TabsProps,
   type WorkspaceState,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
-import { Button } from '@constructive-io/ui/button';
-import { Panel } from '@constructive-io/ui/workspace-kit';
+import { useEffect, useRef } from 'react';
 
 /** Recent content focus survives trips through Settings and other chrome. */
 export const currentWritingPane = (state: WorkspaceState) =>

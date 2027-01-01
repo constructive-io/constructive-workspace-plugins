@@ -1,12 +1,13 @@
-import {
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { Textarea } from '@constructive-io/ui/textarea';
 import { RiArrowUpLine, RiStopFill } from '@remixicon/react';
+import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useState,
+} from 'react';
+
 import type { ChatState } from '../model.ts';
 
 export function ChatComposer({

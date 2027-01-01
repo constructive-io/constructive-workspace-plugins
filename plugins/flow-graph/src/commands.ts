@@ -3,45 +3,46 @@ import {
   defineCommand,
   findPane,
   leaderOf,
+  type PaneNode,
   panesIn,
   updatePane,
   type WorkspaceState,
-  type PaneNode,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
+
 import { nodeDefinition } from './definitions.ts';
-import { arrangeSteps, pasteSteps, type GraphFragment } from './editing.ts';
+import { arrangeSteps, type GraphFragment, pasteSteps } from './editing.ts';
+import {
+  declaredPortType,
+  EDITOR_KIND,
+  editScope,
+  evaluate,
+  type FlowContext,
+  freeStepPosition,
+  type Graph,
+  GRAPH_KIND,
+  GROUP,
+  inputName,
+  inspectedInputs,
+  isLiveExecution,
+  localTypes,
+  outputName,
+  promotionName,
+  prop,
+  type Run,
+  type Scope,
+  scopeOf,
+  setProp,
+  type Step,
+  stepLayout,
+  typeInfo,
+} from './model.ts';
 import {
   demoteParameter,
   inlineSubnet,
   makeSubnetType,
   wrapSubnet,
 } from './subnets.ts';
-import {
-  EDITOR_KIND,
-  GRAPH_KIND,
-  GROUP,
-  declaredPortType,
-  editScope,
-  evaluate,
-  freeStepPosition,
-  inputName,
-  isLiveExecution,
-  inspectedInputs,
-  outputName,
-  prop,
-  promotionName,
-  scopeOf,
-  setProp,
-  stepLayout,
-  typeInfo,
-  localTypes,
-  type FlowContext,
-  type Graph,
-  type Run,
-  type Scope,
-  type Step,
-} from './model.ts';
 
 export const flowPanes = (state: WorkspaceState) =>
   panesIn(state.content).filter(isFlow);

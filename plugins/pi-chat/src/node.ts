@@ -1,14 +1,18 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import { piHarness, type StartRunOptions } from '@agentic-kit/pi';
 import type {
   AgentSession,
   AgentSessionEvent,
   ExtensionFactory,
 } from '@earendil-works/pi-coding-agent';
+
 import type { Message, Part, PiChatSession, Prompt, Tool } from './model.ts';
 import { createSession } from './session.ts';
 
-export const loadPiRuntime = () => import('@earendil-works/pi-coding-agent');
+export const loadPiRuntime = (): Promise<
+  typeof import('@earendil-works/pi-coding-agent')
+> => import('@earendil-works/pi-coding-agent');
 
 type ToolPolicy = (
   name: string,

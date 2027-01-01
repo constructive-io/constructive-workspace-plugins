@@ -4,12 +4,12 @@ import {
   findApi,
   isAuthApi,
   isSafeForSession,
-  withApi,
-  withoutApi,
   type JsonValue,
   type NamedApi,
+  withApi,
+  withoutApi,
 } from './apis.ts';
-import { authLinkUrls, type AuthLinkOptions } from './auth-links.ts';
+import { type AuthLinkOptions, authLinkUrls } from './auth-links.ts';
 
 // Who is signed in on one auth API. The token is not part of this: it stays
 // inside the client and leaves only as a request header.

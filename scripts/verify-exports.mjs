@@ -6,7 +6,8 @@ const dirs = ['packages', 'plugins'];
 const errors = [];
 let checked = 0;
 
-const nonPublishableSpec = /^(github:|file:|link:|git\+|git:\/\/|https?:\/\/|portal:)/;
+const nonPublishableSpec =
+  /^(github:|file:|link:|git\+|git:\/\/|https?:\/\/|portal:)/;
 
 function collectPaths(value) {
   if (typeof value === 'string') return [value];
@@ -33,11 +34,21 @@ for (const dir of dirs) {
     if (pkg.publishConfig?.access !== 'public') {
       errors.push(`${pkg.name}: missing publishConfig.access = "public"`);
     }
-    if (!Array.isArray(pkg.files) || !pkg.files.includes('dist')) {
-      errors.push(`${pkg.name}: files array must include "dist"`);
+    if (pkg.publishConfig?.directory !== 'dist') {
+      errors.push(`${pkg.name}: missing publishConfig.directory = "dist"`);
+    }
+    if (pkg.files) {
+      errors.push(`${pkg.name}: "files" filters the dist folder; remove it`);
+    }
+    if (pkg.type) {
+      errors.push(`${pkg.name}: "type" must be unset; dist/esm sets its own`);
     }
 
-    for (const section of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const section of [
+      'dependencies',
+      'peerDependencies',
+      'optionalDependencies',
+    ]) {
       for (const [dep, spec] of Object.entries(pkg[section] ?? {})) {
         if (typeof spec === 'string' && nonPublishableSpec.test(spec)) {
           errors.push(
@@ -47,42 +58,41 @@ for (const dir of dirs) {
       }
     }
 
-    const exportPaths = collectPaths(pkg.exports);
-    if (exportPaths.length === 0) {
-      errors.push(`${pkg.name}: missing exports map`);
-    }
-    for (const rel of exportPaths) {
-      if (rel.startsWith('./src/')) {
-        errors.push(`${pkg.name}: export points to raw src (${rel})`);
-      }
-      if (!existsSync(join(pkgDir, rel))) {
-        errors.push(`${pkg.name}: missing built export artifact ${rel}`);
-      }
-    }
-
+    // dist is the package root on npm, so every path is relative to it.
+    const distDir = join(pkgDir, 'dist');
     const ext = pkg.constructive?.workspace?.extension;
-    if (dir === 'plugins') {
-      if (!ext) {
-        errors.push(`${pkg.name}: missing constructive.workspace.extension`);
-      } else {
-        if (ext.startsWith('./src/')) {
-          errors.push(
-            `${pkg.name}: constructive.workspace.extension points to raw src (${ext})`
-          );
-        }
-        if (!existsSync(join(pkgDir, ext))) {
-          errors.push(
-            `${pkg.name}: missing built extension artifact ${ext}`
-          );
-        }
+    if (dir === 'plugins' && !ext) {
+      errors.push(`${pkg.name}: missing constructive.workspace.extension`);
+    }
+    for (const field of ['main', 'module', 'types']) {
+      if (!pkg[field]) errors.push(`${pkg.name}: missing ${field}`);
+    }
+    const published = [
+      'package.json',
+      'README.md',
+      'LICENSE',
+      'esm/package.json',
+      pkg.main,
+      pkg.module,
+      pkg.types,
+      ext,
+      ...collectPaths(pkg.exports),
+    ].filter(Boolean);
+    for (const rel of new Set(published)) {
+      if (!existsSync(join(distDir, rel))) {
+        errors.push(`${pkg.name}: missing built artifact dist/${rel}`);
       }
     }
   }
 }
 
 if (errors.length > 0) {
-  console.error('Export verification failed:\n' + errors.map((e) => `  - ${e}`).join('\n'));
+  console.error(
+    'Export verification failed:\n' + errors.map((e) => `  - ${e}`).join('\n')
+  );
   process.exit(1);
 }
 
-console.log(`Verified compiled dist/ exports for ${checked} @constructive-workspace/* packages.`);
+console.log(
+  `Verified dist/ packages for ${checked} @constructive-workspace/* packages.`
+);

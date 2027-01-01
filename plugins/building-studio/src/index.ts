@@ -1,5 +1,3 @@
-import { lazy } from 'react';
-
 import {
   API_VERSION,
   column,
@@ -9,6 +7,7 @@ import {
   pane,
   row,
 } from '@constructive-workspace/core';
+import { lazy } from 'react';
 
 import {
   PLAN_KIND,
@@ -16,7 +15,7 @@ import {
   resetBuilding,
   setBuilding,
 } from './commands.ts';
-import { DEFAULT_BUILDING, type BuildingSpec } from './model.ts';
+import { type BuildingSpec, DEFAULT_BUILDING } from './model.ts';
 
 export { PLAN_KIND } from './commands.ts';
 export { DEFAULT_BUILDING } from './model.ts';

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { createDemoSession } from '../demo.ts';
 import {
-  emptyChat,
-  reduceChat,
   type ChatEvent,
+  emptyChat,
   type Message,
+  reduceChat,
 } from '../model.ts';
 
 describe('Pi chat', () => {

@@ -5,9 +5,9 @@ import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import chrome from '@constructive-workspace/chrome';
 import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
 import {
+  createFloatingWindowStore,
   FloatingWindow,
   FloatingWindowTrigger,
-  createFloatingWindowStore,
   useWorkspaceFloatingPane,
 } from '@constructive-workspace/chrome/floating-window';
 import { initThemeMode } from '@constructive-workspace/chrome/settings';
@@ -21,14 +21,15 @@ import assetStudio from '@constructive-workspace/plugin-asset-studio';
 import buildingStudio from '@constructive-workspace/plugin-building-studio';
 import cityBuilder from '@constructive-workspace/plugin-city-builder';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
+import constructive3d from '@constructive-workspace/plugin-constructive-3d';
 import dataStudio from '@constructive-workspace/plugin-data-studio';
 import flowGraph, {
   graphCommands,
 } from '@constructive-workspace/plugin-flow-graph';
 import flows from '@constructive-workspace/plugin-flows';
-import inspector from '@constructive-workspace/plugin-inspector';
 import inference from '@constructive-workspace/plugin-inference';
 import { createBrowserInference } from '@constructive-workspace/plugin-inference/browser';
+import inspector from '@constructive-workspace/plugin-inspector';
 import notes from '@constructive-workspace/plugin-notes';
 import parameters from '@constructive-workspace/plugin-parameters';
 import piChat from '@constructive-workspace/plugin-pi-chat';
@@ -37,7 +38,6 @@ import { createDemoPiChat } from '@constructive-workspace/plugin-pi-chat/demo';
 import runLog from '@constructive-workspace/plugin-run-log';
 import sheets from '@constructive-workspace/plugin-sheets';
 import storage from '@constructive-workspace/plugin-storage';
-import constructive3d from '@constructive-workspace/plugin-constructive-3d';
 import { StrictMode, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 

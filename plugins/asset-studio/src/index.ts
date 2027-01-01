@@ -1,5 +1,3 @@
-import { lazy } from 'react';
-
 import {
   API_VERSION,
   column,
@@ -14,8 +12,9 @@ import {
   DEFAULT_BUILDING,
   PLAN_KIND,
 } from '@constructive-workspace/plugin-building-studio';
+import { lazy } from 'react';
 
-import { INSPECTOR_KIND, attachAsset, detachAsset } from './commands.ts';
+import { attachAsset, detachAsset, INSPECTOR_KIND } from './commands.ts';
 import type { LibraryContext } from './library-pane.tsx';
 
 const LIBRARY_KIND = 'assets.library';

@@ -2,7 +2,8 @@
 // to this package, not to the shared Blocks UI library.
 'use client';
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { cn } from '@constructive-io/ui';
+import { Button } from '@constructive-io/ui/button';
 import { diffArrays, diffLines, diffSentences } from 'diff';
 import {
   Check,
@@ -12,8 +13,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { Button } from '@constructive-io/ui/button';
-import { cn } from '@constructive-io/ui';
+import { type CSSProperties, type ReactNode, useMemo, useState } from 'react';
 
 export type TextGranularity = 'words' | 'sentences' | 'lines';
 export type TextDiffView = 'inline' | 'unified' | 'split';

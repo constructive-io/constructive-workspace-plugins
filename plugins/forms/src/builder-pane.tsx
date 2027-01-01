@@ -3,7 +3,10 @@ import { useMemo } from 'react';
 
 import { FormBuilderCard } from './builder-card.tsx';
 import type { FormsPaneContext } from './index.ts';
-import { createFormsService, createInMemoryFormPageAdapter } from './service.ts';
+import {
+  createFormsService,
+  createInMemoryFormPageAdapter,
+} from './service.ts';
 
 export default function BuilderPane({
   pane,

@@ -3,15 +3,38 @@
   "version": "0.1.0",
   "description": "Per-table Forms view and CardStack Form Builder wrapping @constructive-forms/builder and createSitePageFormAdapter.",
   "author": "Constructive <engineering@constructive.io>",
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/forms#readme",
   "license": "MIT",
+  "main": "index.js",
+  "module": "esm/index.js",
+  "types": "index.d.ts",
+  "sideEffects": false,
+  "constructive": {
+    "workspace": {
+      "extension": "./esm/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/constructive-io/constructive-workspace-plugins",
     "directory": "plugins/forms"
   },
-  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/forms#readme",
   "bugs": {
     "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "scripts": {
+    "clean": "makage clean",
+    "prepack": "npm run build",
+    "build": "makage build && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "build:dev": "makage build --dev && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "lint": "eslint . --fix",
+    "typecheck": "tsc --project tsconfig.typecheck.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [
     "constructive",
@@ -20,47 +43,11 @@
     "form-builder",
     "ui-schema"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "type": "module",
-  "sideEffects": false,
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "files": [
-    "dist",
-    "README.md"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "constructive": {
-    "workspace": {
-      "extension": "./dist/index.js"
-    }
-  },
-  "scripts": {
-    "build": "node ../../scripts/build-package.mjs",
-    "prepack": "pnpm build",
-    "typecheck": "tsc --project tsconfig.json",
-    "test": "vitest run"
-  },
   "peerDependencies": {
     "@constructive-workspace/chrome": "*",
     "@constructive-workspace/core": "*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
-  },
-  "devDependencies": {
-    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome",
-    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
-    "jsdom": "^26.1.0",
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6"
   },
   "dependencies": {
     "@constructive-forms/builder": "^0.4.0",
@@ -71,5 +58,13 @@
     "blocks-schema": "^0.7.0",
     "lucide-react": "^0.577.0",
     "meta-to-blocks": "^0.6.1"
+  },
+  "devDependencies": {
+    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
+    "jsdom": "^26.1.0",
+    "makage": "^0.8.3",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
   }
 }

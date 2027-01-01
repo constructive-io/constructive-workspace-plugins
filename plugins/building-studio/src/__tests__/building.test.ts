@@ -1,7 +1,3 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
-
 import {
   createWorkspaceStore,
   findPane,
@@ -9,13 +5,17 @@ import {
   type PaneNode,
 } from '@constructive-workspace/core';
 import { WorkspaceProvider } from '@constructive-workspace/core/react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
 
 import studio from '../index.ts';
 import { orderedFacades } from '../massing-order.ts';
 import MassingPane from '../massing-pane.tsx';
 import {
-  DEFAULT_BUILDING,
   area,
+  type BuildingSpec,
+  DEFAULT_BUILDING,
   footprint,
   normalizeBuilding,
   openings,
@@ -25,7 +25,6 @@ import {
   summary,
   walls,
   windowHeight,
-  type BuildingSpec,
 } from '../model.ts';
 import ParametersPane from '../parameters-pane.tsx';
 import PlanPane from '../plan-pane.tsx';

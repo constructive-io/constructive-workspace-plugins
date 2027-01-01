@@ -12,7 +12,8 @@ import {
   EDITOR_KIND,
   FollowBar,
 } from '@constructive-workspace/plugin-flow-graph';
-import { flowCommands, flowVersions, type EditorContext } from './commands.ts';
+
+import { type EditorContext, flowCommands, flowVersions } from './commands.ts';
 
 export default function Versions({ pane, store }: PaneProps) {
   const { leader: followed } = useFollowed(pane.id);

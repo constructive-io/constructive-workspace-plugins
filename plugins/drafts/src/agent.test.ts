@@ -1,5 +1,6 @@
-import { expect, it, vi } from 'vitest';
 import type { PiChatSession } from '@constructive-workspace/plugin-pi-chat';
+import { expect, it, vi } from 'vitest';
+
 import { createDraftsAgent } from './agent.ts';
 
 const request = {

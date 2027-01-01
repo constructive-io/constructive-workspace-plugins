@@ -145,16 +145,16 @@ Add any plugin to the dependencies of your workspace app (such as `apps/shell` i
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-notes": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/notes"
+    "@constructive-workspace/plugin-notes": "^0.1.0"
   }
 }
 ```
 
-Packages are currently installed directly from GitHub while the V2 API stabilizes.
+Install from npm. Packages publish from `dist/`, so a `github:...&path:/plugins/<name>` install does not resolve.
 
 ### Peer plugin combinations
 
-Some plugins compose with peer plugins — install peers from the same commit/branch so the host shares one set of command definitions:
+Some plugins compose with peer plugins — install peers together so the host shares one set of command definitions:
 
 - **Flow Studio**: install `plugin-flow-graph` alongside `plugin-parameters`, `plugin-run-log`, and `plugin-flows` (`plugin-flows` also requires `plugin-constructive`).
 - **City Builder**: install `plugin-constructive-3d` alongside `plugin-city-builder`.
@@ -162,7 +162,7 @@ Some plugins compose with peer plugins — install peers from the same commit/br
 
 ### Styling with Constructive Blocks (Tailwind v4)
 
-All plugins use [Constructive Blocks](https://constructive-io.github.io/blocks/) (`@constructive-io/ui`) and Tailwind CSS v4 semantic tokens. In your host stylesheet, import `@constructive-io/ui/globals.css` once and add `@source` directives pointing to `@constructive-io/ui/dist`, `@constructive-workspace/chrome/src`, and the installed plugins' `src` directories — see [`apps/demo/src/index.css`](apps/demo/src/index.css) for a complete example.
+All plugins use [Constructive Blocks](https://constructive-io.github.io/blocks/) (`@constructive-io/ui`) and Tailwind CSS v4 semantic tokens. In your host stylesheet, import `@constructive-io/ui/globals.css` once and add `@source` directives pointing to `@constructive-io/ui/dist`, `@constructive-workspace/chrome/src`, and the installed plugin packages — see [`apps/demo/src/index.css`](apps/demo/src/index.css) for a complete example.
 
 ## Write a custom plugin
 
@@ -222,11 +222,13 @@ All plugins use [Constructive Blocks](https://constructive-io.github.io/blocks/)
 
 ```sh
 pnpm install       # Install workspace dependencies
-pnpm typecheck     # Type-check all plugins and the demo app
+pnpm build         # Build every package (makage, into dist/) and both apps
+pnpm typecheck     # Type-check all plugins and the apps
 pnpm test          # Run Vitest suites across all plugins
-pnpm build         # Build the demo workspace host
 pnpm dev           # Start the demo workspace host with HMR
+pnpm lint          # ESLint with --fix
 pnpm format        # Format files with Prettier
+pnpm policy        # Regenerate pnpm-workspace.yaml from pnpm-policy.yaml
 ```
 
 ## Contributing & license
@@ -234,3 +236,5 @@ pnpm format        # Format files with Prettier
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md). All dependencies must use permissive licenses (MIT, BSD, Apache-2.0, ISC).
 
 Licensed under the [MIT License](LICENSE).
+
+Packages are versioned independently with Lerna and publish from `dist/`, which is the package root on npm: `main` is CommonJS, `module` is `dist/esm`. A package needs an `exports` map only when it has extra JavaScript entry points that Node loads, such as `plugin-inference/node`. Releases go through [`constructive-io/npm-publish`](https://github.com/constructive-io/npm-publish), which runs `pnpm build:packages && pnpm verify:exports` and publishes the versions on `main`.

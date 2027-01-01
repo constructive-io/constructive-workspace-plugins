@@ -1,5 +1,3 @@
-import { lazy } from 'react';
-
 import {
   API_VERSION,
   column,
@@ -9,12 +7,13 @@ import {
   pane,
   row,
 } from '@constructive-workspace/core';
+import { lazy } from 'react';
 
 import { PLAN_KIND, reportCity, resetCity, setCity } from './commands.ts';
-import { DEFAULT_CITY, type CitySpec } from './model.ts';
+import { type CitySpec, DEFAULT_CITY } from './model.ts';
 
 export { PLAN_KIND } from './commands.ts';
-export { DEFAULT_CITY, type CitySpec } from './model.ts';
+export { type CitySpec, DEFAULT_CITY } from './model.ts';
 
 export default defineExtension({
   id: 'city',

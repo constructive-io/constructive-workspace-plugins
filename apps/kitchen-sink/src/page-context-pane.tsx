@@ -1,8 +1,8 @@
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import {
-  usePageContext,
   type RegisteredPluginAction,
+  usePageContext,
   type WorkspacePageContextSnapshot,
 } from '@constructive-workspace/page-context';
 import { Play, RefreshCw } from 'lucide-react';
@@ -43,7 +43,9 @@ export function PageContextInspectorPane() {
         }
         const result = await invokeAction(action.name, defaultParams);
         const text = result.content
-          .map((block) => ('text' in block ? block.text : JSON.stringify(block)))
+          .map((block) =>
+            'text' in block ? block.text : JSON.stringify(block)
+          )
           .join('\n');
         setLastOutput(`${action.name}: ${text}`);
         refresh();

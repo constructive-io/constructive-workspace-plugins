@@ -1,16 +1,17 @@
-import { useState } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
+import type { PaneProps } from '@constructive-workspace/core';
+import { VersionList } from '@constructive-workspace/text-review';
 import {
   ClipboardPaste,
   GitBranch,
   GitCompareArrows,
   History,
 } from 'lucide-react';
-import { VersionList } from '@constructive-workspace/text-review';
+import { useState } from 'react';
+
+import { PasteVersionDialog } from './paste-dialog.tsx';
 import { EmptyDraft, shortTime, useDraft } from './shared.tsx';
 import { words } from './store.ts';
-import { PasteVersionDialog } from './paste-dialog.tsx';
 export default function Versions({ pane }: PaneProps) {
   const { workspace, store, doc } = useDraft(pane.id);
   const [selection, setSelection] = useState<{ doc: string; ids: string[] }>();

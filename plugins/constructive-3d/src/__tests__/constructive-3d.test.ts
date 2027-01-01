@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import {
   API_VERSION,
   createWorkspaceStore,
@@ -7,6 +5,7 @@ import {
   findPane,
   pane,
 } from '@constructive-workspace/core';
+import { describe, expect, it } from 'vitest';
 
 import constructive3d, { compile, SCENE_KIND } from '../index.ts';
 import { SAMPLE_SCENE } from '../sample.ts';

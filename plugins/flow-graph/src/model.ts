@@ -1,5 +1,6 @@
 import type { Json, JsonObject } from '@constructive-workspace/core';
-import { nodeDefinition, type NodeDefinition } from './definitions.ts';
+
+import { type NodeDefinition, nodeDefinition } from './definitions.ts';
 
 export type Property = JsonObject & { name: string; type: string; value: Json };
 export type Step = JsonObject & {

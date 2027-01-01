@@ -1,4 +1,3 @@
-import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import {
   Collapsible,
@@ -26,6 +25,8 @@ import {
   RiRouteLine,
   RiSearchLine,
 } from '@remixicon/react';
+import { type FormEvent, useId, useState, useSyncExternalStore } from 'react';
+
 import {
   type ConnectionMethod,
   type InferenceAction,

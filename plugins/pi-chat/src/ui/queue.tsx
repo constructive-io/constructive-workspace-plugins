@@ -1,5 +1,6 @@
 import { Button } from '@constructive-io/ui/button';
 import { RiCloseLine, RiCornerUpRightLine } from '@remixicon/react';
+
 import type { Prompt } from '../model.ts';
 
 export function QueuedPrompts({

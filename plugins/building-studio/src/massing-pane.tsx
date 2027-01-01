@@ -1,24 +1,23 @@
-import { useMemo, useState } from 'react';
-
 import { Button } from '@constructive-io/ui/button';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
+import { useMemo, useState } from 'react';
 
 import { PLAN_KIND } from './commands.ts';
 import { FollowBar, NoBuilding } from './follow-bar.tsx';
 import { orderedFacades } from './massing-order.ts';
 import {
+  type BuildingSpec,
   EAVES,
-  SILL,
   footprint,
   normalizeBuilding,
   openings,
+  type Point,
   roofHeight,
   roofOf,
+  SILL,
   walls,
   windowHeight,
-  type BuildingSpec,
-  type Point,
 } from './model.ts';
 
 const VIEWS = {

@@ -1,18 +1,18 @@
 import {
   buildFormShareUrl,
   createSitePageFormAdapter,
-  DEFAULT_FORM_ROUTE_PREFIX,
-  normalizeFormSlug,
-  stripFormPageSlug,
-  toFormPageContent,
-  toFormPageSlug,
   type CreateSitePageFormAdapterOptions,
+  DEFAULT_FORM_ROUTE_PREFIX,
   type FormPageContent,
   type FormPagePublishInput,
   type FormPagePublishResult,
   type FormPageRecord,
   type FormPageSaveInput,
   type FormPageStoreAdapter,
+  normalizeFormSlug,
+  stripFormPageSlug,
+  toFormPageContent,
+  toFormPageSlug,
 } from '@constructive-forms/builder';
 import type { FormFieldColumnSpec } from 'blocks-schema';
 import type { MetaTable } from 'meta-to-blocks';
@@ -204,7 +204,10 @@ export function createInMemoryFormPageAdapter(
           commitId: publishedCommitId,
         };
         records.set(pub.id, updated);
-        commitContents.set(commitContentKey(pub.id, publishedCommitId), pub.content);
+        commitContents.set(
+          commitContentKey(pub.id, publishedCommitId),
+          pub.content
+        );
         publishedBySlug.set(pub.slug, {
           pageId: pub.id,
           commitId: publishedCommitId,
@@ -269,7 +272,9 @@ export function createInMemoryFormPageAdapter(
       return record;
     },
 
-    async publishFormPage(input: FormPagePublishInput): Promise<FormPagePublishResult> {
+    async publishFormPage(
+      input: FormPagePublishInput
+    ): Promise<FormPagePublishResult> {
       syncFromStorage();
       if (!input.commitId) {
         throw new Error('Cannot publish form page without a saved commitId');

@@ -6,6 +6,7 @@ import {
   pane,
   row,
 } from '@constructive-workspace/core';
+
 import { demoCatalog, order, revenue } from './demo-flows.ts';
 
 export default defineExtension({

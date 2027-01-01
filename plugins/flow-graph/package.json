@@ -3,15 +3,38 @@
   "version": "0.1.0",
   "description": "Visual flow-based programming canvas, nested subnets, scoped evaluator, and undoable graph commands.",
   "author": "Constructive <engineering@constructive.io>",
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flow-graph#readme",
   "license": "MIT",
+  "main": "index.js",
+  "module": "esm/index.js",
+  "types": "index.d.ts",
+  "sideEffects": false,
+  "constructive": {
+    "workspace": {
+      "extension": "./esm/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/constructive-io/constructive-workspace-plugins",
     "directory": "plugins/flow-graph"
   },
-  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flow-graph#readme",
   "bugs": {
     "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "scripts": {
+    "clean": "makage clean",
+    "prepack": "npm run build",
+    "build": "makage build && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "build:dev": "makage build --dev && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "lint": "eslint . --fix",
+    "typecheck": "tsc --project tsconfig.typecheck.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [
     "constructive",
@@ -20,44 +43,16 @@
     "node-graph",
     "flow-studio"
   ],
-  "type": "module",
-  "sideEffects": false,
-  "files": [
-    "dist",
-    "README.md"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "constructive": {
-    "workspace": {
-      "extension": "./dist/index.js"
-    }
-  },
-  "scripts": {
-    "build": "node ../../scripts/build-package.mjs",
-    "prepack": "pnpm build",
-    "typecheck": "tsc --project tsconfig.json",
-    "test": "vitest run"
-  },
   "peerDependencies": {
     "@constructive-workspace/core": "*",
     "react": "^19.0.0"
   },
-  "devDependencies": {
-    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
-    "react": "^19.2.6"
-  },
   "dependencies": {
     "@constructive-io/ui": "^0.27.0"
   },
-  "publishConfig": {
-    "access": "public"
-  },
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts"
+  "devDependencies": {
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
+    "makage": "^0.8.3",
+    "react": "^19.2.6"
+  }
 }

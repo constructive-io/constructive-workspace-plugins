@@ -1,7 +1,7 @@
 import {
+  type Bucket,
   createStorage,
   delay,
-  type Bucket,
   type StorageTransport,
   type StoredFile,
 } from '@constructive-workspace/plugin-storage';

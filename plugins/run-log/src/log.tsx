@@ -12,8 +12,8 @@ import { useFollowed } from '@constructive-workspace/core/react';
 import {
   FollowBar,
   graphCommands,
-  isLiveExecution,
   isFlow,
+  isLiveExecution,
   type Run,
 } from '@constructive-workspace/plugin-flow-graph';
 

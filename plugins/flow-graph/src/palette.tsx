@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
 import {
   Popover,
   PopoverContent,
-  PopoverTrigger,
   popoverSurfaceClass,
+  PopoverTrigger,
 } from '@constructive-io/ui/popover';
+import { useRef, useState } from 'react';
+
 import {
   builtinDefinitions,
   definitionType,

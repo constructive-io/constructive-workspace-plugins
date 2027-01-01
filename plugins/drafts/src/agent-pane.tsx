@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
-import { initialInference } from '@constructive-workspace/plugin-inference';
 import { Button } from '@constructive-io/ui/button';
 import { Textarea } from '@constructive-io/ui/textarea';
-import { ArrowUp, Link2, Sparkles } from 'lucide-react';
+import type { PaneProps } from '@constructive-workspace/core';
+import { initialInference } from '@constructive-workspace/plugin-inference';
 import {
   ContextChip,
   ProposalBar,
   TextDiff,
 } from '@constructive-workspace/text-review';
+import { ArrowUp, Link2, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
 import { EmptyDraft, fingerprint, useDraft } from './shared.tsx';
-import { words, type DraftProposal } from './store.ts';
+import { type DraftProposal, words } from './store.ts';
 
 type RetryTarget = Pick<
   DraftProposal,

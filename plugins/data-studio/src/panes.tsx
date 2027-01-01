@@ -14,23 +14,23 @@ import { Textarea } from '@constructive-io/ui/textarea';
 import {
   CommandLineError,
   complete,
-  runLine,
   type PaneProps,
+  runLine,
 } from '@constructive-workspace/core';
 import { motion, useReducedMotion } from 'motion/react';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import * as commands from './commands.ts';
 import {
   names,
+  type RecordContext,
   recordOf,
   rowsOf,
   sampleSql,
-  tableOf,
-  tables,
-  type RecordContext,
   type SqlContext,
   type TableContext,
+  tableOf,
+  tables,
 } from './model.ts';
 
 function Heading({ children, label }: { children: ReactNode; label: string }) {

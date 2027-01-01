@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from 'react';
 import { Button } from '@constructive-io/ui/button';
+import type { PaneProps, WorkspaceStore } from '@constructive-workspace/core';
 import {
   CircleCheck,
   KeyRound,
@@ -12,11 +7,16 @@ import {
   Link2Off,
   MailCheck,
 } from 'lucide-react';
-import type { PaneProps, WorkspaceStore } from '@constructive-workspace/core';
+import {
+  type FormEvent,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
-import { authLinkInbox, clearAuthLink, type AuthLink } from './auth-links.ts';
-import { constructiveOf } from './commands.ts';
+import { type AuthLink, authLinkInbox, clearAuthLink } from './auth-links.ts';
 import { ApiError } from './client.ts';
+import { constructiveOf } from './commands.ts';
 import {
   AuthCard,
   ErrorMessage,

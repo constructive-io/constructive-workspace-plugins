@@ -12,7 +12,7 @@ import { useFollowed } from '@constructive-workspace/core/react';
 
 import { PLAN_KIND } from './commands.ts';
 import { FollowBar, NoBuilding } from './follow-bar.tsx';
-import { normalizeBuilding, summary, type BuildingSpec } from './model.ts';
+import { type BuildingSpec, normalizeBuilding, summary } from './model.ts';
 
 function Schedule({ building }: { building: BuildingSpec }) {
   const { height, grossArea, glazing, lines } = summary(building);

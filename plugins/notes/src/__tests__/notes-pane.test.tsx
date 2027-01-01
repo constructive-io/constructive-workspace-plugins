@@ -1,9 +1,5 @@
 // @vitest-environment jsdom
 
-import { act, useSyncExternalStore } from 'react';
-import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
 import {
   API_VERSION,
   createWorkspaceStore,
@@ -12,6 +8,9 @@ import {
   pane,
   type PaneNode,
 } from '@constructive-workspace/core';
+import { act, useSyncExternalStore } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import notes from '../index.ts';
 import Notes, { type NotesContext } from '../notes.tsx';

@@ -5,8 +5,8 @@ import type {
 } from '@agentic-kit/agent';
 import type { JsonSchema, ToolDefinition } from '@agentic-kit/protocol';
 import {
-  scanPageContext,
   type PageContextSnapshot,
+  scanPageContext,
   type ScanPageContextOptions,
 } from '@constructive-io/data/page-context';
 
@@ -20,12 +20,11 @@ export interface PluginActionExecutionContext<TDetails = unknown> {
 }
 
 export type PluginActionReturn<TDetails = unknown> =
-  | string
-  | AgentToolResult<TDetails>
-  | { text: string; details?: TDetails };
+  string | AgentToolResult<TDetails> | { text: string; details?: TDetails };
 
-export interface PluginContextAction<TDetails = unknown>
-  extends ToolDefinition<JsonSchema> {
+export interface PluginContextAction<
+  TDetails = unknown,
+> extends ToolDefinition<JsonSchema> {
   label: string;
   effect?: PluginActionEffect;
   decision?: JsonSchema;
@@ -63,8 +62,9 @@ export interface RegisteredPluginActionDescriptor {
   registrationId: string;
 }
 
-export interface RegisteredPluginAction<TDetails = unknown>
-  extends RegisteredPluginActionDescriptor {
+export interface RegisteredPluginAction<
+  TDetails = unknown,
+> extends RegisteredPluginActionDescriptor {
   action: PluginContextAction<TDetails>;
 }
 
@@ -84,7 +84,9 @@ export interface InvokeActionOptions<TDetails = unknown> {
 export interface PageContextRegistry {
   registerPluginContext<
     TState extends Record<string, unknown> = Record<string, unknown>,
-  >(registration: PluginContextRegistration<TState>): () => void;
+  >(
+    registration: PluginContextRegistration<TState>
+  ): () => void;
   notify(id?: string): void;
   getVersion(): number;
   getPlugins(): PluginContextEntrySnapshot[];
@@ -216,7 +218,8 @@ export function createPageContextRegistry(): PageContextRegistry {
       toolCallId: options?.toolCallId ?? nextToolCallId(name),
       decision: options?.decision,
       signal: options?.signal,
-      onUpdate: options?.onUpdate as AgentToolUpdateCallback<unknown> | undefined,
+      onUpdate: options?.onUpdate as
+        AgentToolUpdateCallback<unknown> | undefined,
     });
     return normalizeActionResult(result) as AgentToolResult<TDetails>;
   }

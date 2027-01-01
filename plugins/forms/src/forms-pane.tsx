@@ -6,8 +6,8 @@ import { useCardStack } from '@constructive-io/ui/stack';
 import type { PaneProps } from '@constructive-workspace/core';
 import {
   pageContext,
-  useRegisterPluginContext,
   type PluginContextAction,
+  useRegisterPluginContext,
 } from '@constructive-workspace/page-context';
 import {
   Check,
@@ -101,7 +101,9 @@ export default function FormsPane({
 
   const visibleRecords = useMemo(() => {
     if (selectedTable === ALL_TABLES) return records;
-    return records.filter((record) => getFormTableName(record) === selectedTable);
+    return records.filter(
+      (record) => getFormTableName(record) === selectedTable
+    );
   }, [records, selectedTable]);
 
   const selectTable = useCallback(
@@ -241,9 +243,7 @@ export default function FormsPane({
         execute: (params) => {
           if (typeof params.slug === 'string' && params.slug.trim()) {
             const match = records.find(
-              (r) =>
-                r.formSlug === params.slug ||
-                r.slug === params.slug
+              (r) => r.formSlug === params.slug || r.slug === params.slug
             );
             if (match) {
               openEditForm(match);
@@ -263,7 +263,8 @@ export default function FormsPane({
       {
         name: 'forms_publish',
         label: 'Publish form',
-        description: 'Publish a saved form by slug so it is live at /forms/<slug>.',
+        description:
+          'Publish a saved form by slug so it is live at /forms/<slug>.',
         effect: 'write',
         parameters: {
           type: 'object',
@@ -380,9 +381,7 @@ export default function FormsPane({
           entity: 'form_page',
           count: visibleRecords.length,
           query:
-            selectedTable === ALL_TABLES
-              ? undefined
-              : { table: selectedTable },
+            selectedTable === ALL_TABLES ? undefined : { table: selectedTable },
         })}
       >
         {loading ? (
@@ -401,7 +400,10 @@ export default function FormsPane({
             </p>
             <p className="mt-1 max-w-sm text-xs text-muted-foreground">
               Build a form in the CardStack Form Builder and publish it to{' '}
-              <span className="font-mono">{service.routePrefix}/&lt;slug&gt;</span>.
+              <span className="font-mono">
+                {service.routePrefix}/&lt;slug&gt;
+              </span>
+              .
             </p>
             <Button
               size="sm"

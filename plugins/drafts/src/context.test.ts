@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
 import { createWorkspaceStore, panesIn } from '@constructive-workspace/core';
+import { describe, expect, it } from 'vitest';
+
 import drafts from './index.tsx';
+import { type DraftsSession, readReview } from './session.ts';
 import { createDraftsStore } from './store.ts';
-import { readReview, type DraftsSession } from './session.ts';
 
 describe('Drafts session context', () => {
   it('retains multiple included passages through tab and document switches', () => {

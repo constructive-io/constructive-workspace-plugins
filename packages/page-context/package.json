@@ -3,15 +3,33 @@
   "version": "0.1.0",
   "description": "Workspace Page Context bridge composing @constructive-io/data/page-context DOM snapshots with agentic-kit typed plugin actions.",
   "author": "Constructive <engineering@constructive.io>",
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/packages/page-context#readme",
   "license": "MIT",
+  "main": "index.js",
+  "module": "esm/index.js",
+  "types": "index.d.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/constructive-io/constructive-workspace-plugins",
     "directory": "packages/page-context"
   },
-  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/packages/page-context#readme",
   "bugs": {
     "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "scripts": {
+    "clean": "makage clean",
+    "prepack": "npm run build",
+    "build": "makage build && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "build:dev": "makage build --dev && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "lint": "eslint . --fix",
+    "typecheck": "tsc --project tsconfig.typecheck.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [
     "constructive",
@@ -20,30 +38,6 @@
     "agentic-kit",
     "react"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "type": "module",
-  "sideEffects": false,
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "files": [
-    "dist",
-    "README.md"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "scripts": {
-    "build": "node ../../scripts/build-package.mjs",
-    "prepack": "pnpm build",
-    "typecheck": "tsc --project tsconfig.json",
-    "test": "vitest run"
-  },
   "peerDependencies": {
     "react": "^19.0.0"
   },
@@ -54,6 +48,7 @@
   },
   "devDependencies": {
     "jsdom": "^26.1.0",
+    "makage": "^0.8.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   }

@@ -1,8 +1,5 @@
 import type { CardSpec } from '@constructive-io/ui/stack';
-import {
-  findPane,
-  type WorkspaceState,
-} from '@constructive-workspace/core';
+import { findPane, type WorkspaceState } from '@constructive-workspace/core';
 import type {
   PageContextRecord,
   WorkspacePageContextSnapshot,
@@ -196,7 +193,10 @@ export function buildAssistantContextSummary({
 }: BuildAssistantContextSummaryInput): AssistantContextSummary {
   const activePaneNode =
     workspaceState && (workspaceState.active ?? workspaceState.focus)
-      ? findPane(workspaceState, (workspaceState.active ?? workspaceState.focus)!)
+      ? findPane(
+          workspaceState,
+          (workspaceState.active ?? workspaceState.focus)!
+        )
       : undefined;
 
   const activePane: AssistantActivePaneInfo | null = activePaneNode
@@ -270,9 +270,7 @@ export function buildAssistantSystemPrompt(
   ];
 
   if (summary.snapshot.dom.scope.api || summary.snapshot.dom.scope.databaseId) {
-    lines.push(
-      `- Scope: ${JSON.stringify(summary.snapshot.dom.scope)}`
-    );
+    lines.push(`- Scope: ${JSON.stringify(summary.snapshot.dom.scope)}`);
   }
 
   if (summary.snapshot.plugins.length > 0) {
@@ -287,9 +285,7 @@ export function buildAssistantSystemPrompt(
   if (summary.snapshot.actions.length > 0) {
     lines.push('', 'Available plugin actions:');
     for (const action of summary.snapshot.actions) {
-      lines.push(
-        `- ${action.name} [${action.effect}]: ${action.description}`
-      );
+      lines.push(`- ${action.name} [${action.effect}]: ${action.description}`);
     }
   }
 

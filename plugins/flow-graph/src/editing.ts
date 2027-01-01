@@ -1,17 +1,17 @@
 import {
   definitionType,
-  nodeDefinition,
   type NodeDefinition,
+  nodeDefinition,
 } from './definitions.ts';
 import {
   cardWidth,
   columnGap,
   inputName,
   outputName,
-  setProp,
-  stepLayout,
   type Scope,
+  setProp,
   type Step,
+  stepLayout,
 } from './model.ts';
 
 export type Point = { x: number; y: number };

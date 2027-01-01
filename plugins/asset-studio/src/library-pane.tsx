@@ -1,11 +1,3 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
-
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
@@ -16,24 +8,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@constructive-io/ui/select';
-import { routeOf, type PaneProps } from '@constructive-workspace/core';
+import { type PaneProps, routeOf } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
 import {
-  useConstructive,
   type Constructive,
+  useConstructive,
 } from '@constructive-workspace/plugin-constructive';
 import { RiFileTextLine, RiFolder3Line, RiImage2Line } from '@remixicon/react';
+import {
+  type FormEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
 
-import { isMedia, type AssetRef } from './assets.ts';
+import { type AssetRef, isMedia } from './assets.ts';
 import { attachAsset, buildingTarget } from './commands.ts';
 import { DrawerCard } from './drawer-card.tsx';
 import { sampleBuckets, sampleFiles } from './sample-library.ts';
 import {
-  STORAGE_API,
+  type Bucket,
   isDatabaseId,
   listBuckets,
   listFiles,
-  type Bucket,
+  STORAGE_API,
 } from './storage.ts';
 
 export type LibraryContext = { sample?: boolean; databaseId?: string };

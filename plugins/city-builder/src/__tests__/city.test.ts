@@ -1,8 +1,4 @@
 import { compileScene } from '@constructive-3d/core';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
-
 import {
   createWorkspaceStore,
   findPane,
@@ -10,16 +6,19 @@ import {
   type PaneNode,
 } from '@constructive-workspace/core';
 import { WorkspaceProvider } from '@constructive-workspace/core/react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
 
 import city from '../index.ts';
 import {
+  type CitySpec,
   DEFAULT_CITY,
   extent,
   floorArea,
   lots,
   normalizeCity,
   summary,
-  type CitySpec,
 } from '../model.ts';
 import ParametersPane from '../parameters-pane.tsx';
 import PlanPane from '../plan-pane.tsx';

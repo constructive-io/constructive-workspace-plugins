@@ -1,7 +1,7 @@
 import { createCatalog } from './catalog.ts';
 import {
-  emptyChat,
   type ChatSettings,
+  emptyChat,
   type Part,
   type Prompt,
 } from './model.ts';

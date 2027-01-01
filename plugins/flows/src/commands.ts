@@ -2,20 +2,20 @@ import {
   arg,
   defineCommand,
   findPane,
-  openPane,
-  updatePane,
   type Json,
   type JsonObject,
+  openPane,
+  updatePane,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
 import { constructiveOf } from '@constructive-workspace/plugin-constructive';
 import {
   EDITOR_KIND,
+  type FlowContext,
   flowId,
   flowPane,
   inputName,
   recordRun,
-  type FlowContext,
   type Run,
 } from '@constructive-workspace/plugin-flow-graph';
 

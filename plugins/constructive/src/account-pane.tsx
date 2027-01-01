@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import { FieldSeparator } from '@constructive-io/ui/field';
+import type { PaneProps } from '@constructive-workspace/core';
 import { RiGoogleFill } from '@remixicon/react';
 import { KeyRound, Mail, ShieldCheck, UserRound } from 'lucide-react';
-import type { PaneProps } from '@constructive-workspace/core';
+import { type FormEvent, useEffect, useState } from 'react';
 
 import { isAuthApi, type NamedApi } from './apis.ts';
 import { authLinkUrls } from './auth-links.ts';

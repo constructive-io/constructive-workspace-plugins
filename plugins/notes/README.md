@@ -23,7 +23,7 @@ Copy this directory when starting a new custom plugin.
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-notes": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/notes"
+    "@constructive-workspace/plugin-notes": "^0.1.0"
   }
 }
 ```

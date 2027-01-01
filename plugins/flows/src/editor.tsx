@@ -3,13 +3,13 @@ import { Input } from '@constructive-io/ui/input';
 import {
   Popover,
   PopoverContent,
-  PopoverTrigger,
   popoverSurfaceClass,
+  PopoverTrigger,
 } from '@constructive-io/ui/popover';
 import {
   openPane,
-  panesIn,
   type PaneProps,
+  panesIn,
 } from '@constructive-workspace/core';
 import {
   useCommandRun,
@@ -21,14 +21,15 @@ import {
   isLiveExecution,
 } from '@constructive-workspace/plugin-flow-graph';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+
 import { scheduleAutosave } from './autosave.ts';
-import { pollExecution } from './poll.ts';
 import {
+  type EditorContext,
   executionBanner,
   flowCommands,
   persistedDraft,
-  type EditorContext,
 } from './commands.ts';
+import { pollExecution } from './poll.ts';
 
 export default function Editor(props: PaneProps<EditorContext>) {
   const { pane, store } = props;

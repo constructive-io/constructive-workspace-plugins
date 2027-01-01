@@ -1,8 +1,9 @@
 /** Optional local companion. Browser code never imports the Node agent SDK. */
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import {
   createInference,
   getConnectedModels,

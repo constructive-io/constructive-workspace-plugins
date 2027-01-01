@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import {
   API_VERSION,
   arg,
@@ -9,8 +8,10 @@ import {
   openPane,
   updatePane,
 } from '@constructive-workspace/core';
-import type { PiChatService } from './model.ts';
+import { lazy } from 'react';
+
 import type { PiChatMachinesService, PiChatSyncService } from './continuity.ts';
+import type { PiChatService } from './model.ts';
 import type { PiChatContext } from './pane.tsx';
 
 declare module '@constructive-workspace/core' {
@@ -22,16 +23,16 @@ declare module '@constructive-workspace/core' {
 }
 
 export type { PiChatContext };
-export * from './model.ts';
 export type * from './continuity.ts';
+export * from './model.ts';
 export { ChatComposer } from './ui/composer.tsx';
-export { AssistantMessage, UserMessage } from './ui/message.tsx';
 export { StreamingMarkdown } from './ui/markdown.tsx';
+export { AssistantMessage, UserMessage } from './ui/message.tsx';
 export { QueuedPrompts } from './ui/queue.tsx';
+export { ChatSessionSettings } from './ui/settings.tsx';
 export { ThinkingBlock } from './ui/thinking.tsx';
 export { ToolCard } from './ui/tool.tsx';
 export { ChatTranscript } from './ui/transcript.tsx';
-export { ChatSessionSettings } from './ui/settings.tsx';
 
 export default defineExtension({
   id: 'pi-chat',

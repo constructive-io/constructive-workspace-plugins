@@ -2,7 +2,8 @@ import { Button } from '@constructive-io/ui/button';
 import { Card } from '@constructive-io/ui/card';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useCommandRun } from '@constructive-workspace/core/react';
-import { flowCommands, type CatalogContext } from './commands.ts';
+
+import { type CatalogContext, flowCommands } from './commands.ts';
 
 export default function Catalog({ pane }: PaneProps<CatalogContext>) {
   const refresh = useCommandRun(flowCommands.catalog);

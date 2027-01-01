@@ -17,12 +17,13 @@ pnpm dev
 Before opening a pull request, make sure all checks pass from the repository root:
 
 ```sh
+pnpm build
+pnpm lint
 pnpm typecheck
 pnpm test
-pnpm build
 ```
 
-Format modified files with Prettier (`pnpm format`).
+Format modified files with Prettier (`pnpm format`). After editing `pnpm-policy.yaml`, run `pnpm policy`.
 
 ## Plugin conventions
 
@@ -41,7 +42,7 @@ Every directory under `plugins/` is an independent workspace package that follow
 
 - Keep PRs focused and small where possible.
 - Update the plugin's `README.md` and the root `README.md` catalog when adding a new plugin or changing registered panes/commands.
-- Wait for CI checks (`typecheck`, `test`, `build`) to pass.
+- Wait for CI checks (`build`, `lint`, `typecheck`, `test`) to pass.
 
 ## Code of conduct
 

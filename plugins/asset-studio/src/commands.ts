@@ -9,7 +9,7 @@ import {
 } from '@constructive-workspace/core';
 import { PLAN_KIND } from '@constructive-workspace/plugin-building-studio';
 
-import { assetId, readAsset, referencesOf, type AssetRef } from './assets.ts';
+import { assetId, type AssetRef, readAsset, referencesOf } from './assets.ts';
 
 export const INSPECTOR_KIND = 'assets.inspector';
 

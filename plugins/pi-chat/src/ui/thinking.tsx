@@ -3,7 +3,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@constructive-io/ui/collapsible';
-import { RiBrainLine, RiArrowDownSLine } from '@remixicon/react';
+import { RiArrowDownSLine, RiBrainLine } from '@remixicon/react';
 
 export function ThinkingBlock({ text }: { text: string }) {
   return (

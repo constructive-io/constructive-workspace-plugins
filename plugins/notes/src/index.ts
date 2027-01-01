@@ -1,11 +1,10 @@
-import { lazy } from 'react';
-
 import {
   API_VERSION,
   defineExtension,
   definePane,
   pane,
 } from '@constructive-workspace/core';
+import { lazy } from 'react';
 
 import type { NotesContext } from './notes.tsx';
 

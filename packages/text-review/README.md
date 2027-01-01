@@ -22,7 +22,7 @@ Unicode word boundaries, copied raw whitespace and final-newline markers survive
 Add the installed package to Tailwind v4's sources:
 
 ```css
-@source "../node_modules/@constructive-workspace/text-review/src";
+@source "../node_modules/@constructive-workspace/text-review";
 ```
 
 Other apps can consume this package without adopting the Drafts panes. To build

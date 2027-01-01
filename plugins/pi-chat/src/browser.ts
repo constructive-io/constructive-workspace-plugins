@@ -1,5 +1,5 @@
 import { createCatalog } from './catalog.ts';
-import { emptyChat, type ChatState, type PiChatSession } from './model.ts';
+import { type ChatState, emptyChat, type PiChatSession } from './model.ts';
 
 export function createBrowserPiChatSession(url: string): PiChatSession {
   let snapshot = emptyChat;

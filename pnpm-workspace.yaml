@@ -11,18 +11,83 @@ overrides:
   '@constructive-workspace/example-terminal>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace'
   '@constructive-workspace/example-hello>@constructive-workspace/chrome': 'github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome'
 
-# A third-party release must be 2 days old before it can be installed.
+# Managed by pnpm-policy — run `pnpm-policy generate` after editing pnpm-policy.yaml.
+
+# A third-party release must be 2d old before it can be installed.
+# Most malicious releases are found and yanked well inside that window.
 minimumReleaseAge: 2880
+
+# Exempt from the wait: 11 scope glob(s), 52 first-party package(s).
+# First-party membership comes from the inventory and the names claimed in pnpm-policy.yaml.
 minimumReleaseAgeExclude:
-  - '@agentic-kit/*'
-  - '@constructive-forms/*'
-  - '@constructive-io/*'
-  - '@constructive-workspace/*'
-  - '@constructive-3d/*'
+  - "@agentic-kit/*"
+  - "@constructive-3d/*"
+  - "@constructive-db/*"
+  - "@constructive-forms/*"
+  - "@constructive-io/*"
+  - "@constructive-workspace/*"
+  - "@latex-kit/*"
+  - "@launchql/*"
+  - "@pgpm/*"
+  - "@pgpmjs/*"
+  - "@pgsql/*"
+  - 12factor-env
+  - "@inquirerer/utils"
+  - appstash
   - blocks-renderer
   - blocks-schema
+  - csv-to-pg
+  - find-and-require-package-json
+  - genomic
+  - git-changed
+  - gql-ast
+  - graphile-bucket-provisioner-plugin
+  - graphile-bulk-mutations
+  - graphile-connection-filter
+  - graphile-history
+  - graphile-i18n
+  - graphile-llm
+  - graphile-ltree
+  - graphile-meta
+  - graphile-pg-aggregates
+  - graphile-plugin-utils
+  - graphile-postgis
+  - graphile-presigned-url-plugin
+  - graphile-realtime-subscriptions
+  - graphile-schema
+  - graphile-search
+  - graphile-settings
+  - graphile-storage-registry
+  - inflekt
+  - inquirerer
   - json-renderer
   - json-schema-to-blocks
+  - komoji
+  - libpg-query
+  - makage
   - meta-to-blocks
-ignoredBuiltDependencies:
-  - esbuild
+  - mime-bytes
+  - nested-obj
+  - node-type-registry
+  - pg-cache
+  - pg-env
+  - pg-query-context
+  - pg-seed
+  - pgsql-client
+  - pgsql-deparser
+  - pgsql-parser
+  - pgsql-seed
+  - plpgsql-deparser
+  - plpgsql-parser
+  - pnpm-policy
+  - query-spec
+  - yamlize
+  - yanse
+
+# Off: transitive dependencies may resolve from git or a URL.
+blockExoticSubdeps: false
+allowBuilds:
+  esbuild: false
+  nx: false
+  protobufjs: false
+  unrs-resolver: false

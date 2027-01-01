@@ -10,27 +10,27 @@ import {
 import {
   Popover,
   PopoverContent,
-  PopoverTrigger,
   popoverSurfaceClass,
+  PopoverTrigger,
 } from '@constructive-io/ui/popover';
 import { useCardStack, useStackCards } from '@constructive-io/ui/stack';
 import {
-  panesIn,
   type JsonObject,
   type PaneNode,
   type PaneProps,
+  panesIn,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
 import { useConstructive } from '@constructive-workspace/plugin-constructive';
 import { useQuery } from '@tanstack/react-query';
 import {
+  type ComponentType,
   Suspense,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ComponentType,
 } from 'react';
 
 import {
@@ -42,7 +42,7 @@ import {
   type SwitcherOption,
 } from './connection.ts';
 import type { SheetsContext } from './index.ts';
-import { SheetsRoot, sheetsQueries } from './sheets-root.tsx';
+import { sheetsQueries, SheetsRoot } from './sheets-root.tsx';
 import { useTables } from './use-tables.ts';
 
 type Props = PaneProps<SheetsContext>;

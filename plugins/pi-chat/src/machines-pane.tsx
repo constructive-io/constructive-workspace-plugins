@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@constructive-io/ui/card';
+import type { PaneProps } from '@constructive-workspace/core';
 import {
   RiAddLine,
   RiCloudLine,
@@ -15,7 +16,7 @@ import {
   RiServerLine,
 } from '@remixicon/react';
 import { useSyncExternalStore } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
+
 import type { PiPlacement } from './continuity.ts';
 import {
   noSnapshot,

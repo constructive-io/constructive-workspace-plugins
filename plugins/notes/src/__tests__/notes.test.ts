@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
-
 import { createWorkspaceStore, findPane } from '@constructive-workspace/core';
+import { describe, expect, it } from 'vitest';
 
 import notes from '../index.ts';
 import { setText } from '../notes.tsx';

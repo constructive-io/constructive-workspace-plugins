@@ -10,15 +10,16 @@ import graph, {
   prop,
 } from '@constructive-workspace/plugin-flow-graph';
 import { expect, it, vi } from 'vitest';
+
 import { scheduleAutosave } from '../autosave.ts';
 import { executionBanner, flowVersions, persistedDraft } from '../commands.ts';
-import { pollExecution } from '../poll.ts';
 import flows, {
   createComputeAdapter,
-  flowCommands,
   type EditorContext,
   type FlowAdapter,
+  flowCommands,
 } from '../index.ts';
+import { pollExecution } from '../poll.ts';
 
 it('polls repeatedly even when refresh resolves immediately, until the run is terminal', async () => {
   vi.useFakeTimers();

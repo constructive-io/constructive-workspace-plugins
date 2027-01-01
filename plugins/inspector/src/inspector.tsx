@@ -1,5 +1,3 @@
-import { useMemo } from 'react';
-
 import { Badge } from '@constructive-io/ui/badge';
 import {
   Empty,
@@ -9,6 +7,7 @@ import {
 } from '@constructive-io/ui/empty';
 import { ScrollArea } from '@constructive-io/ui/scroll-area';
 import { useWorkspace } from '@constructive-workspace/core/react';
+import { useMemo } from 'react';
 
 import { outline } from './outline.ts';
 

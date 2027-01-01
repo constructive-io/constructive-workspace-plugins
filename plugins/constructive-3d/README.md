@@ -22,7 +22,7 @@ import { Viewport } from '@constructive-workspace/plugin-constructive-3d/viewpor
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-constructive-3d": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/constructive-3d"
+    "@constructive-workspace/plugin-constructive-3d": "^0.1.0"
   }
 }
 ```
