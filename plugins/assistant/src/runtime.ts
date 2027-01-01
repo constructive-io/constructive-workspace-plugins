@@ -114,9 +114,24 @@ const TABLE_NAME_STOPWORDS = new Set([
   'this',
   'that',
   'the',
+  'a',
+  'an',
   'my',
+  'current',
+  'live',
   'page',
   'context',
+  'status',
+  'session',
+  'state',
+  'selection',
+  'filter',
+  'filters',
+  'card',
+  'cards',
+  'tools',
+  'actions',
+  'help',
   'what',
   'forms',
   'form',
@@ -128,6 +143,13 @@ function isInformationalQuestion(prompt: string): boolean {
   const lower = prompt.toLowerCase().trim();
   if (
     /^(?:how|what|what's|whats|why|where|when|who|which|can you explain|could you explain|explain|describe|tell me|show me what|is there)\b/i.test(
+      lower
+    )
+  ) {
+    return true;
+  }
+  if (
+    /^(?:show|view|display|print|check|inspect)\s+(?:me\s+)?(?:the\s+)?(?:current\s+|live\s+)?(?:page\s+|workspace\s+)?(?:context|status|session|state|selection|filters?|cards?|tools?|actions?|help)\b/i.test(
       lower
     )
   ) {

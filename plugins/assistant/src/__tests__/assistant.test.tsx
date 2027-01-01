@@ -400,6 +400,7 @@ describe('@constructive-workspace/assistant', () => {
       for (const question of [
         'How do I publish project-brief?',
         'Show me what is on this page',
+        'Show current context',
       ]) {
         await act(async () => {
           setter?.call(textarea, question);
