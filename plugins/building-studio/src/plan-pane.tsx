@@ -1,8 +1,7 @@
-import { useId, useMemo } from 'react';
-
 import { Badge } from '@constructive-io/ui/badge';
 import type { PaneNode, PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
+import { useId, useMemo } from 'react';
 
 import { PLAN_KIND } from './commands.ts';
 import { NoBuilding } from './follow-bar.tsx';

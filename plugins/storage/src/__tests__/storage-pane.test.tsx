@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { pane } from '@constructive-workspace/core';
-import { WorkspaceProvider } from '@constructive-workspace/core/react';
 import {
   useWorkspaceDrawers,
   WorkspaceDrawerProvider,
 } from '@constructive-workspace/chrome/drawers';
+import { pane } from '@constructive-workspace/core';
+import { WorkspaceProvider } from '@constructive-workspace/core/react';
 import { createConstructiveWorkspace } from '@constructive-workspace/plugin-constructive';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';

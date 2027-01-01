@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
+import {
+  createWorkspaceStore,
+  findPane,
+  openPane,
+  type PaneNode,
+} from '@constructive-workspace/core';
 import { act, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
-import {
-  createWorkspaceStore,
-  openPane,
-  findPane,
-  type PaneNode,
-} from '@constructive-workspace/core';
-import extension from '../index.ts';
+
 import { createDemoPiChat } from '../demo.ts';
+import extension from '../index.ts';
 import type { PiChatService } from '../model.ts';
 import PiChatPane, { type PiChatContext } from '../pane.tsx';
 import SessionsPane from '../sessions-pane.tsx';

@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
+import type { PaneProps } from '@constructive-workspace/core';
 import * as React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { PaneProps } from '@constructive-workspace/core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
 import Agent from './agent-pane.tsx';
-import { createDraftsStore } from './store.ts';
 import { fingerprint, readSelection, useDraft } from './shared.tsx';
+import { createDraftsStore } from './store.ts';
 
 vi.mock('./shared.tsx', async (original) => ({
   ...(await original<typeof import('./shared.tsx')>()),

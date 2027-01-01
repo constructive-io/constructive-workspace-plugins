@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import {
   Empty,
@@ -13,17 +12,18 @@ import type { Json, PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
 import {
   FollowBar,
+  formatParameterValue,
   graphCommands,
   inspectedInputs,
-  formatParameterValue,
-  parseParameterDraft,
   isFlow,
-  parameterMetadata,
-  promotionName,
-  scopeOf,
   nodeLabel,
+  parameterMetadata,
+  parseParameterDraft,
+  promotionName,
   type Property,
+  scopeOf,
 } from '@constructive-workspace/plugin-flow-graph';
+import { useState } from 'react';
 
 function RangeParameter({
   label,

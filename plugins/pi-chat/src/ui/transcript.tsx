@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@constructive-io/ui/button';
 import { RiArrowDownLine } from '@remixicon/react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+
 import type { ChatState } from '../model.ts';
 import { AssistantMessage, UserMessage } from './message.tsx';
 

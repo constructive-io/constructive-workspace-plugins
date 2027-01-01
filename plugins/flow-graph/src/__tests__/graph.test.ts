@@ -11,35 +11,35 @@ import {
   boxHits,
   clampToViewport,
   copySteps,
+  fitZoom,
   pasteSteps,
   quickPaletteAnchor,
   toGraphPoint,
-  fitZoom,
   zoomScroll,
 } from '../editing.ts';
 import { pinOptions } from '../follow-bar.tsx';
-import { hasInlineValueChanged } from '../inline-value.tsx';
-import { wrapSubnet } from '../subnets.ts';
 import graph, {
   cardWidth,
   evaluate,
   executionSteps,
   flowPane,
+  formatParameterValue,
   graphCommands,
   inspectedInputs,
-  formatParameterValue,
+  makeExample,
   parseParameterDraft,
   parseParameterValue as parseInlineValue,
-  makeExample,
-  prop,
   previewValue,
+  prop,
+  type Scope,
   scopeOf,
   stepCard,
+  stepLayout,
   stepPorts,
   subnetCard,
-  type Scope,
-  stepLayout,
 } from '../index.ts';
+import { hasInlineValueChanged } from '../inline-value.tsx';
+import { wrapSubnet } from '../subnets.ts';
 
 describe('flow graph processes', () => {
   it.each([

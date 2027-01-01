@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
+import type { PaneProps } from '@constructive-workspace/core';
 import { FilePenLine, Moon, Settings2, Sun } from 'lucide-react';
-import { useDraft } from './shared.tsx';
+import { useState } from 'react';
+
 import { CompactPaneNavigation } from './chrome.tsx';
+import { useDraft } from './shared.tsx';
 export default function Topbar({ pane }: PaneProps) {
   const { workspace, service, snapshot } = useDraft(pane.id);
   const [mode, setMode] = useState('write');

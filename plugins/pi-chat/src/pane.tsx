@@ -1,14 +1,15 @@
-import { useState, useSyncExternalStore, type SetStateAction } from 'react';
 import { Alert, AlertDescription } from '@constructive-io/ui/alert';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
+import type { PaneProps } from '@constructive-workspace/core';
 import {
   RiArrowRightUpLine,
   RiErrorWarningLine,
   RiSparkling2Line,
 } from '@remixicon/react';
-import type { PaneProps } from '@constructive-workspace/core';
 import { motion, useReducedMotion } from 'motion/react';
+import { type SetStateAction, useState, useSyncExternalStore } from 'react';
+
 import type { PiChatService, PiChatSession } from './model.ts';
 import { ChatComposer } from './ui/composer.tsx';
 import { QueuedPrompts } from './ui/queue.tsx';

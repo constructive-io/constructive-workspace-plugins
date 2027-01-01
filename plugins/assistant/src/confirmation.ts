@@ -160,10 +160,7 @@ export function wrapPluginToolsForAssistant(
       parameters: registered.parameters,
       ...(decisionSchema ? { decision: decisionSchema } : {}),
       async execute(toolCallId, params, decision, signal, onUpdate) {
-        if (
-          options.requireSignedInForWrites &&
-          registered.effect !== 'read'
-        ) {
+        if (options.requireSignedInForWrites && registered.effect !== 'read') {
           const session = options.getSession?.();
           if (!session?.signedIn) {
             return {

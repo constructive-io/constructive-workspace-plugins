@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { chmod } from 'node:fs/promises';
+
 import type {
   AuthEvent,
   AuthPrompt,
@@ -9,13 +10,14 @@ import type {
 } from '@earendil-works/pi-ai';
 import { getApiProvider } from '@earendil-works/pi-ai/compat';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
+
 import {
-  initialInference,
   type ConnectionMethod,
   type InferenceAction,
   type InferenceLogin,
   type InferenceService,
   type InferenceSnapshot,
+  initialInference,
 } from './model.ts';
 
 export type { CredentialStore } from '@earendil-works/pi-ai';

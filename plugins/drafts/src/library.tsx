@@ -1,5 +1,3 @@
-import { useRef, useState } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
 import {
   Dialog,
@@ -9,7 +7,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@constructive-io/ui/dialog';
+import type { PaneProps } from '@constructive-workspace/core';
 import { Download, FileText, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { useRef, useState } from 'react';
+
 import { download, shortTime, useDraft } from './shared.tsx';
 import { words } from './store.ts';
 export default function Library({ pane }: PaneProps) {

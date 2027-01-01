@@ -1,6 +1,6 @@
+import { pane } from '@constructive-workspace/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { pane } from '@constructive-workspace/core';
 
 import Account from '../account-pane.tsx';
 import { createConstructiveWorkspace } from '../index.ts';

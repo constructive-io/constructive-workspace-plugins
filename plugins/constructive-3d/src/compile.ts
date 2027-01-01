@@ -1,6 +1,6 @@
 import {
-  compileScene,
   type CompiledScene,
+  compileScene,
   type Diagnostic,
 } from '@constructive-3d/core';
 

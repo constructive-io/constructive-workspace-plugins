@@ -1,6 +1,5 @@
 import './index.css';
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import chrome from '@constructive-workspace/chrome';
 import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
@@ -13,6 +12,8 @@ import drafts, { draftsAppChrome } from '@constructive-workspace/plugin-drafts';
 import { createBrowserDrafts } from '@constructive-workspace/plugin-drafts/browser';
 import inference from '@constructive-workspace/plugin-inference';
 import { createBrowserInference } from '@constructive-workspace/plugin-inference/browser';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
 let appearance: string | null = null;
 try {

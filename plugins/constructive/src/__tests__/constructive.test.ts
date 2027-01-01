@@ -1,21 +1,20 @@
+import { createWorkspaceStore, runLine } from '@constructive-workspace/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createWorkspaceStore, runLine } from '@constructive-workspace/core';
-
-import constructive, {
-  apisOnHost,
-  authApiFor,
-  createConstructive,
-  createConstructiveWorkspace,
-  type ConstructiveStorage,
-  type NamedApi,
-} from '../index.ts';
 import {
   authLinkInbox,
   authLinkUrls,
   listenForBrowserAuthLinks,
   routeAuthLink,
 } from '../auth-links.ts';
+import constructive, {
+  apisOnHost,
+  authApiFor,
+  type ConstructiveStorage,
+  createConstructive,
+  createConstructiveWorkspace,
+  type NamedApi,
+} from '../index.ts';
 
 type Sent = {
   url: string;

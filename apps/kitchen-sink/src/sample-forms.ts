@@ -1,10 +1,10 @@
 import {
   createFormsService,
   createInMemoryFormPageAdapter,
-  toFormPageContent,
   type FormsService,
+  toFormPageContent,
 } from '@constructive-workspace/forms';
-import { tableToFormDocument, type MetaTable } from 'meta-to-blocks';
+import { type MetaTable, tableToFormDocument } from 'meta-to-blocks';
 
 const CONTACTS_TABLE: MetaTable = {
   name: 'contacts',
@@ -56,7 +56,9 @@ export const SAMPLE_TABLES: MetaTable[] = [
 
 export function createKitchenSinkFormsService(): FormsService {
   const siteOrigin =
-    typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : 'http://localhost:5173';
   const contactsDoc = tableToFormDocument(CONTACTS_TABLE, {
     title: 'Contact Intake',
   });

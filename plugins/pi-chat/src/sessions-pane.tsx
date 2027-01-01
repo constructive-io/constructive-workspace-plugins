@@ -1,9 +1,10 @@
-import { useSyncExternalStore } from 'react';
 import { Button } from '@constructive-io/ui/button';
-import { RiChat3Line, RiAddLine } from '@remixicon/react';
 import { findPane, type PaneProps } from '@constructive-workspace/core';
-import type { PiChatContext } from './pane.tsx';
+import { RiAddLine, RiChat3Line } from '@remixicon/react';
+import { useSyncExternalStore } from 'react';
+
 import type { PiChatSummary } from './model.ts';
+import type { PiChatContext } from './pane.tsx';
 
 const none: PiChatSummary[] = [];
 const empty = () => none;

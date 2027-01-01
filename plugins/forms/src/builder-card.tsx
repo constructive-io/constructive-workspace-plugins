@@ -14,9 +14,9 @@ import type { MetaTable } from 'meta-to-blocks';
 import { useCallback, useState } from 'react';
 
 import {
+  type FormsService,
   getFormShareUrl,
   toFormPageSlug,
-  type FormsService,
 } from './service.ts';
 
 export const FORM_BUILDER_CARD_ID = 'forms.builder-card';
@@ -47,8 +47,7 @@ export function FormBuilderCard({
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const shareUrl =
-    publishedUrl ?? getFormShareUrl(service, slug || 'new-form');
+  const shareUrl = publishedUrl ?? getFormShareUrl(service, slug || 'new-form');
   const routePath = toFormPageSlug(slug || 'new-form', service.routePrefix);
 
   const handleCopy = useCallback(async () => {
@@ -141,7 +140,9 @@ export function FormBuilderCard({
         <FormBuilderStudio
           pageAdapter={service.adapter}
           tables={service.getTables()}
-          initialTable={initialPageId || initialPageSlug ? undefined : initialTable}
+          initialTable={
+            initialPageId || initialPageSlug ? undefined : initialTable
+          }
           initialPageId={initialPageId}
           initialPageSlug={initialPageSlug}
           formSlug={slug}

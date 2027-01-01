@@ -9,12 +9,12 @@ import {
 } from '@constructive-workspace/core';
 
 import {
+  type BuildingSpec,
   DEFAULT_BUILDING,
-  PLANS,
-  ROOFS,
   formatReport,
   normalizeBuilding,
-  type BuildingSpec,
+  PLANS,
+  ROOFS,
 } from './model.ts';
 
 export const PLAN_KIND = 'building.plan';

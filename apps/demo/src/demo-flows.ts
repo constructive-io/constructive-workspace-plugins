@@ -1,16 +1,16 @@
+import {
+  evaluate,
+  type Graph,
+  makeExample,
+  type NodeDefinition,
+  nodeDefinition,
+  type Run,
+  type Step,
+} from '@constructive-workspace/plugin-flow-graph';
 import type {
   FlowAdapter,
   FlowSummary,
 } from '@constructive-workspace/plugin-flows';
-import {
-  evaluate,
-  makeExample,
-  nodeDefinition,
-  type Graph,
-  type NodeDefinition,
-  type Run,
-  type Step,
-} from '@constructive-workspace/plugin-flow-graph';
 
 export const demoCatalog: FlowSummary[] = [
   {

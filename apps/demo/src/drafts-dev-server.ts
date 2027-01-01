@@ -1,7 +1,9 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import type { Plugin } from 'vite';
+
 import { createDraftsNode } from '../../../plugins/drafts/src/node.ts';
 
 export function draftsDevServer(): Plugin {

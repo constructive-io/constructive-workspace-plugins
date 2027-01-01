@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
 import {
   createWorkspaceStore,
   panesIn,
   updatePane,
   walk,
 } from '@constructive-workspace/core';
+import { describe, expect, it } from 'vitest';
+
 import drafts from './index.tsx';
 import { createDraftsStore } from './store.ts';
 

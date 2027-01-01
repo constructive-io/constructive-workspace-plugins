@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Annotation, EditorState, Transaction } from '@codemirror/state';
-import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
-import type { PaneProps } from '@constructive-workspace/core';
+import { Annotation, EditorState, Transaction } from '@codemirror/state';
+import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { Button } from '@constructive-io/ui/button';
+import type { PaneProps } from '@constructive-workspace/core';
+import { SelectionToolbar } from '@constructive-workspace/text-review';
 import {
   ArrowUpRight,
   BookmarkPlus,
@@ -14,16 +14,17 @@ import {
   GitCompareArrows,
   Sparkles,
 } from 'lucide-react';
-import { SelectionToolbar } from '@constructive-workspace/text-review';
+import { useEffect, useRef, useState } from 'react';
+
+import { PasteVersionDialog } from './paste-dialog.tsx';
 import {
-  EmptyDraft,
   download,
+  type DraftContext,
+  EmptyDraft,
   fingerprint,
   useDraft,
-  type DraftContext,
 } from './shared.tsx';
 import { words } from './store.ts';
-import { PasteVersionDialog } from './paste-dialog.tsx';
 
 const editorTheme = EditorView.theme({
   '&': {

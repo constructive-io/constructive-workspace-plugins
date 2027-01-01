@@ -1,64 +1,64 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import { Input } from '@constructive-io/ui/input';
+import {
+  Popover,
+  PopoverContent,
+  popoverSurfaceClass,
+  PopoverTrigger,
+} from '@constructive-io/ui/popover';
 import type {
   PaneNode,
   PaneProps,
   WorkspaceStore,
 } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { graphCommands, isFlow } from './commands.ts';
 import { nodeDefinition } from './definitions.ts';
-import { InlineValue } from './inline-value.tsx';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  popoverSurfaceClass,
-} from '@constructive-io/ui/popover';
 import {
   boxHits,
   clampToViewport,
   copySteps,
   fitZoom,
+  type GraphFragment,
   paletteMime,
+  type Point,
   quickPaletteAnchor,
   toGraphPoint,
   zoomScroll,
-  type GraphFragment,
-  type Point,
 } from './editing.ts';
-import { NodePalette } from './palette.tsx';
+import { InlineValue } from './inline-value.tsx';
 import {
-  EDITOR_KIND,
   cardWidth,
+  EDITOR_KIND,
   executionSteps,
+  type FlowContext,
   inputName,
   inspectedInputs,
   nodeLabel,
   outputName,
+  type Port,
   portRows,
   previewValue,
   scopeOf,
+  type Step,
   stepCard,
   stepHeight,
-  stepPorts,
   stepLayout,
+  stepPorts,
   subnetCard,
-  type FlowContext,
-  type Port,
-  type Step,
 } from './model.ts';
+import { NodePalette } from './palette.tsx';
 
 const { width: defaultWidth, header, row, result: resultHeight } = stepCard;
 const canvasPadding = 10;

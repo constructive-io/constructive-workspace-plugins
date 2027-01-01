@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { updatePane, type PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
-import { Check, GitCompareArrows } from 'lucide-react';
+import { type PaneProps, updatePane } from '@constructive-workspace/core';
 import {
-  TextDiff,
   textChanges,
+  TextDiff,
   type TextDiffView,
   type TextGranularity,
 } from '@constructive-workspace/text-review';
+import { Check, GitCompareArrows } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+
+import { type DraftReviewSession, readReview } from './session.ts';
 import {
+  type DraftContext,
   EmptyDraft,
   shortTime,
   useDraft,
-  type DraftContext,
 } from './shared.tsx';
-import { readReview, type DraftReviewSession } from './session.ts';
 
 const picker =
   'max-w-full min-w-0 rounded-lg border-0 bg-muted/40 px-3 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring';

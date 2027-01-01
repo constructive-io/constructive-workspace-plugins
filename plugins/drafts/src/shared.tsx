@@ -1,14 +1,15 @@
-import { useSyncExternalStore } from 'react';
+import { Button } from '@constructive-io/ui/button';
 import {
   useFollowed,
   useWorkspace,
   useWorkspaceStore,
 } from '@constructive-workspace/core/react';
-import { Button } from '@constructive-io/ui/button';
 import { FilePenLine } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+
 import type { DraftAgent } from './agent.ts';
-import type { DraftsStore } from './store.ts';
 import type { DraftsSession } from './session.ts';
+import type { DraftsStore } from './store.ts';
 
 export type DraftsService = {
   documents: DraftsStore;

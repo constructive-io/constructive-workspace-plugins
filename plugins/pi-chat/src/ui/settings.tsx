@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import {
   Select,
@@ -7,6 +6,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@constructive-io/ui/select';
+import { useId } from 'react';
+
 import type { ChatSettings } from '../model.ts';
 
 function Picker({

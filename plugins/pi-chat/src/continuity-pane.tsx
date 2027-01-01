@@ -7,10 +7,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@constructive-io/ui/card';
+import type { PaneProps } from '@constructive-workspace/core';
 import { RiChat3Line, RiRefreshLine } from '@remixicon/react';
 import { useSyncExternalStore } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
-import type { PiChatSummary } from './model.ts';
+
 import {
   noSnapshot,
   noSubscription,
@@ -18,6 +18,7 @@ import {
   PaneError,
   usePaneAction,
 } from './continuity-ui.tsx';
+import type { PiChatSummary } from './model.ts';
 
 const emptySessions: PiChatSummary[] = [];
 const noSessions = () => emptySessions;

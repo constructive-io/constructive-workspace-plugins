@@ -1,6 +1,3 @@
-import { lazy } from 'react';
-import { Globe, UserCircle2 } from 'lucide-react';
-
 import {
   API_VERSION,
   createWorkspaceStore,
@@ -10,6 +7,8 @@ import {
   row,
   type WorkspaceOptions,
 } from '@constructive-workspace/core';
+import { Globe, UserCircle2 } from 'lucide-react';
+import { lazy } from 'react';
 
 import type { AccountContext } from './account-pane.tsx';
 import {
@@ -18,9 +17,9 @@ import {
   routeAuthLink,
 } from './auth-links.ts';
 import {
-  createConstructive,
   type ConstructiveOptions,
   type ConstructiveStorage,
+  createConstructive,
 } from './client.ts';
 import * as commands from './commands.ts';
 import {

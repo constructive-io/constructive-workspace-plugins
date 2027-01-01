@@ -1,19 +1,18 @@
-import { useState } from 'react';
-
 import { Button } from '@constructive-io/ui/button';
 import { Slider } from '@constructive-io/ui/slider';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useFollowed, useWorkspace } from '@constructive-workspace/core/react';
+import { useState } from 'react';
 
 import { PLAN_KIND, resetBuilding, setBuilding } from './commands.ts';
 import { FollowBar, NoBuilding } from './follow-bar.tsx';
 import {
   BUILDING_LIMITS,
-  PLANS,
-  ROOFS,
-  normalizeBuilding,
-  roofOf,
   type BuildingSpec,
+  normalizeBuilding,
+  PLANS,
+  roofOf,
+  ROOFS,
 } from './model.ts';
 import { PLAN_LABELS } from './plan-labels.ts';
 

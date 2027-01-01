@@ -1,13 +1,14 @@
-import { lazy } from 'react';
 import {
   API_VERSION,
   defineExtension,
   definePane,
 } from '@constructive-workspace/core';
+import { lazy } from 'react';
+
 import {
-  flowCommands,
   type CatalogContext,
   type EditorContext,
+  flowCommands,
 } from './commands.ts';
 
 export default defineExtension({
@@ -55,7 +56,7 @@ export {
   type FlowSummary,
 } from './adapter.ts';
 export {
-  flowCommands,
   type CatalogContext,
   type EditorContext,
+  flowCommands,
 } from './commands.ts';

@@ -1,12 +1,12 @@
-import { lazy } from 'react';
 import {
   API_VERSION,
   defineExtension,
   definePane,
 } from '@constructive-workspace/core';
+import { lazy } from 'react';
 
 import { graphCommands } from './commands.ts';
-import { makeExample, type FlowContext } from './model.ts';
+import { type FlowContext, makeExample } from './model.ts';
 
 export default defineExtension({
   id: 'graph',
@@ -21,8 +21,8 @@ export default defineExtension({
   commands: graphCommands,
 });
 
-export * from './commands.ts';
-export * from './model.ts';
-export * from './definitions.ts';
 export { GraphCanvas } from './canvas.tsx';
+export * from './commands.ts';
+export * from './definitions.ts';
 export { FollowBar } from './follow-bar.tsx';
+export * from './model.ts';

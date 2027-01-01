@@ -1,11 +1,7 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
-
 import {
   API_VERSION,
-  content,
   column,
+  content,
   createWorkspaceStore,
   defineExtension,
   definePane,
@@ -15,6 +11,9 @@ import {
   type WorkspaceState,
 } from '@constructive-workspace/core';
 import { useWorkspace } from '@constructive-workspace/core/react';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
 
 import inspector, { outline } from '../index.ts';
 import Inspector from '../inspector.tsx';

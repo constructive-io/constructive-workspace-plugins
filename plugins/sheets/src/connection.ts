@@ -5,8 +5,8 @@ import {
 } from '@constructive-io/sdk';
 import {
   checkApi,
-  isSafeForSession,
   type Constructive,
+  isSafeForSession,
   type NamedApi,
 } from '@constructive-workspace/plugin-constructive';
 

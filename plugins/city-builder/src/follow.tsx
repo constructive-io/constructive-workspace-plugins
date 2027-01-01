@@ -14,7 +14,7 @@ import {
 import type { PaneNode, PaneProps } from '@constructive-workspace/core';
 import { shallowEqual, useWorkspace } from '@constructive-workspace/core/react';
 
-import { PLAN_KIND, cityPanes } from './commands.ts';
+import { cityPanes, PLAN_KIND } from './commands.ts';
 
 // The city this pane shows, as a quiet menu: follow the active plan or pin one.
 export function FollowLine({

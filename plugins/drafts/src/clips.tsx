@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import type { PaneProps } from '@constructive-workspace/core';
 import { Button } from '@constructive-io/ui/button';
+import type { PaneProps } from '@constructive-workspace/core';
 import { Copy, Quote, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+
 import { EmptyDraft, shortTime, useDraft } from './shared.tsx';
 export default function Clips({ pane }: PaneProps) {
   const { store, doc } = useDraft(pane.id);

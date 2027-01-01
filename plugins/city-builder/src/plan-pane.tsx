@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
-
 import type { PaneNode, PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
+import { useMemo } from 'react';
 
 import { PLAN_KIND } from './commands.ts';
 import { NoCity } from './follow.tsx';

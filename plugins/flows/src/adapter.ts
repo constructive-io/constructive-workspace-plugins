@@ -5,9 +5,9 @@ import type {
   JsonValue,
 } from '@constructive-workspace/plugin-constructive';
 import {
-  stepPorts,
   type Graph,
   type Run,
+  stepPorts,
 } from '@constructive-workspace/plugin-flow-graph';
 
 export type FlowSummary = {

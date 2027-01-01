@@ -1,7 +1,10 @@
 import './index.css';
 
 import { PortalRoot } from '@constructive-io/ui/portal';
-import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
+import {
+  CardStackProvider,
+  CardStackViewport,
+} from '@constructive-io/ui/stack';
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
 import assistant, {
   createAssistantService,

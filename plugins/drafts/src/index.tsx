@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import {
   API_VERSION,
   arg,
@@ -17,14 +16,16 @@ import {
   tabs,
   updatePane,
 } from '@constructive-workspace/core';
-import type { DraftContext, DraftsService } from './shared.tsx';
+import { lazy } from 'react';
+
 import { WritingPaneFrame } from './chrome.tsx';
-import type { DraftsSession, DraftReviewSession } from './session.ts';
-export { draftsAppChrome } from './chrome.tsx';
-export type { DraftsService, DraftContext, DraftSelection } from './shared.tsx';
+import type { DraftReviewSession, DraftsSession } from './session.ts';
+import type { DraftContext, DraftsService } from './shared.tsx';
 export type { DraftAgent, DraftAgentRequest } from './agent.ts';
-export * from './store.ts';
 export { createDraftsAgent } from './agent.ts';
+export { draftsAppChrome } from './chrome.tsx';
+export type { DraftContext, DraftSelection, DraftsService } from './shared.tsx';
+export * from './store.ts';
 
 declare module '@constructive-workspace/core' {
   interface WorkspaceServices {

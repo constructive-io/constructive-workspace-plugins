@@ -3,11 +3,11 @@ import {
   defineCommand,
   idsIn,
   insertBeside,
+  type JsonObject,
   pane,
   panesIn,
   updatePane,
   withIds,
-  type JsonObject,
   type WorkspaceState,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
@@ -15,12 +15,12 @@ import {
 import {
   asText,
   names,
-  recordOf,
-  tableOf,
-  tables as samples,
   type RecordContext,
+  recordOf,
   type TableContext,
   type TableName,
+  tableOf,
+  tables as samples,
 } from './model.ts';
 
 const tableArg = arg.enum(names);

@@ -7,9 +7,9 @@ import {
   createPageContextRegistry,
   pageContext,
   PageContextProvider,
+  type PluginContextAction,
   usePageContext,
   useRegisterPluginContext,
-  type PluginContextAction,
 } from '../index.ts';
 
 (

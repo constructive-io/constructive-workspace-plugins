@@ -3,6 +3,7 @@ import {
   API_VERSION,
   arg,
   column,
+  type ContentRoot,
   defineCommand,
   defineExtension,
   definePane,
@@ -16,7 +17,6 @@ import {
   updateNode,
   updatePane,
   withIds,
-  type ContentRoot,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
 import { constructiveOf } from '@constructive-workspace/plugin-constructive';

@@ -1,10 +1,10 @@
 import {
-  emptyChat,
-  reduceChat,
   type ChatEvent,
   type ChatState,
+  emptyChat,
   type PiChatSession,
   type Prompt,
+  reduceChat,
 } from './model.ts';
 
 export function createSession(

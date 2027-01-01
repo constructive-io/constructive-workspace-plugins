@@ -1,4 +1,3 @@
-import { toObject, visibleObjects } from '../objects.ts';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -7,6 +6,7 @@ import {
   isDatabaseId,
   type StorageTransport,
 } from '../api.ts';
+import { toObject, visibleObjects } from '../objects.ts';
 
 const db = '3f84179d-c128-4db3-b464-7a0b81ef4901';
 const ticket = {

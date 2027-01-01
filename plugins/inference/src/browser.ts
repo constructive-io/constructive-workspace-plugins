@@ -1,7 +1,7 @@
 import {
-  initialInference,
   type InferenceService,
   type InferenceSnapshot,
+  initialInference,
 } from './model.ts';
 
 export function createBrowserInference(url: string): InferenceService {

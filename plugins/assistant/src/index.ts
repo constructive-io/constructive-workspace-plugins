@@ -17,39 +17,33 @@ import { lazy } from 'react';
 
 import type { AssistantService } from './runtime.ts';
 
-export {
-  AssistantPanel,
-  type AssistantPanelProps,
-} from './assistant-pane.tsx';
-
+export { AssistantPanel, type AssistantPanelProps } from './assistant-pane.tsx';
 export {
   CONFIRMATION_DECISION_SCHEMA,
+  type ConfirmationDecision,
   hasBulkParams,
   isBulkActionDescriptor,
+  type PendingConfirmationRequest,
   requiresConfirmation,
   wrapPluginToolsForAssistant,
-  type ConfirmationDecision,
-  type PendingConfirmationRequest,
   type WrapPluginToolsOptions,
 } from './confirmation.ts';
-
 export {
-  buildAssistantContextSummary,
-  buildAssistantSystemPrompt,
-  resolveConstructiveSession,
   type AssistantActivePaneInfo,
   type AssistantCardInfo,
   type AssistantContextSummary,
   type AssistantSessionInfo,
+  buildAssistantContextSummary,
   type BuildAssistantContextSummaryInput,
+  buildAssistantSystemPrompt,
+  resolveConstructiveSession,
 } from './context.ts';
-
 export {
+  type AssistantService,
   createAssistantService,
+  type CreateAssistantServiceOptions,
   createLocalAssistantStreamFn,
   DEFAULT_ASSISTANT_MODEL,
-  type AssistantService,
-  type CreateAssistantServiceOptions,
 } from './runtime.ts';
 
 export type AssistantPaneContext = {

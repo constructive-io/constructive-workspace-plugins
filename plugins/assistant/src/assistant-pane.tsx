@@ -1,7 +1,7 @@
 import { Agent, type AgentEvent } from '@agentic-kit/agent';
 import {
-  injectDeferralResults,
   type AssistantMessage,
+  injectDeferralResults,
   type Message,
   type ToolCallContent,
   type ToolResultMessage,
@@ -10,16 +10,16 @@ import { Alert, AlertDescription } from '@constructive-io/ui/alert';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import {
+  type CardSpec,
   useOptionalCardStack,
   useStackCards,
-  type CardSpec,
 } from '@constructive-io/ui/stack';
 import type { PaneProps, WorkspaceStore } from '@constructive-workspace/core';
 import {
   pageContext,
+  type RegisteredPluginAction,
   usePageContext,
   useRegisterPluginContext,
-  type RegisteredPluginAction,
 } from '@constructive-workspace/page-context';
 import type { ConstructiveSnapshot } from '@constructive-workspace/plugin-constructive';
 import {
@@ -50,24 +50,21 @@ import {
 
 import {
   CONFIRMATION_DECISION_SCHEMA,
+  type ConfirmationDecision,
   hasBulkParams,
   isBulkActionDescriptor,
-  wrapPluginToolsForAssistant,
-  type ConfirmationDecision,
   type PendingConfirmationRequest,
+  wrapPluginToolsForAssistant,
 } from './confirmation.ts';
 import {
+  type AssistantContextSummary,
+  type AssistantSessionInfo,
   buildAssistantContextSummary,
   buildAssistantSystemPrompt,
   resolveConstructiveSession,
-  type AssistantContextSummary,
-  type AssistantSessionInfo,
 } from './context.ts';
 import type { AssistantPaneContext } from './index.ts';
-import {
-  createAssistantService,
-  type AssistantService,
-} from './runtime.ts';
+import { type AssistantService, createAssistantService } from './runtime.ts';
 
 function CardStackObserver({
   onCardsChange,
@@ -189,7 +186,8 @@ export function AssistantPanel({
   registrationId = 'assistant:panel',
 }: AssistantPanelProps) {
   const fallbackService = useMemo(() => createAssistantService(), []);
-  const service = providedService ?? store?.services.assistant ?? fallbackService;
+  const service =
+    providedService ?? store?.services.assistant ?? fallbackService;
 
   const { plugins, actions, scan } = usePageContext();
   const optionalStack = useOptionalCardStack();
@@ -255,7 +253,15 @@ export function AssistantPanel({
       openCards,
       session,
     });
-  }, [plugins, actions, contextVersion, scan, workspaceState, openCards, session]);
+  }, [
+    plugins,
+    actions,
+    contextVersion,
+    scan,
+    workspaceState,
+    openCards,
+    session,
+  ]);
 
   const contextSummaryRef = useRef(contextSummary);
   contextSummaryRef.current = contextSummary;
@@ -695,7 +701,9 @@ export function AssistantPanel({
               <span className="text-muted-foreground">Filters</span>
               <code className="truncate font-mono text-foreground">
                 {filterEntries.length > 0
-                  ? filterEntries.map(([k, v]) => `${k}=${String(v)}`).join(', ')
+                  ? filterEntries
+                      .map(([k, v]) => `${k}=${String(v)}`)
+                      .join(', ')
                   : 'none'}
               </code>
             </div>
@@ -711,7 +719,8 @@ export function AssistantPanel({
               <span className="text-muted-foreground">Open card</span>
               <code className="truncate font-mono text-foreground">
                 {contextSummary.openCard
-                  ? contextSummary.openCard.title ?? contextSummary.openCard.id
+                  ? (contextSummary.openCard.title ??
+                    contextSummary.openCard.id)
                   : 'none'}
               </code>
             </div>
@@ -737,7 +746,8 @@ export function AssistantPanel({
               Ask about this workspace or run an action
             </p>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Reads live page context and runs plugin actions under your session.
+              Reads live page context and runs plugin actions under your
+              session.
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {suggestedPrompts.map((prompt) => (
@@ -776,7 +786,9 @@ export function AssistantPanel({
                 <div key={`msg-${index}`} className="space-y-1.5">
                   {calls.map((call) => {
                     const result = toolResultsById.get(call.id);
-                    const resultText = result ? extractMessageText(result) : null;
+                    const resultText = result
+                      ? extractMessageText(result)
+                      : null;
                     return (
                       <div
                         key={call.id}

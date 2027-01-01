@@ -10,10 +10,10 @@ import {
 
 import {
   CITY_LIMITS,
+  type CitySpec,
   DEFAULT_CITY,
   normalizeCity,
   summary,
-  type CitySpec,
 } from './model.ts';
 
 export const PLAN_KIND = 'city.plan';

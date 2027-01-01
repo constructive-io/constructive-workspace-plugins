@@ -1,4 +1,3 @@
-import { ArrowUpRight, Globe, UserCircle2 } from 'lucide-react';
 import { Button } from '@constructive-io/ui/button';
 import {
   SectionHeading,
@@ -6,9 +5,14 @@ import {
   SettingsRow,
 } from '@constructive-workspace/chrome/settings';
 import type { SettingsSectionProps } from '@constructive-workspace/core';
+import { ArrowUpRight, Globe, UserCircle2 } from 'lucide-react';
+
 import { useConstructive } from './use-constructive.ts';
 
-function openPaneFromSettings(store: SettingsSectionProps['store'], kind: string) {
+function openPaneFromSettings(
+  store: SettingsSectionProps['store'],
+  kind: string
+) {
   if (store.getState().overlay.length > 0) {
     store.run('workspace.dismiss');
   }

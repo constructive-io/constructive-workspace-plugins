@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import type { PaneProps } from '@constructive-workspace/core';
@@ -10,6 +8,7 @@ import {
   NoBuilding,
 } from '@constructive-workspace/plugin-building-studio/followers';
 import { RiAttachment2, RiCloseLine } from '@remixicon/react';
+import { useState } from 'react';
 
 import {
   ASSET_DRAG_TYPE,

@@ -6,14 +6,14 @@ import {
 } from '@constructive-io/data/page-context';
 import {
   createContext,
+  type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useSyncExternalStore,
-  type ReactNode,
-  type RefObject,
 } from 'react';
 
 import {
@@ -133,7 +133,7 @@ export function usePageContext(): UsePageContextResult {
   const toAgentTools = useCallback(() => registry.toAgentTools(), [registry]);
 
   const invokeAction = useCallback(
-    <TDetails = unknown>(
+    <TDetails = unknown,>(
       name: string,
       params?: Record<string, unknown>,
       options?: InvokeActionOptions<TDetails>

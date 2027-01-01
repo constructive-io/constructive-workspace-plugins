@@ -9,12 +9,12 @@ import {
 import { Input } from '@constructive-io/ui/input';
 import { Label } from '@constructive-io/ui/label';
 import {
-  BucketConfigSheet,
-  objectDisplayName,
-  StorageBrowser,
   type BucketConfigMode,
+  BucketConfigSheet,
   type BucketConfigValue,
+  objectDisplayName,
   type ObjectSort,
+  StorageBrowser,
   type StorageObject,
   type UploadItem,
 } from '@constructive-io/ui/storage';
@@ -25,19 +25,19 @@ import {
   useConstructive,
 } from '@constructive-workspace/plugin-constructive';
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
 
 import {
+  type Bucket,
   isDatabaseId,
   liveStorage,
-  type Bucket,
   type Storage,
   type StoredFile,
 } from './api.ts';

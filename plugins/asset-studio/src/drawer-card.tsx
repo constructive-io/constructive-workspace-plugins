@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { Button } from '@constructive-io/ui/button';
 import {
   Card,
@@ -14,8 +12,9 @@ import {
   RiFileLine,
   RiImageLine,
 } from '@remixicon/react';
+import type { ReactNode } from 'react';
 
-import { ASSET_DRAG_TYPE, assetId, isMedia, type AssetRef } from './assets.ts';
+import { ASSET_DRAG_TYPE, assetId, type AssetRef, isMedia } from './assets.ts';
 
 export function DrawerCard({
   title,

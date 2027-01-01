@@ -8,7 +8,8 @@ import {
   FollowBar,
   isLiveExecution,
 } from '@constructive-workspace/plugin-flow-graph';
-import { flowCommands, type EditorContext } from './commands.ts';
+
+import { type EditorContext, flowCommands } from './commands.ts';
 
 export default function Executions({ pane, store }: PaneProps) {
   const { leader: followed } = useFollowed(pane.id);

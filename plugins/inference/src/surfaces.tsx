@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import {
   SectionHeading,
   SettingsGroup,
@@ -8,6 +7,8 @@ import type {
   OnboardingStepProps,
   SettingsSectionProps,
 } from '@constructive-workspace/core';
+import { useEffect } from 'react';
+
 import { ProviderConnection, useInference } from './connection.tsx';
 import type { InferenceService } from './model.ts';
 

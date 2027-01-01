@@ -1,10 +1,11 @@
-import { lazy } from 'react';
 import {
   API_VERSION,
   defineExtension,
   definePane,
 } from '@constructive-workspace/core';
 import { RiKey2Line } from '@remixicon/react';
+import { lazy } from 'react';
+
 import type { InferenceService } from './model.ts';
 import {
   InferenceOnboardingStep,
@@ -17,8 +18,8 @@ declare module '@constructive-workspace/core' {
   }
 }
 
-export * from './model.ts';
 export { ProviderConnection, useInference } from './connection.tsx';
+export * from './model.ts';
 export { InferenceOnboardingStep, InferenceSettingsSection };
 
 export default defineExtension({

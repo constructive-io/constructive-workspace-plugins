@@ -1,10 +1,9 @@
-import { lazy } from 'react';
-
 import {
   API_VERSION,
   defineExtension,
   definePane,
 } from '@constructive-workspace/core';
+import { lazy } from 'react';
 
 export { outline, type OutlineLine } from './outline.ts';
 

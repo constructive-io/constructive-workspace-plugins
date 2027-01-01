@@ -1,5 +1,6 @@
-import { useState } from 'react';
 import type { Json } from '@constructive-workspace/core';
+import { useState } from 'react';
+
 import { formatParameterValue, parseParameterValue } from './model.ts';
 
 export function hasInlineValueChanged(next: Json, value: Json) {

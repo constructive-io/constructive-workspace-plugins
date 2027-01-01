@@ -1,12 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import type { InferenceAction, InferenceService } from './model.ts';
 
+export type { CredentialStore } from './runtime.ts';
 export {
   createInference,
   createInferenceService,
   getConnectedModels,
 } from './runtime.ts';
-export type { CredentialStore } from './runtime.ts';
 
 function parse(value: unknown): InferenceAction | undefined {
   if (!value || typeof value !== 'object' || !('action' in value)) return;

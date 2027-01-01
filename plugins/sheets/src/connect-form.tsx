@@ -6,7 +6,7 @@ import type { WorkspaceStore } from '@constructive-workspace/core';
 import { useConstructive } from '@constructive-workspace/plugin-constructive';
 import { useId, useState } from 'react';
 
-import { connectionEntry, PRESETS, type ConnectInput } from './connection.ts';
+import { type ConnectInput, connectionEntry, PRESETS } from './connection.ts';
 import { connectSheets } from './index.ts';
 
 export function ConnectForm({ store }: { store: WorkspaceStore }) {

@@ -8,11 +8,12 @@ import {
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import ContinuityPane from '../continuity-pane.tsx';
+
 import type {
   PiChatMachinesSnapshot,
   PiChatSyncSnapshot,
 } from '../continuity.ts';
+import ContinuityPane from '../continuity-pane.tsx';
 import { createDemoPiChat } from '../demo.ts';
 import extension from '../index.ts';
 import MachinesPane from '../machines-pane.tsx';

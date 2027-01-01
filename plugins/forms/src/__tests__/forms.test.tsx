@@ -115,7 +115,10 @@ describe('@constructive-workspace/forms', () => {
     try {
       await act(async () => {
         root.render(
-          <PageContextProvider registry={registry} scope={{ databaseId: 'db-1' }}>
+          <PageContextProvider
+            registry={registry}
+            scope={{ databaseId: 'db-1' }}
+          >
             <CardStackProvider>
               <FormsPane
                 pane={{
@@ -143,7 +146,9 @@ describe('@constructive-workspace/forms', () => {
       );
 
       const snapshot = registry.getSnapshot(host);
-      expect(snapshot.dom.views.some((v) => v.view === 'forms.list')).toBe(true);
+      expect(snapshot.dom.views.some((v) => v.view === 'forms.list')).toBe(
+        true
+      );
       expect(snapshot.plugins.some((p) => p.pluginId === 'forms')).toBe(true);
       expect(snapshot.actions.map((a) => a.name)).toContain('forms_publish');
 
@@ -207,7 +212,9 @@ describe('@constructive-workspace/forms', () => {
     });
     const activeAfterSecond = await adapter.getActiveCommitId?.();
     const pagesAfterSecond = await adapter.listFormPages!();
-    expect(pagesAfterSecond.every((p) => p.commitId === activeAfterSecond)).toBe(true);
+    expect(
+      pagesAfterSecond.every((p) => p.commitId === activeAfterSecond)
+    ).toBe(true);
 
     // Saving a new draft on the first form keeps its published snapshot live
     const first = pagesAfterSecond.find((p) => p.formSlug === 'first')!;

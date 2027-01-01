@@ -4,14 +4,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
+
 import { afterEach, expect, it, vi } from 'vitest';
+
+import type { InferenceAction, InferenceService } from './model.ts';
 import {
   createInference,
   createInferenceService,
   getConnectedModels,
   serveInference,
 } from './node.ts';
-import type { InferenceAction, InferenceService } from './model.ts';
 
 const cleanup: (() => Promise<void>)[] = [];
 const fakeKey = 'test-not-a-real-api-key';

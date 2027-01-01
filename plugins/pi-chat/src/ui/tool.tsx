@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Badge } from '@constructive-io/ui/badge';
 import { Button } from '@constructive-io/ui/button';
 import {
@@ -13,6 +12,8 @@ import {
   RiShieldCheckLine,
   RiTerminalBoxLine,
 } from '@remixicon/react';
+import { useState } from 'react';
+
 import type { Tool } from '../model.ts';
 
 const labels = {

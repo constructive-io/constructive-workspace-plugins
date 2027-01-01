@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-
 import { Textarea } from '@constructive-io/ui/textarea';
 import {
-  updateNode,
   type PaneNode,
   type PaneProps,
   type SplitNode,
+  updateNode,
   type WorkspaceStore,
 } from '@constructive-workspace/core';
+import { useEffect, useRef, useState } from 'react';
 
 export type NotesContext = { text?: string };
 

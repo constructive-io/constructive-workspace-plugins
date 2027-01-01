@@ -1,24 +1,19 @@
 // @vitest-environment jsdom
-import {
-  CardStackProvider,
-  useCardStack,
-} from '@constructive-io/ui/stack';
-import {
-  createWorkspaceStore,
-  findPane,
-} from '@constructive-workspace/core';
+import { CardStackProvider, useCardStack } from '@constructive-io/ui/stack';
+import { createWorkspaceStore, findPane } from '@constructive-workspace/core';
 import {
   createPageContextRegistry,
   pageContext,
   PageContextProvider,
-  useRegisterPluginContext,
   type PluginContextAction,
+  useRegisterPluginContext,
 } from '@constructive-workspace/page-context';
 import { act, StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 
 import assistantExtension, {
+  type AssistantPaneContext,
   AssistantPanel,
   buildAssistantContextSummary,
   buildAssistantSystemPrompt,
@@ -26,7 +21,6 @@ import assistantExtension, {
   hasBulkParams,
   requiresConfirmation,
   wrapPluginToolsForAssistant,
-  type AssistantPaneContext,
 } from '../index.ts';
 
 (
@@ -466,20 +460,26 @@ describe('@constructive-workspace/assistant', () => {
     });
 
     expect(
-      (findPane(store.getState(), 'assistant-panel')?.context as AssistantPaneContext)
-        ?.collapsed
+      (
+        findPane(store.getState(), 'assistant-panel')
+          ?.context as AssistantPaneContext
+      )?.collapsed
     ).toBe(false);
 
     store.run('assistant.collapse', { id: 'assistant-panel' });
     expect(
-      (findPane(store.getState(), 'assistant-panel')?.context as AssistantPaneContext)
-        ?.collapsed
+      (
+        findPane(store.getState(), 'assistant-panel')
+          ?.context as AssistantPaneContext
+      )?.collapsed
     ).toBe(true);
 
     store.run('assistant.toggle', { id: 'assistant-panel' });
     expect(
-      (findPane(store.getState(), 'assistant-panel')?.context as AssistantPaneContext)
-        ?.collapsed
+      (
+        findPane(store.getState(), 'assistant-panel')
+          ?.context as AssistantPaneContext
+      )?.collapsed
     ).toBe(false);
   });
 
@@ -528,7 +528,10 @@ describe('@constructive-workspace/assistant', () => {
     try {
       await act(async () => {
         root.render(
-          <PageContextProvider registry={registry} scope={{ databaseId: 'db-1' }}>
+          <PageContextProvider
+            registry={registry}
+            scope={{ databaseId: 'db-1' }}
+          >
             <CardStackProvider>
               <WorkspaceHarness
                 onDestructiveExecute={onDestructive}

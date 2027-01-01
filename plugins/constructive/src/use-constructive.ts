@@ -1,6 +1,5 @@
-import { useSyncExternalStore } from 'react';
-
 import type { WorkspaceStore } from '@constructive-workspace/core';
+import { useSyncExternalStore } from 'react';
 
 import type { Constructive, ConstructiveSnapshot } from './client.ts';
 import { constructiveOf } from './commands.ts';

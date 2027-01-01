@@ -1,12 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
+
 import { piHarness } from '@agentic-kit/pi';
 import { expect, it, vi } from 'vitest';
+
 import {
   createPiHarnessSession,
   loadPiRuntime,
-  servePiChat,
   type PiChatHost,
+  servePiChat,
 } from '../node.ts';
 import { createSession } from '../session.ts';
 

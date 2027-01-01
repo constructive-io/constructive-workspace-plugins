@@ -1,9 +1,9 @@
 import type { AgentOptions } from '@agentic-kit/agent';
 import {
-  createAssistantMessage,
-  createAssistantMessageEventStream,
   type AssistantMessage,
   type Context,
+  createAssistantMessage,
+  createAssistantMessageEventStream,
   type JsonValue,
   type Message,
   type ModelDescriptor,
@@ -53,7 +53,9 @@ function getUserMessageText(message: Message): string {
     .join('\n');
 }
 
-function getToolResultText(message: Extract<Message, { role: 'toolResult' }>): string {
+function getToolResultText(
+  message: Extract<Message, { role: 'toolResult' }>
+): string {
   return message.content
     .filter((block) => block.type === 'text')
     .map((block) => block.text)
@@ -63,9 +65,14 @@ function getToolResultText(message: Extract<Message, { role: 'toolResult' }>): s
 function parseExplicitToolCommand(
   input: string,
   tools: readonly ToolDefinition[]
-): { tool: ToolDefinition; args: Record<string, JsonValue | undefined> } | null {
+): {
+  tool: ToolDefinition;
+  args: Record<string, JsonValue | undefined>;
+} | null {
   const trimmed = input.trim();
-  const match = trimmed.match(/^(?:\/run\s+)?([a-zA-Z0-9_.-]+)(?:\s+([\s\S]+))?$/);
+  const match = trimmed.match(
+    /^(?:\/run\s+)?([a-zA-Z0-9_.-]+)(?:\s+([\s\S]+))?$/
+  );
   if (!match) return null;
   const [, rawName, rawArgs] = match;
   const tool = tools.find((t) => t.name === rawName);
@@ -145,7 +152,10 @@ function isInformationalQuestion(prompt: string): boolean {
 function inferToolCallFromPrompt(
   prompt: string,
   tools: readonly ToolDefinition[]
-): { tool: ToolDefinition; args: Record<string, JsonValue | undefined> } | null {
+): {
+  tool: ToolDefinition;
+  args: Record<string, JsonValue | undefined>;
+} | null {
   const explicit = parseExplicitToolCommand(prompt, tools);
   if (explicit) return explicit;
 
@@ -161,9 +171,7 @@ function inferToolCallFromPrompt(
       t.name.endsWith('_filter_table')
   );
   if (selectTableTool) {
-    if (
-      /\b(all tables|clear filter|reset filter|show all)\b/i.test(lower)
-    ) {
+    if (/\b(all tables|clear filter|reset filter|show all)\b/i.test(lower)) {
       return { tool: selectTableTool, args: { table: '' } };
     }
     const tableMatch = prompt.match(
@@ -217,10 +225,7 @@ function inferToolCallFromPrompt(
   const destructiveTool = tools.find((t) =>
     /\b(delete|remove|clear|purge|bulk)\b/i.test(t.name)
   );
-  if (
-    destructiveTool &&
-    /\b(delete|remove|clear|purge|bulk)\b/i.test(lower)
-  ) {
+  if (destructiveTool && /\b(delete|remove|clear|purge|bulk)\b/i.test(lower)) {
     const slugMatches = Array.from(
       prompt.matchAll(/\b([a-z0-9]+-[a-z0-9-]+)\b/gi)
     ).map((m) => m[1]!);
@@ -241,10 +246,7 @@ function inferToolCallFromPrompt(
 
 let localCallCounter = 0;
 
-function emitTextResponse(
-  model: ModelDescriptor,
-  text: string
-) {
+function emitTextResponse(model: ModelDescriptor, text: string) {
   const eventStream = createAssistantMessageEventStream();
   queueMicrotask(() => {
     const partial: AssistantMessage = {
@@ -308,7 +310,8 @@ export function createLocalAssistantStreamFn(): NonNullable<
     const last = messages[messages.length - 1];
 
     if (last && last.role === 'toolResult') {
-      const trailingResults: Array<Extract<Message, { role: 'toolResult' }>> = [];
+      const trailingResults: Array<Extract<Message, { role: 'toolResult' }>> =
+        [];
       for (let i = messages.length - 1; i >= 0; i -= 1) {
         const msg = messages[i]!;
         if (msg.role === 'toolResult') {
@@ -351,7 +354,9 @@ export function createLocalAssistantStreamFn(): NonNullable<
       const toolNames = tools.map((t) => t.name);
       const reply = [
         'Current workspace context:',
-        ...(contextLines.length > 0 ? contextLines : ['- No context reported.']),
+        ...(contextLines.length > 0
+          ? contextLines
+          : ['- No context reported.']),
         toolNames.length > 0
           ? `\nAvailable tools (${toolNames.length}): ${toolNames.join(', ')}`
           : '\nNo plugin actions are currently registered.',

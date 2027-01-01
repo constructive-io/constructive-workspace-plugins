@@ -1,14 +1,13 @@
-import { useState, type ReactNode } from 'react';
-
 import { Button } from '@constructive-io/ui/button';
 import { Slider } from '@constructive-io/ui/slider';
 import type { PaneProps } from '@constructive-workspace/core';
 import { useFollowed } from '@constructive-workspace/core/react';
 import { Shuffle } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 
 import { PLAN_KIND, resetCity, setCity } from './commands.ts';
 import { FollowLine, NoCity } from './follow.tsx';
-import { CITY_LIMITS, normalizeCity, summary, type CitySpec } from './model.ts';
+import { CITY_LIMITS, type CitySpec, normalizeCity, summary } from './model.ts';
 
 type Name = keyof typeof CITY_LIMITS;
 

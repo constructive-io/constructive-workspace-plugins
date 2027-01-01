@@ -17,8 +17,8 @@ import {
   humanizeBytes,
   objectDisplayName,
   ObjectStatusBadge,
-  VisibilityBadge,
   type StorageObject,
+  VisibilityBadge,
 } from '@constructive-io/ui/storage';
 import { Bezel, KeyValueList } from '@constructive-io/ui/workspace-kit';
 import type { DrawerInjectedProps } from '@constructive-workspace/chrome/drawers';

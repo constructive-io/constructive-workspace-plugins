@@ -1,6 +1,6 @@
 import {
-  createWorkspaceStore,
   allPanes,
+  createWorkspaceStore,
   type SplitNode,
 } from '@constructive-workspace/core';
 import { createConstructive } from '@constructive-workspace/plugin-constructive';
