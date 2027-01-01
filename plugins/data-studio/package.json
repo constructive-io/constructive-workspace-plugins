@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-data-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/data-studio#readme",
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-asset-studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Digital asset drawers and a process-following building asset inspector for Constructive Workspace.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/asset-studio#readme",

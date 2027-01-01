@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-constructive",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Constructive for a workspace: named GraphQL APIs, auth sign-in, deep links, and shared client.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/constructive#readme",

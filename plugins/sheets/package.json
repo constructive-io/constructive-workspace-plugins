@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-sheets",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Connect any Constructive database and edit its tables in a spreadsheet pane.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/sheets#readme",

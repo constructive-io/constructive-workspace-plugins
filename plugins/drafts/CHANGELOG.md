@@ -1,0 +1,61 @@
+# Change Log
+
+All notable changes to this project will be documented in this file.
+See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
+
+# 0.2.0 (2027-01-01)
+
+### Bug Fixes
+
+- allow Drafts hosts to preload the Pi runtime before config loaders close ([9345b36](https://github.com/constructive-io/constructive-workspace-plugins/commit/9345b366299bf2de87d28843f3b759bd78bd7e8d))
+- allow restoring complete Drafts backups larger than text imports ([cf590cc](https://github.com/constructive-io/constructive-workspace-plugins/commit/cf590ccb693a5d7a48837ad938d10e9a8a06cef2))
+- allow temporary drafting without secure-context UUID support ([ef739f0](https://github.com/constructive-io/constructive-workspace-plugins/commit/ef739f0b9b932441858b3882d250c79fee4493ad))
+- **drafts:** avoid scrolling pane frames during pointer focus ([4fa60ad](https://github.com/constructive-io/constructive-workspace-plugins/commit/4fa60ad672623294727e0bddf33989e5120e4726))
+- **drafts:** bound sidebar intrinsic widths for long history titles ([8c0d0b0](https://github.com/constructive-io/constructive-workspace-plugins/commit/8c0d0b06d80cee970fba142eab4b65299ce887c9))
+- **drafts:** clear stale import alerts after library actions ([c0373e4](https://github.com/constructive-io/constructive-workspace-plugins/commit/c0373e4c59ac1d0217c124f0b26a00a594fd9b54))
+- **drafts:** distinguish selected drafts without gray contrast loss ([54af106](https://github.com/constructive-io/constructive-workspace-plugins/commit/54af106d2cc102b6152e1462c263b1e50f62c198))
+- **drafts:** ellipsize long draft titles outside editing ([6bfc314](https://github.com/constructive-io/constructive-workspace-plugins/commit/6bfc314c1253716867527163994837c97c849924))
+- **drafts:** follow fallback document without changing review layout ([c125dbe](https://github.com/constructive-io/constructive-workspace-plugins/commit/c125dbed48b8ef32838a54bbe77fbfac5ec5d536))
+- **drafts:** give Review a single continuous scroll surface ([b8827ae](https://github.com/constructive-io/constructive-workspace-plugins/commit/b8827aeccce8f7e587c2da5cf3081b09ea86ae28))
+- **drafts:** keep compact pane focus inside scrolling strip ([67d97fd](https://github.com/constructive-io/constructive-workspace-plugins/commit/67d97fdcdd15604ccac06eb067f8db6ab014a68a))
+- **drafts:** keep idle Partner actions clear of the scroll edge ([3ef88d2](https://github.com/constructive-io/constructive-workspace-plugins/commit/3ef88d25ee94fb41c400e51860a7699988ff7ed2))
+- **drafts:** keep library and review prose readable at small sizes ([8a16cd1](https://github.com/constructive-io/constructive-workspace-plugins/commit/8a16cd17a92e1410bff50664cef3522d8f3fb6c2))
+- **drafts:** keep review actions reachable on short screens ([27c6d83](https://github.com/constructive-io/constructive-workspace-plugins/commit/27c6d835cdb9a879eb7831ad5d1462654f6bc8f1))
+- **drafts:** keep review and editor mounted while comparing ([75de7e0](https://github.com/constructive-io/constructive-workspace-plugins/commit/75de7e00e1c79bc8911bcf58c59e5b02ed6a753e))
+- **drafts:** keep Review comparison-first when opening drafts ([474b203](https://github.com/constructive-io/constructive-workspace-plugins/commit/474b203d50ac5f6de751d21681c74992146260b1))
+- **drafts:** keep review footer accurate after saving ([30921e8](https://github.com/constructive-io/constructive-workspace-plugins/commit/30921e88aaaedeb2f3a10585fe897ff7bd08fe73))
+- **drafts:** keep short comparison surfaces scrollable ([5aadd46](https://github.com/constructive-io/constructive-workspace-plugins/commit/5aadd466844b20a52e18e4b300877d0aa42881e9))
+- **drafts:** keep the whole Partner composer visible on short screens ([33e6478](https://github.com/constructive-io/constructive-workspace-plugins/commit/33e6478efc4ea85d4b9851f86f1aaae6bb24fb12))
+- **drafts:** keep version reviews bound to the open draft ([a0ffedd](https://github.com/constructive-io/constructive-workspace-plugins/commit/a0ffedd9a51fcd2745c4b23e66822a9ecf7efa2b))
+- **drafts:** leave scroll room for review focus outline ([86cb62e](https://github.com/constructive-io/constructive-workspace-plugins/commit/86cb62e6b8a4ed7db989d9d9693dca09af9a522d))
+- **drafts:** make compact writing chrome responsive and keyboard-visible ([64a24b3](https://github.com/constructive-io/constructive-workspace-plugins/commit/64a24b301778c1dd7fef8344c1d4c147ddb30301))
+- **drafts:** only pin explicitly selected comparison pairs ([6fedf5e](https://github.com/constructive-io/constructive-workspace-plugins/commit/6fedf5ed9feb6dad60e835601074643963e9eb46))
+- **drafts:** preserve decisions when pinning the same pair ([605c0ce](https://github.com/constructive-io/constructive-workspace-plugins/commit/605c0cec6a251d145873cc1df9d8ab2a9b2cabbe))
+- **drafts:** preserve privacy sentence spacing on short screens ([dadc317](https://github.com/constructive-io/constructive-workspace-plugins/commit/dadc3174fa096a48cb6972b7fd3308e453949d8a))
+- **drafts:** recover failed suggestions without losing their scope ([#23](https://github.com/constructive-io/constructive-workspace-plugins/issues/23)) ([05ccb2a](https://github.com/constructive-io/constructive-workspace-plugins/commit/05ccb2a69003b6635141c437ff403a7cc3fa10d4))
+- **drafts:** replace github dependency on text-review with workspace range ([#46](https://github.com/constructive-io/constructive-workspace-plugins/issues/46)) ([a5e1d45](https://github.com/constructive-io/constructive-workspace-plugins/commit/a5e1d45d4524ec9da4b918a4243a653c89f400e1))
+- **drafts:** retain clip context and show review decisions ([7a4924a](https://github.com/constructive-io/constructive-workspace-plugins/commit/7a4924a4b28e468fbce2d43739754bef141493df))
+- **drafts:** retain exact review pair and commit decision resets ([492e453](https://github.com/constructive-io/constructive-workspace-plugins/commit/492e453cf9b594c9b2f23783d2536abdf69d5818))
+- **drafts:** retain review and clip choices across layouts ([7c255aa](https://github.com/constructive-io/constructive-workspace-plugins/commit/7c255aa7cb1575b9baa7a44a95716251de505eb4))
+- **drafts:** retain the version pair when reopening the same draft ([3a5cb77](https://github.com/constructive-io/constructive-workspace-plugins/commit/3a5cb77c6dc2002fb0808f9d55041aae70db47dc))
+- **drafts:** retarget review panes after deleting a draft ([b459433](https://github.com/constructive-io/constructive-workspace-plugins/commit/b459433aaaddf077ff085a7d75d0f66da43e9ece))
+- **drafts:** reveal imported writing and recover library navigation ([c945384](https://github.com/constructive-io/constructive-workspace-plugins/commit/c945384669051390338b18e293d59ba7e74a11bb))
+- **drafts:** simplify phone branding and scale the draft title ([ef3174f](https://github.com/constructive-io/constructive-workspace-plugins/commit/ef3174fbb1cf5d0bafc28ca2d4bcfc4cf5ef58ea))
+- **drafts:** use singular comparison change label ([6e4e51d](https://github.com/constructive-io/constructive-workspace-plugins/commit/6e4e51d6dfd3cbea6c3ee68d678bb719c1cf17eb))
+- keep comparison dropdowns and Workspace requests in one context ([41097de](https://github.com/constructive-io/constructive-workspace-plugins/commit/41097de610cb867b3603de0a04402e51f33f2f87))
+- keep title spaces while typing and normalize on blur ([fae3926](https://github.com/constructive-io/constructive-workspace-plugins/commit/fae392653cce624df800aeb7992050d5f0e5d72b))
+- keep unbound comparison panes following the active draft ([ff4c16c](https://github.com/constructive-io/constructive-workspace-plugins/commit/ff4c16c9c5fbf61ae4749a0c88eedddc0d7dbd27))
+- label temporary drafts honestly when browser storage is unavailable ([f237d2c](https://github.com/constructive-io/constructive-workspace-plugins/commit/f237d2c1a06c96fac9514fbc5a73ab575e5c19fe))
+- preserve Markdown line endings and raw selection offsets ([7920f9f](https://github.com/constructive-io/constructive-workspace-plugins/commit/7920f9f50dc29b0980fcf864594064da6fcd1ff8))
+- preserve source endings without changing CodeMirror input parsing ([c2c9db8](https://github.com/constructive-io/constructive-workspace-plugins/commit/c2c9db8a5d03b2fa4a0e0318acb6d31b1b559c1c))
+- release proposal sessions when their event stream closes ([f30ce22](https://github.com/constructive-io/constructive-workspace-plugins/commit/f30ce2213d1324aa9e96d8128c5980dca7e49795))
+- remove custom Panel inset shadows from writing surfaces ([35112ff](https://github.com/constructive-io/constructive-workspace-plugins/commit/35112ffb1803255268dd885b8708329464c99eb4))
+- resolve text review for external Drafts consumers without workspace overrides ([7be2702](https://github.com/constructive-io/constructive-workspace-plugins/commit/7be2702a0dd5cde039f6f82fb3e1cbdad36f8057))
+- reveal the opened draft from the compact library ([735f9f2](https://github.com/constructive-io/constructive-workspace-plugins/commit/735f9f287fc1c3f8f6709766f40578add5414745))
+- scope comparison choices to their document and validate version ids ([0e28e12](https://github.com/constructive-io/constructive-workspace-plugins/commit/0e28e1250934078cba56e10744fb9bcdf3f6656d))
+- serialize asynchronous browser saves across tabs with Web Locks ([507b874](https://github.com/constructive-io/constructive-workspace-plugins/commit/507b8746c5d9127cf0a1233fcf6eeb8024206277))
+- **sheets:** open Files and Connection panes beside the grid in 80/20 split ([#35](https://github.com/constructive-io/constructive-workspace-plugins/issues/35)) ([3cae734](https://github.com/constructive-io/constructive-workspace-plugins/commit/3cae734b010ab28577ba54b45b16f7d0744a32af))
+
+### Features
+
+- add reusable Drafts writing workspace and local proposal companion ([c958e40](https://github.com/constructive-io/constructive-workspace-plugins/commit/c958e4044fd7a306615dd3890a76e900b73c96d8))

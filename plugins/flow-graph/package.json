@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-flow-graph",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Visual flow-based programming canvas, nested subnets, scoped evaluator, and undoable graph commands.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flow-graph#readme",

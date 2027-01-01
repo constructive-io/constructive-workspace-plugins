@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/page-context",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Workspace Page Context bridge composing @constructive-io/data/page-context DOM snapshots with agentic-kit typed plugin actions.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/packages/page-context#readme",

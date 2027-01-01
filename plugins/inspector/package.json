@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-inspector",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Live workspace layout tree and focus inspector.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/inspector#readme",

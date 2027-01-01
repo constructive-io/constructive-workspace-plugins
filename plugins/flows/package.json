@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-flows",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Flow Catalog, Compute-backed flow editor, version history, execution monitor, and pluggable FlowAdapter.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/flows#readme",
@@ -45,13 +45,13 @@
   ],
   "peerDependencies": {
     "@constructive-workspace/core": "*",
-    "@constructive-workspace/plugin-flow-graph": "*",
     "@constructive-workspace/plugin-constructive": "*",
+    "@constructive-workspace/plugin-flow-graph": "*",
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@constructive-io/ui": "^0.27.0",
-    "@constructive-io/sdk": "1.24.4"
+    "@constructive-io/sdk": "1.24.4",
+    "@constructive-io/ui": "^0.27.0"
   },
   "devDependencies": {
     "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",

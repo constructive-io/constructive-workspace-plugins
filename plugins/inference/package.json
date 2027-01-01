@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-inference",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/inference#readme",
   "license": "MIT",

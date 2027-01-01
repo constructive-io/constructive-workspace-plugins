@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-building-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Procedural building design studio with floor plans, isometric massing, IFC schedules, and process followers.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/building-studio#readme",

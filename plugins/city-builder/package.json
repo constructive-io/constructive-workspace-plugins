@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-city-builder",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Procedural city studio: street plan, parameter form, and live Constructive3D city view.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/city-builder#readme",
@@ -49,8 +49,8 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@constructive-io/ui": "^0.27.0",
     "@constructive-3d/core": "^0.25.0",
+    "@constructive-io/ui": "^0.27.0",
     "lucide-react": "^0.525.0"
   },
   "devDependencies": {

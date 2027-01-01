@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Minimal reference workspace plugin: free-text notes pane persisted in JSON pane context.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/notes#readme",

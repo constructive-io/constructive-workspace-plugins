@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-run-log",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Process-following execution and local preview run log for Flow Studio.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/run-log#readme",

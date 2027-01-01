@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-constructive-3d",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Standalone 3D scene viewport for Constructive Workspace powered by Constructive3D and Three.js.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/constructive-3d#readme",
@@ -71,11 +71,11 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@constructive-io/ui": "^0.27.0",
     "@constructive-3d/core": "^0.25.0",
     "@constructive-3d/threejs": "^0.29.0",
-    "three": "^0.187.0",
-    "lucide-react": "^0.525.0"
+    "@constructive-io/ui": "^0.27.0",
+    "lucide-react": "^0.525.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",

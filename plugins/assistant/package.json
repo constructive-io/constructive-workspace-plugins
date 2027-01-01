@@ -1,6 +1,6 @@
 {
   "name": "@constructive-workspace/assistant",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Collapsible workspace assistant chat panel composing agentic-kit with @constructive-workspace/page-context.",
   "author": "Constructive <engineering@constructive.io>",
   "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/assistant#readme",
