@@ -145,16 +145,16 @@ Add any plugin to the dependencies of your workspace app (such as `apps/shell` i
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-notes": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/notes"
+    "@constructive-workspace/plugin-notes": "^0.1.0"
   }
 }
 ```
 
-Packages are currently installed directly from GitHub while the V2 API stabilizes.
+Install from npm. Packages publish from `dist/`, so a `github:...&path:/plugins/<name>` install does not resolve.
 
 ### Peer plugin combinations
 
-Some plugins compose with peer plugins — install peers from the same commit/branch so the host shares one set of command definitions:
+Some plugins compose with peer plugins — install peers together so the host shares one set of command definitions:
 
 - **Flow Studio**: install `plugin-flow-graph` alongside `plugin-parameters`, `plugin-run-log`, and `plugin-flows` (`plugin-flows` also requires `plugin-constructive`).
 - **City Builder**: install `plugin-constructive-3d` alongside `plugin-city-builder`.

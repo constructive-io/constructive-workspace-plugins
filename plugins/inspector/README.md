@@ -16,7 +16,7 @@ Live workspace layout tree and focus inspector for Constructive Workspace (V2).
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-inspector": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/inspector"
+    "@constructive-workspace/plugin-inspector": "^0.1.0"
   }
 }
 ```

@@ -32,7 +32,7 @@ In addition to the default `defineExtension(...)` export, the package exports `G
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-flow-graph": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/flow-graph"
+    "@constructive-workspace/plugin-flow-graph": "^0.1.0"
   }
 }
 ```

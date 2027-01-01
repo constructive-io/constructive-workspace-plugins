@@ -22,13 +22,13 @@ Click either plan to make it active, or pin `city.parameters` / `city.view` to a
 
 ## Install
 
-Requires `@constructive-workspace/plugin-constructive-3d` as a peer plugin from the same revision:
+Requires `@constructive-workspace/plugin-constructive-3d` as a peer plugin:
 
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-constructive-3d": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/constructive-3d",
-    "@constructive-workspace/plugin-city-builder": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/city-builder"
+    "@constructive-workspace/plugin-constructive-3d": "^0.1.0",
+    "@constructive-workspace/plugin-city-builder": "^0.1.0"
   }
 }
 ```

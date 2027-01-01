@@ -10,7 +10,7 @@ and other plugins call them through.
    it; there is no separate auth plugin.
 
    ```sh
-   pnpm add 'github:constructive-io/constructive-workspace-plugins#main&path:/plugins/constructive'
+   pnpm add @constructive-workspace/plugin-constructive
    ```
 
 2. Use one call in place of `createWorkspaceStore`:

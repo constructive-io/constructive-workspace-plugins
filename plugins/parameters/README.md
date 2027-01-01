@@ -17,13 +17,13 @@ Controls are rendered as a minimal-border form using Constructive Blocks (`@cons
 
 ## Install
 
-Requires `@constructive-workspace/plugin-flow-graph` as a peer plugin from the same revision:
+Requires `@constructive-workspace/plugin-flow-graph` as a peer plugin:
 
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-flow-graph": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/flow-graph",
-    "@constructive-workspace/plugin-parameters": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/parameters"
+    "@constructive-workspace/plugin-flow-graph": "^0.1.0",
+    "@constructive-workspace/plugin-parameters": "^0.1.0"
   }
 }
 ```

@@ -16,13 +16,13 @@ Process-following run and execution log for Flow Studio in Constructive Workspac
 
 ## Install
 
-Requires `@constructive-workspace/plugin-flow-graph` as a peer plugin from the same revision:
+Requires `@constructive-workspace/plugin-flow-graph` as a peer plugin:
 
 ```json
 {
   "dependencies": {
-    "@constructive-workspace/plugin-flow-graph": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/flow-graph",
-    "@constructive-workspace/plugin-run-log": "github:constructive-io/constructive-workspace-plugins#main&path:/plugins/run-log"
+    "@constructive-workspace/plugin-flow-graph": "^0.1.0",
+    "@constructive-workspace/plugin-run-log": "^0.1.0"
   }
 }
 ```
