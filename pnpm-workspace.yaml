@@ -4,6 +4,7 @@ packages:
   - 'packages/*'
 
 overrides:
+  '@constructive-io/data': '^0.14.1'
   '@constructive-io/ui': '^0.31.1'
   '@constructive-workspace/text-review': 'workspace:*'
   '@constructive-workspace/chrome>@constructive-workspace/core': 'github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace'
