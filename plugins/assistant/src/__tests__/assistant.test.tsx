@@ -14,7 +14,7 @@ import {
   useRegisterPluginContext,
   type PluginContextAction,
 } from '@constructive-workspace/page-context';
-import { act, useMemo, useState } from 'react';
+import { act, StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -298,6 +298,130 @@ describe('@constructive-workspace/assistant', () => {
     expect(prompt).toContain('dan@constructive.io');
     expect(prompt).toContain('Active table: contacts');
     expect(prompt).toContain('Open CardStack card: Contact Intake');
+  });
+
+  it('ignores assistant self-registration when other plugins clear filters', () => {
+    const registry = createPageContextRegistry();
+    registry.registerPluginContext({
+      id: 'forms:1',
+      pluginId: 'forms',
+      label: 'Forms',
+      getState: () => ({ selectedTable: null }),
+    });
+    registry.registerPluginContext({
+      id: 'assistant:panel',
+      pluginId: 'assistant',
+      label: 'Assistant',
+      getState: () => ({ activeTable: 'contacts' }),
+    });
+
+    const summary = buildAssistantContextSummary({
+      snapshot: registry.getSnapshot(),
+    });
+    expect(summary.activeTable).toBeNull();
+  });
+
+  it('does not execute actions for help questions or page-context questions and runs queued prompts in StrictMode', async () => {
+    const publishSpy = vi.fn(() => 'published');
+    const selectTableSpy = vi.fn(() => 'filtered');
+    const registry = createPageContextRegistry();
+    registry.registerPluginContext({
+      id: 'forms:q',
+      pluginId: 'forms',
+      label: 'Forms',
+      getState: () => ({ selectedTable: null }),
+      actions: [
+        {
+          name: 'forms_select_table',
+          label: 'Filter forms by table',
+          description: 'Filter forms by table',
+          effect: 'read',
+          parameters: {
+            type: 'object',
+            properties: { table: { type: 'string' } },
+          },
+          execute: selectTableSpy,
+        },
+        {
+          name: 'forms_publish',
+          label: 'Publish form',
+          description: 'Publish form',
+          effect: 'write',
+          parameters: {
+            type: 'object',
+            properties: { slug: { type: 'string' } },
+          },
+          execute: publishSpy,
+        },
+      ],
+    });
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const service = createAssistantService();
+
+    try {
+      await act(async () => {
+        root.render(
+          <StrictMode>
+            <PageContextProvider registry={registry}>
+              <CardStackProvider>
+                <AssistantPanel
+                  service={service}
+                  queuedPrompt="Filter forms by contacts"
+                />
+              </CardStackProvider>
+            </PageContextProvider>
+          </StrictMode>
+        );
+        await flushMicrotasks();
+      });
+      await act(async () => {
+        await flushMicrotasks();
+      });
+
+      expect(selectTableSpy).toHaveBeenCalledWith(
+        { table: 'contacts' },
+        expect.anything()
+      );
+      selectTableSpy.mockClear();
+
+      const textarea = host.querySelector(
+        'textarea[aria-label="Assistant prompt"]'
+      ) as HTMLTextAreaElement;
+      const sendBtn = () =>
+        host.querySelector('button[aria-label="Send"]') as HTMLButtonElement;
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        'value'
+      )?.set;
+
+      for (const question of [
+        'How do I publish project-brief?',
+        'Show me what is on this page',
+      ]) {
+        await act(async () => {
+          setter?.call(textarea, question);
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await act(async () => {
+          sendBtn().click();
+          await flushMicrotasks();
+        });
+        await act(async () => {
+          await flushMicrotasks();
+        });
+      }
+
+      expect(publishSpy).not.toHaveBeenCalled();
+      expect(selectTableSpy).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      host.remove();
+    }
   });
 
   it('toggles, collapses, and expands the assistant pane via workspace commands', () => {

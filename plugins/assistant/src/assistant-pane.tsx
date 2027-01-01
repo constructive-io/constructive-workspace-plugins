@@ -506,8 +506,14 @@ export function AssistantPanel({
     setError(null);
   }, [handleStop]);
 
+  const lastConsumedPromptRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!queuedPrompt) return;
+    if (!queuedPrompt) {
+      lastConsumedPromptRef.current = null;
+      return;
+    }
+    if (lastConsumedPromptRef.current === queuedPrompt) return;
+    lastConsumedPromptRef.current = queuedPrompt;
     if (collapsed) setCollapsed(false);
     onQueuedPromptConsumed?.();
     void sendPrompt(queuedPrompt);
