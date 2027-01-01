@@ -27,8 +27,8 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "pnpm --filter @constructive-workspace/plugins-demo dev",
-    "dev:kitchen-sink": "pnpm --filter @constructive-workspace/kitchen-sink dev",
+    "dev": "pnpm build:packages && pnpm --filter @constructive-workspace/plugins-demo dev",
+    "dev:kitchen-sink": "pnpm build:packages && pnpm --filter @constructive-workspace/kitchen-sink dev",
     "build:packages": "pnpm --filter './packages/*' --filter './plugins/*' run build",
     "build": "pnpm build:packages && pnpm --filter @constructive-workspace/plugins-demo build && pnpm --filter @constructive-workspace/kitchen-sink build",
     "verify:exports": "node scripts/verify-exports.mjs",
