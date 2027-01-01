@@ -43,6 +43,39 @@ export interface CreateInMemoryFormPageAdapterOptions {
     published?: boolean;
     updatedAt?: string;
   }>;
+  storageKey?: string;
+}
+
+interface PersistedFormAdapterState {
+  nextId: number;
+  nextCommit: number;
+  activeCommitId: string | null;
+  records: FormPageRecord[];
+  published: Array<{
+    slug: string;
+    commitId: string;
+    content: FormPageContent;
+  }>;
+}
+
+function readStorage(key: string): PersistedFormAdapterState | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as PersistedFormAdapterState;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, state: PersistedFormAdapterState): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(state));
+  } catch {
+    // Ignore quota / private mode storage errors
+  }
 }
 
 export function createInMemoryFormPageAdapter(
@@ -51,29 +84,73 @@ export function createInMemoryFormPageAdapter(
   const siteId = options.siteId ?? 'site-local';
   const siteOrigin = options.siteOrigin;
   const routePrefix = options.routePrefix ?? DEFAULT_FORM_ROUTE_PREFIX;
+  const storageKey = options.storageKey;
 
   let nextId = 1;
   let nextCommit = 1;
   const records = new Map<string, FormPageRecord>();
+  const commitContents = new Map<string, FormPageContent>();
+  const publishedBySlug = new Map<
+    string,
+    { commitId: string; content: FormPageContent }
+  >();
   let activeCommitId: string | null = null;
 
-  for (const seed of options.initialPages ?? []) {
-    const id = seed.id ?? `form-page-${nextId++}`;
-    const commitId = `commit-${nextCommit++}`;
-    const slug = toFormPageSlug(seed.slug, routePrefix);
-    const record: FormPageRecord = {
-      id,
-      siteId,
-      slug,
-      formSlug: stripFormPageSlug(slug, routePrefix),
-      commitId,
-      content: seed.content,
-      updatedAt: seed.updatedAt ?? new Date().toISOString(),
-    };
-    records.set(id, record);
-    if (seed.published) {
-      activeCommitId = commitId;
+  const persist = () => {
+    if (!storageKey) return;
+    writeStorage(storageKey, {
+      nextId,
+      nextCommit,
+      activeCommitId,
+      records: Array.from(records.values()),
+      published: Array.from(publishedBySlug.entries()).map(([slug, entry]) => ({
+        slug,
+        commitId: entry.commitId,
+        content: entry.content,
+      })),
+    });
+  };
+
+  const hydrated = storageKey ? readStorage(storageKey) : null;
+  if (hydrated) {
+    nextId = hydrated.nextId;
+    nextCommit = hydrated.nextCommit;
+    activeCommitId = hydrated.activeCommitId;
+    for (const record of hydrated.records) {
+      records.set(record.id, record);
+      if (record.commitId) {
+        commitContents.set(record.commitId, record.content);
+      }
     }
+    for (const entry of hydrated.published) {
+      publishedBySlug.set(entry.slug, {
+        commitId: entry.commitId,
+        content: entry.content,
+      });
+      commitContents.set(entry.commitId, entry.content);
+    }
+  } else {
+    for (const seed of options.initialPages ?? []) {
+      const id = seed.id ?? `form-page-${nextId++}`;
+      const commitId = `commit-${nextCommit++}`;
+      const slug = toFormPageSlug(seed.slug, routePrefix);
+      const record: FormPageRecord = {
+        id,
+        siteId,
+        slug,
+        formSlug: stripFormPageSlug(slug, routePrefix),
+        commitId,
+        content: seed.content,
+        updatedAt: seed.updatedAt ?? new Date().toISOString(),
+      };
+      records.set(id, record);
+      commitContents.set(commitId, seed.content);
+      if (seed.published) {
+        activeCommitId = commitId;
+        publishedBySlug.set(slug, { commitId, content: seed.content });
+      }
+    }
+    persist();
   }
 
   return {
@@ -94,14 +171,8 @@ export function createInMemoryFormPageAdapter(
     },
 
     async loadPublishedFormPage(slug) {
-      if (!activeCommitId) return null;
       const target = toFormPageSlug(slug, routePrefix);
-      for (const record of records.values()) {
-        if (record.slug === target && record.commitId === activeCommitId) {
-          return record.content;
-        }
-      }
-      return null;
+      return publishedBySlug.get(target)?.content ?? null;
     },
 
     async listFormPages() {
@@ -110,7 +181,17 @@ export function createInMemoryFormPageAdapter(
 
     async saveFormPage(input: FormPageSaveInput) {
       const slug = toFormPageSlug(input.slug, routePrefix);
-      const id = input.id ?? `form-page-${nextId++}`;
+      let existingBySlug: FormPageRecord | undefined;
+      for (const existing of records.values()) {
+        if (existing.slug === slug) {
+          existingBySlug = existing;
+          break;
+        }
+      }
+      if (input.id && existingBySlug && existingBySlug.id !== input.id) {
+        throw new Error(`A form with slug "${slug}" already exists.`);
+      }
+      const id = input.id ?? existingBySlug?.id ?? `form-page-${nextId++}`;
       const commitId = `commit-${nextCommit++}`;
       const record: FormPageRecord = {
         id,
@@ -122,6 +203,8 @@ export function createInMemoryFormPageAdapter(
         updatedAt: new Date().toISOString(),
       };
       records.set(id, record);
+      commitContents.set(commitId, input.content);
+      persist();
       return record;
     },
 
@@ -129,13 +212,33 @@ export function createInMemoryFormPageAdapter(
       if (!input.commitId) {
         throw new Error('Cannot publish form page without a saved commitId');
       }
+      const targetSlug = toFormPageSlug(input.slug, routePrefix);
+      let publishedContent = commitContents.get(input.commitId);
+      if (!publishedContent) {
+        for (const record of records.values()) {
+          if (
+            record.commitId === input.commitId ||
+            record.slug === targetSlug
+          ) {
+            publishedContent = record.content;
+            break;
+          }
+        }
+      }
       activeCommitId = input.commitId;
+      if (publishedContent) {
+        publishedBySlug.set(targetSlug, {
+          commitId: input.commitId,
+          content: publishedContent,
+        });
+      }
+      persist();
       return {
         siteId,
         activeCommitId,
         shareUrl: siteOrigin
           ? buildFormShareUrl(siteOrigin, input.slug, routePrefix)
-          : toFormPageSlug(input.slug, routePrefix),
+          : targetSlug,
       };
     },
 
