@@ -40,14 +40,8 @@
       }
     },
     "./node": {
-      "import": {
-        "types": "./esm/node.d.ts",
-        "default": "./esm/node.js"
-      },
-      "require": {
-        "types": "./node.d.ts",
-        "default": "./node.js"
-      }
+      "types": "./esm/node.d.ts",
+      "default": "./esm/node.js"
     },
     "./package.json": "./package.json"
   },
