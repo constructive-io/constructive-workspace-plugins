@@ -1,7 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-asset-studio",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Digital asset drawers and a process-following building asset inspector for Constructive Workspace.",
   "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
@@ -24,20 +23,27 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "src",
-    "!src/**/__tests__",
+    "dist",
     "README.md"
   ],
   "exports": {
-    ".": "./src/index.ts",
-    "./drawer-card": "./src/drawer-card.tsx"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./drawer-card": {
+      "types": "./dist/drawer-card.d.ts",
+      "import": "./dist/drawer-card.js"
+    }
   },
   "constructive": {
     "workspace": {
-      "extension": "./src/index.ts"
+      "extension": "./dist/index.js"
     }
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "prepack": "pnpm build",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run"
   },
@@ -54,5 +60,11 @@
     "@constructive-workspace/plugin-building-studio": "workspace:*",
     "@constructive-workspace/plugin-constructive": "workspace:*",
     "@remixicon/react": "4.8.0"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts"
 }

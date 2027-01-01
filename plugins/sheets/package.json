@@ -1,25 +1,28 @@
 {
   "name": "@constructive-workspace/plugin-sheets",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Connect any Constructive database and edit its tables in a spreadsheet pane.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "files": [
-    "src",
-    "!src/**/__tests__",
+    "dist",
     "README.md"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "constructive": {
     "workspace": {
-      "extension": "./src/index.ts"
+      "extension": "./dist/index.js"
     }
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "prepack": "pnpm build",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run"
   },
@@ -47,5 +50,21 @@
     "leaflet": "^1.9.4",
     "react-aria-components": "^1.17.0",
     "react-leaflet": "^5.0.0"
-  }
+  },
+  "author": "Constructive <engineering@constructive.io>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/sheets"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/sheets#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts"
 }

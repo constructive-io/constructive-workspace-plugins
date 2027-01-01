@@ -1,13 +1,17 @@
 {
   "name": "@constructive-workspace/text-review",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.tsx"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "prepack": "pnpm build",
     "typecheck": "tsc --project tsconfig.json"
   },
   "peerDependencies": {
@@ -17,5 +21,26 @@
   "dependencies": {
     "diff": "8.0.2",
     "lucide-react": "^0.577.0"
-  }
+  },
+  "author": "Constructive <engineering@constructive.io>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "packages/text-review"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/packages/text-review#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ]
 }
