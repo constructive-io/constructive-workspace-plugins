@@ -106,12 +106,52 @@ function extractContextLines(systemPrompt: string | undefined): string[] {
   return result;
 }
 
+const TABLE_NAME_STOPWORDS = new Set([
+  'all',
+  'me',
+  'us',
+  'it',
+  'this',
+  'that',
+  'the',
+  'my',
+  'page',
+  'context',
+  'what',
+  'forms',
+  'form',
+  'table',
+  'tables',
+]);
+
+function isInformationalQuestion(prompt: string): boolean {
+  const lower = prompt.toLowerCase().trim();
+  if (lower.endsWith('?')) return true;
+  if (
+    /^(?:how|what|why|where|when|who|which|can you explain|could you explain|explain|describe|tell me|show me what)\b/i.test(
+      lower
+    )
+  ) {
+    return true;
+  }
+  if (
+    /\b(?:what is on|what's on|whats on|page context|current context|active table|open card)\b/i.test(
+      lower
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function inferToolCallFromPrompt(
   prompt: string,
   tools: readonly ToolDefinition[]
 ): { tool: ToolDefinition; args: Record<string, JsonValue | undefined> } | null {
   const explicit = parseExplicitToolCommand(prompt, tools);
   if (explicit) return explicit;
+
+  if (isInformationalQuestion(prompt)) return null;
 
   const lower = prompt.toLowerCase().trim();
 
@@ -129,9 +169,12 @@ function inferToolCallFromPrompt(
       return { tool: selectTableTool, args: { table: '' } };
     }
     const tableMatch = prompt.match(
-      /\b(?:filter(?:\s+forms)?(?:\s+by|\s+to)?|select\s+table|show(?:\s+forms\s+for)?)\s+["']?([a-zA-Z0-9_-]+)["']?/i
+      /\b(?:filter(?:\s+forms)?(?:\s+by|\s+to)?|select\s+table|show\s+(?:forms|table)\s+(?:for|by))\s+["']?([a-zA-Z0-9_-]+)["']?/i
     );
-    if (tableMatch?.[1] && tableMatch[1].toLowerCase() !== 'all') {
+    if (
+      tableMatch?.[1] &&
+      !TABLE_NAME_STOPWORDS.has(tableMatch[1].toLowerCase())
+    ) {
       return { tool: selectTableTool, args: { table: tableMatch[1] } };
     }
   }
