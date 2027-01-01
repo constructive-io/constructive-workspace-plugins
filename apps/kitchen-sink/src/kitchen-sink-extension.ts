@@ -27,7 +27,7 @@ export default defineExtension({
   },
   layouts: {
     overview: {
-      title: 'Kitchen Sink (Forms + Page Context)',
+      title: 'Kitchen Sink (Forms + Assistant + Page Context)',
       build: () =>
         row(
           pane('forms.list', {
@@ -47,7 +47,12 @@ export default defineExtension({
               size: flex(2),
             }),
             { size: flex(2) }
-          )
+          ),
+          pane('assistant.panel', {
+            id: 'kitchen-sink-assistant',
+            title: 'Assistant',
+            size: flex(2),
+          })
         ),
     },
     all: {
@@ -57,12 +62,13 @@ export default defineExtension({
           row(
             pane('forms.list', { size: flex(2) }),
             pane('kitchen-sink.page-context', { size: flex(1.5) }),
-            pane('inspector.tree', { size: flex(1.5) }),
+            pane('assistant.panel', { size: flex(1.5) }),
             { size: flex(3) }
           ),
           row(
             pane('constructive.apis', { size: flex(2) }),
             pane('constructive.account', { size: flex(1) }),
+            pane('inspector.tree', { size: flex(1) }),
             pane('notes.notes', { size: flex(1) }),
             { size: flex(2) }
           )

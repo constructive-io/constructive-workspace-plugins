@@ -3,6 +3,9 @@ import './index.css';
 import { PortalRoot } from '@constructive-io/ui/portal';
 import { CardStackProvider, CardStackViewport } from '@constructive-io/ui/stack';
 import { TooltipProvider } from '@constructive-io/ui/tooltip';
+import assistant, {
+  createAssistantService,
+} from '@constructive-workspace/assistant';
 import chrome from '@constructive-workspace/chrome';
 import { WorkspaceDrawerProvider } from '@constructive-workspace/chrome/drawers';
 import { initThemeMode } from '@constructive-workspace/chrome/settings';
@@ -41,6 +44,7 @@ import { PublicFormView } from './public-form-view.tsx';
 import { createKitchenSinkFormsService } from './sample-forms.ts';
 
 const stopThemeSync = initThemeMode();
+const assistantService = createAssistantService();
 const formsService = createKitchenSinkFormsService();
 const draftsService = createBrowserDrafts();
 const demoChat = createDemoPiChat();
@@ -51,6 +55,7 @@ const { store, dispose } = createConstructiveWorkspace({
     terminal,
     hello,
     kitchenSink,
+    assistant,
     forms,
     sheets,
     storage,
@@ -72,6 +77,7 @@ const { store, dispose } = createConstructiveWorkspace({
   frame: 'terminal.drawer',
   layout: 'kitchen-sink.overview',
   services: {
+    assistant: assistantService,
     forms: formsService,
     drafts: draftsService,
     piChat: demoChat,
