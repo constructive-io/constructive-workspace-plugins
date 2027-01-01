@@ -21,6 +21,7 @@ import { createConstructiveWorkspace } from '@constructive-workspace/plugin-cons
 import constructive3d from '@constructive-workspace/plugin-constructive-3d';
 import dataStudio from '@constructive-workspace/plugin-data-studio';
 import drafts from '@constructive-workspace/plugin-drafts';
+import { createBrowserDrafts } from '@constructive-workspace/plugin-drafts/browser';
 import flowGraph from '@constructive-workspace/plugin-flow-graph';
 import flows from '@constructive-workspace/plugin-flows';
 import inference from '@constructive-workspace/plugin-inference';
@@ -41,6 +42,7 @@ import { createKitchenSinkFormsService } from './sample-forms.ts';
 
 const stopThemeSync = initThemeMode();
 const formsService = createKitchenSinkFormsService();
+const draftsService = createBrowserDrafts();
 const demoChat = createDemoPiChat();
 
 const { store, dispose } = createConstructiveWorkspace({
@@ -71,6 +73,7 @@ const { store, dispose } = createConstructiveWorkspace({
   layout: 'kitchen-sink.overview',
   services: {
     forms: formsService,
+    drafts: draftsService,
     piChat: demoChat,
   },
 });
@@ -82,6 +85,7 @@ for (const { id, reason } of store.registry.refused) {
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     stopThemeSync();
+    draftsService.documents.dispose();
     dispose();
   });
 }
