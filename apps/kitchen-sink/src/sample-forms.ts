@@ -57,11 +57,6 @@ export const SAMPLE_TABLES: MetaTable[] = [
 export function createKitchenSinkFormsService(): FormsService {
   const siteOrigin =
     typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
-  const adapter = createInMemoryFormPageAdapter({
-    siteOrigin,
-    routePrefix: '/forms',
-  });
-
   const contactsDoc = tableToFormDocument(CONTACTS_TABLE, {
     title: 'Contact Intake',
   });
@@ -69,22 +64,22 @@ export function createKitchenSinkFormsService(): FormsService {
     title: 'Project Brief',
   });
 
-  void adapter
-    .saveFormPage({
-      slug: 'contact-intake',
-      content: toFormPageContent(contactsDoc),
-    })
-    .then((saved) =>
-      adapter.publishFormPage({
-        pageId: saved.id,
-        slug: saved.formSlug,
-        commitId: saved.commitId ?? 'commit-1',
-      })
-    );
-
-  void adapter.saveFormPage({
-    slug: 'project-brief',
-    content: toFormPageContent(projectsDoc),
+  const adapter = createInMemoryFormPageAdapter({
+    siteOrigin,
+    routePrefix: '/forms',
+    storageKey: 'constructive-workspace-kitchen-sink:forms',
+    initialPages: [
+      {
+        slug: 'contact-intake',
+        content: toFormPageContent(contactsDoc),
+        published: true,
+      },
+      {
+        slug: 'project-brief',
+        content: toFormPageContent(projectsDoc),
+        published: false,
+      },
+    ],
   });
 
   return createFormsService({
