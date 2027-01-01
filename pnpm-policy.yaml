@@ -14,6 +14,7 @@ settings:
   allowBuilds:
     esbuild: false # prebuilt binary ships as an optional dep
     nx: false # prebuilt binary ships as an optional dep
+    protobufjs: false # install script only prints a version warning
     unrs-resolver: false # prebuilt binary ships as an optional dep
 
 exceptions: []

@@ -77,7 +77,7 @@ starter's chrome, for the chrome package's `src`. Paths are relative to
 the host stylesheet.
 
 If the host already imports `@constructive-io/ui/globals.css`, keep that
-import and add the Constructive plugin's `src` as another `@source`
+import and add the installed Constructive plugin package as another `@source`
 instead of importing the plugin stylesheet. The panes follow the Blocks
 convention of a `.dark` class on a host ancestor for dark mode.
 
