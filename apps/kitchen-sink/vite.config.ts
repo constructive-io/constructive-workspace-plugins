@@ -4,6 +4,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: {
+    include: ['use-sync-external-store/shim'],
+  },
   resolve: {
     dedupe: [
       'react',
