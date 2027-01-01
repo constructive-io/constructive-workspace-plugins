@@ -161,4 +161,78 @@ describe('@constructive-workspace/forms', () => {
       host.remove();
     }
   });
+
+  it('preserves published snapshots across draft saves, multi-form publishes, slug collisions, and renames', async () => {
+    const firstDoc = createEmptyFormDocument({
+      id: 'first',
+      title: 'First Form',
+      tableName: 'contacts',
+    });
+    const secondDoc = createEmptyFormDocument({
+      id: 'second',
+      title: 'Second Form',
+      tableName: 'contacts',
+    });
+    const adapter = createInMemoryFormPageAdapter({
+      siteOrigin: 'https://acme.example.com',
+      initialPages: [
+        {
+          slug: 'first',
+          content: toFormPageContent(firstDoc, { title: 'First Form' }),
+          published: true,
+        },
+        {
+          slug: 'second',
+          content: toFormPageContent(secondDoc, { title: 'Second Form' }),
+          published: false,
+        },
+      ],
+    });
+
+    // Duplicate slug on a new form is rejected rather than overwriting
+    await expect(
+      adapter.saveFormPage({
+        slug: 'first',
+        content: toFormPageContent(secondDoc, { title: 'Collision' }),
+      })
+    ).rejects.toThrow(/already exists/i);
+
+    // Publishing the second form keeps the first form Published at activeCommitId
+    const pagesBefore = await adapter.listFormPages!();
+    const second = pagesBefore.find((p) => p.formSlug === 'second')!;
+    await adapter.publishFormPage({
+      pageId: second.id,
+      slug: second.slug,
+      commitId: second.commitId!,
+    });
+    const activeAfterSecond = await adapter.getActiveCommitId?.();
+    const pagesAfterSecond = await adapter.listFormPages!();
+    expect(pagesAfterSecond.every((p) => p.commitId === activeAfterSecond)).toBe(true);
+
+    // Saving a new draft on the first form keeps its published snapshot live
+    const first = pagesAfterSecond.find((p) => p.formSlug === 'first')!;
+    await adapter.saveFormPage({
+      id: first.id,
+      slug: 'first',
+      content: toFormPageContent(firstDoc, { title: 'First Form Draft' }),
+    });
+    const liveFirst = await adapter.loadPublishedFormPage!('first');
+    expect(liveFirst?.title).toBe('First Form');
+
+    // Renaming a published form and republishing removes the stale old slug
+    const renamed = await adapter.saveFormPage({
+      id: first.id,
+      slug: 'first-renamed',
+      content: toFormPageContent(firstDoc, { title: 'First Renamed' }),
+    });
+    await adapter.publishFormPage({
+      pageId: renamed.id,
+      slug: renamed.slug,
+      commitId: renamed.commitId!,
+    });
+    expect(await adapter.loadPublishedFormPage!('first')).toBeNull();
+    expect((await adapter.loadPublishedFormPage!('first-renamed'))?.title).toBe(
+      'First Renamed'
+    );
+  });
 });
