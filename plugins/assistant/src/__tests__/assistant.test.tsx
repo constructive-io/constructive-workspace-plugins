@@ -421,6 +421,7 @@ describe('@constructive-workspace/assistant', () => {
       // Polite action requests and short "Show <table>" commands still execute
       for (const command of [
         'Can you filter forms by contacts?',
+        'Filter forms by status',
         'Show projects',
       ]) {
         await act(async () => {
@@ -438,6 +439,10 @@ describe('@constructive-workspace/assistant', () => {
 
       expect(selectTableSpy).toHaveBeenCalledWith(
         { table: 'contacts' },
+        expect.anything()
+      );
+      expect(selectTableSpy).toHaveBeenCalledWith(
+        { table: 'status' },
         expect.anything()
       );
       expect(selectTableSpy).toHaveBeenCalledWith(
