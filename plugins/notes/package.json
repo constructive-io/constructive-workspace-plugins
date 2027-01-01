@@ -1,7 +1,6 @@
 {
   "name": "@constructive-workspace/plugin-notes",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Minimal reference workspace plugin: free-text notes pane persisted in JSON pane context.",
   "author": "Constructive <engineering@constructive.io>",
   "license": "MIT",
@@ -23,19 +22,23 @@
   "type": "module",
   "sideEffects": false,
   "files": [
-    "src",
-    "!src/**/__tests__",
+    "dist",
     "README.md"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "constructive": {
     "workspace": {
-      "extension": "./src/index.ts"
+      "extension": "./dist/index.js"
     }
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "prepack": "pnpm build",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run"
   },
@@ -51,5 +54,11 @@
   },
   "dependencies": {
     "@constructive-io/ui": "^0.27.0"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts"
 }

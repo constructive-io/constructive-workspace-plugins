@@ -1,0 +1,60 @@
+{
+  "name": "@constructive-workspace/page-context",
+  "version": "0.1.0",
+  "description": "Workspace Page Context bridge composing @constructive-io/data/page-context DOM snapshots with agentic-kit typed plugin actions.",
+  "author": "Constructive <engineering@constructive.io>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "packages/page-context"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/packages/page-context#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "keywords": [
+    "constructive",
+    "workspace",
+    "page-context",
+    "agentic-kit",
+    "react"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "prepack": "pnpm build",
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@agentic-kit/agent": "^0.23.0",
+    "@agentic-kit/protocol": "^1.20.0",
+    "@constructive-io/data": "^0.14.1"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  }
+}

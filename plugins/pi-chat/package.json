@@ -1,25 +1,36 @@
 {
   "name": "@constructive-workspace/plugin-pi-chat",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./browser": "./src/browser.ts",
-    "./demo": "./src/demo.ts",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./demo": {
+      "types": "./dist/demo.d.ts",
+      "import": "./dist/demo.js"
+    },
     "./node": {
-      "types": "./src/node.ts",
-      "node": "./src/node.ts"
+      "types": "./dist/node.d.ts",
+      "node": "./dist/node.js",
+      "import": "./dist/node.js"
     }
   },
   "constructive": {
     "workspace": {
-      "extension": "./src/index.ts"
+      "extension": "./dist/index.js"
     }
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "prepack": "pnpm build",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run"
   },
@@ -40,5 +51,25 @@
     "@remixicon/react": "^4.8.0",
     "motion": "^13.5.1",
     "react-markdown": "^10.1.0"
-  }
+  },
+  "author": "Constructive <engineering@constructive.io>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/pi-chat"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/pi-chat#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ]
 }

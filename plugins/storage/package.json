@@ -1,24 +1,27 @@
 {
   "name": "@constructive-workspace/plugin-storage",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "sideEffects": false,
   "files": [
-    "src",
-    "!src/**/__tests__",
+    "dist",
     "README.md"
   ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "constructive": {
     "workspace": {
-      "extension": "./src/index.ts"
+      "extension": "./dist/index.js"
     }
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs",
+    "prepack": "pnpm build",
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run"
   },
@@ -41,5 +44,21 @@
     "motion": "^13.5.1",
     "react-resizable-panels": "^4.12.2",
     "@constructive-workspace/plugin-constructive": "workspace:*"
-  }
+  },
+  "author": "Constructive <engineering@constructive.io>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/storage"
+  },
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/storage#readme",
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts"
 }
