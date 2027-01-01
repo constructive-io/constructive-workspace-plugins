@@ -41,9 +41,9 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@constructive-io/data": "^0.13.0",
+    "@constructive-io/data": "^0.14.1",
     "@constructive-io/sdk": "^1.30.0",
-    "@constructive-io/ui": "^0.27.0",
+    "@constructive-io/ui": "^0.31.1",
     "@constructive-workspace/plugin-constructive": "workspace:^",
     "motion": "^13.5.1",
     "react-resizable-panels": "^4.12.2"
