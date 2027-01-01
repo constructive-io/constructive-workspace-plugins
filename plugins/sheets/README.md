@@ -17,6 +17,26 @@ from another.
 Opening a record shows it, its linked records and its files in a workspace
 drawer; **Edit record** opens the grid's own record form.
 
+## Import CSV files
+
+**Import** in the grid toolbar takes one CSV or TSV file, or several files named
+after their tables. Linked tables are written parents first. A sheet that repeats
+its parent records can be split into the tables it links to, existing records can
+be skipped or updated in every table, and the rows that failed download as a CSV
+to correct and import again.
+
+To run the same importer without the pane, add `@constructive-io/sheets` to your
+app and use its React-free entry:
+
+```ts
+import {
+  executeWorkbookWrite,
+  prepareWorkbookWrite,
+  readSheet,
+  workbookFailedRows,
+} from '@constructive-io/sheets/import';
+```
+
 ## Use
 
 Add the package and `@constructive-workspace/chrome`, start the store with
