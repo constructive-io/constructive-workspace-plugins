@@ -416,6 +416,33 @@ describe('@constructive-workspace/assistant', () => {
 
       expect(publishSpy).not.toHaveBeenCalled();
       expect(selectTableSpy).not.toHaveBeenCalled();
+
+      // Polite action requests and short "Show <table>" commands still execute
+      for (const command of [
+        'Can you filter forms by contacts?',
+        'Show projects',
+      ]) {
+        await act(async () => {
+          setter?.call(textarea, command);
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        await act(async () => {
+          sendBtn().click();
+          await flushMicrotasks();
+        });
+        await act(async () => {
+          await flushMicrotasks();
+        });
+      }
+
+      expect(selectTableSpy).toHaveBeenCalledWith(
+        { table: 'contacts' },
+        expect.anything()
+      );
+      expect(selectTableSpy).toHaveBeenCalledWith(
+        { table: 'projects' },
+        expect.anything()
+      );
     } finally {
       await act(async () => {
         root.unmount();

@@ -126,16 +126,8 @@ const TABLE_NAME_STOPWORDS = new Set([
 
 function isInformationalQuestion(prompt: string): boolean {
   const lower = prompt.toLowerCase().trim();
-  if (lower.endsWith('?')) return true;
   if (
-    /^(?:how|what|why|where|when|who|which|can you explain|could you explain|explain|describe|tell me|show me what)\b/i.test(
-      lower
-    )
-  ) {
-    return true;
-  }
-  if (
-    /\b(?:what is on|what's on|whats on|page context|current context|active table|open card)\b/i.test(
+    /^(?:how|what|what's|whats|why|where|when|who|which|can you explain|could you explain|explain|describe|tell me|show me what|is there)\b/i.test(
       lower
     )
   ) {
@@ -155,7 +147,7 @@ function inferToolCallFromPrompt(
 
   const lower = prompt.toLowerCase().trim();
 
-  // Filter table intent (e.g. "filter by contacts", "show all tables", "clear filter")
+  // Filter table intent (e.g. "filter by contacts", "show contacts", "show all tables", "clear filter")
   const selectTableTool = tools.find(
     (t) =>
       t.name === 'forms_select_table' ||
@@ -169,7 +161,7 @@ function inferToolCallFromPrompt(
       return { tool: selectTableTool, args: { table: '' } };
     }
     const tableMatch = prompt.match(
-      /\b(?:filter(?:\s+forms)?(?:\s+by|\s+to)?|select\s+table|show\s+(?:forms|table)\s+(?:for|by))\s+["']?([a-zA-Z0-9_-]+)["']?/i
+      /\b(?:filter(?:\s+forms)?(?:\s+by|\s+to)?|select\s+table|show(?:\s+(?:forms|table)\s+(?:for|by))?)\s+["']?([a-zA-Z0-9_-]+)["']?/i
     );
     if (
       tableMatch?.[1] &&
