@@ -59,24 +59,36 @@ interface PersistedFormAdapterState {
   }>;
 }
 
-function readStorage(key: string): PersistedFormAdapterState | null {
+function readStorageRaw(key: string): string | null {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function parseStorage(raw: string | null): PersistedFormAdapterState | null {
+  if (!raw) return null;
+  try {
     return JSON.parse(raw) as PersistedFormAdapterState;
   } catch {
     return null;
   }
 }
 
-function writeStorage(key: string, state: PersistedFormAdapterState): void {
+function writeStorageRaw(key: string, serialized: string): boolean {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.setItem(key, JSON.stringify(state));
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    window.localStorage.setItem(key, serialized);
+    return true;
   } catch {
-    // Ignore quota / private mode / blocked storage errors
+    return false;
   }
+}
+
+function commitContentKey(pageId: string, commitId: string): string {
+  return `${pageId}:${commitId}`;
 }
 
 export function createInMemoryFormPageAdapter(
@@ -96,6 +108,8 @@ export function createInMemoryFormPageAdapter(
     { pageId: string; commitId: string; content: FormPageContent }
   >();
   let activeCommitId: string | null = null;
+  let lastSyncedRaw: string | null = null;
+  let storageWriteFailed = false;
 
   const hydrateFrom = (state: PersistedFormAdapterState) => {
     nextId = state.nextId;
@@ -107,7 +121,10 @@ export function createInMemoryFormPageAdapter(
     for (const record of state.records) {
       records.set(record.id, record);
       if (record.commitId) {
-        commitContents.set(record.commitId, record.content);
+        commitContents.set(
+          commitContentKey(record.id, record.commitId),
+          record.content
+        );
       }
     }
     for (const entry of state.published) {
@@ -116,21 +133,27 @@ export function createInMemoryFormPageAdapter(
         commitId: entry.commitId,
         content: entry.content,
       });
-      commitContents.set(entry.commitId, entry.content);
+      commitContents.set(
+        commitContentKey(entry.pageId, entry.commitId),
+        entry.content
+      );
     }
   };
 
   const syncFromStorage = () => {
-    if (!storageKey) return;
-    const latest = readStorage(storageKey);
+    if (!storageKey || storageWriteFailed) return;
+    const raw = readStorageRaw(storageKey);
+    if (!raw || raw === lastSyncedRaw) return;
+    const latest = parseStorage(raw);
     if (latest) {
       hydrateFrom(latest);
+      lastSyncedRaw = raw;
     }
   };
 
   const persist = () => {
     if (!storageKey) return;
-    writeStorage(storageKey, {
+    const serialized = JSON.stringify({
       nextId,
       nextCommit,
       activeCommitId,
@@ -141,12 +164,20 @@ export function createInMemoryFormPageAdapter(
         commitId: entry.commitId,
         content: entry.content,
       })),
-    });
+    } satisfies PersistedFormAdapterState);
+    if (writeStorageRaw(storageKey, serialized)) {
+      lastSyncedRaw = serialized;
+      storageWriteFailed = false;
+    } else {
+      storageWriteFailed = true;
+    }
   };
 
-  const hydrated = storageKey ? readStorage(storageKey) : null;
+  const initialRaw = storageKey ? readStorageRaw(storageKey) : null;
+  const hydrated = parseStorage(initialRaw);
   if (hydrated) {
     hydrateFrom(hydrated);
+    lastSyncedRaw = initialRaw;
   } else {
     const initialPublished: FormPageRecord[] = [];
     for (const seed of options.initialPages ?? []) {
@@ -163,7 +194,7 @@ export function createInMemoryFormPageAdapter(
         updatedAt: seed.updatedAt ?? new Date().toISOString(),
       };
       records.set(id, record);
-      commitContents.set(commitId, seed.content);
+      commitContents.set(commitContentKey(id, commitId), seed.content);
       if (seed.published) {
         initialPublished.push(record);
       }
@@ -177,7 +208,7 @@ export function createInMemoryFormPageAdapter(
           commitId: publishedCommitId,
         };
         records.set(pub.id, updated);
-        commitContents.set(publishedCommitId, pub.content);
+        commitContents.set(commitContentKey(pub.id, publishedCommitId), pub.content);
         publishedBySlug.set(pub.slug, {
           pageId: pub.id,
           commitId: publishedCommitId,
@@ -237,7 +268,7 @@ export function createInMemoryFormPageAdapter(
         updatedAt: new Date().toISOString(),
       };
       records.set(id, record);
-      commitContents.set(commitId, input.content);
+      commitContents.set(commitContentKey(id, commitId), input.content);
       persist();
       return record;
     },
@@ -254,18 +285,25 @@ export function createInMemoryFormPageAdapter(
         : undefined;
       if (!targetRecord) {
         for (const record of records.values()) {
-          if (
-            record.commitId === input.commitId ||
-            record.slug === targetSlug
-          ) {
+          if (record.slug === targetSlug) {
             targetRecord = record;
             break;
           }
         }
       }
-      const publishedContent =
-        commitContents.get(input.commitId) ?? targetRecord?.content;
-      const targetPageId = input.pageId ?? targetRecord?.id ?? targetSlug;
+      const targetPageId = input.pageId ?? targetRecord?.id;
+      const publishedContent = targetPageId
+        ? (commitContents.get(commitContentKey(targetPageId, input.commitId)) ??
+          (targetRecord && targetRecord.commitId === input.commitId
+            ? targetRecord.content
+            : undefined))
+        : undefined;
+
+      if (!targetPageId || !publishedContent) {
+        throw new Error(
+          `Form revision "${input.commitId}" is stale or no longer exists.`
+        );
+      }
 
       // Remove stale published URL if this form was renamed to a new slug
       for (const [existingSlug, entry] of Array.from(
@@ -279,18 +317,24 @@ export function createInMemoryFormPageAdapter(
       const nextActiveCommitId = input.commitId;
       activeCommitId = nextActiveCommitId;
 
-      if (publishedContent) {
-        publishedBySlug.set(targetSlug, {
-          pageId: targetPageId,
-          commitId: nextActiveCommitId,
-          content: publishedContent,
-        });
-      }
+      publishedBySlug.set(targetSlug, {
+        pageId: targetPageId,
+        commitId: nextActiveCommitId,
+        content: publishedContent,
+      });
+      commitContents.set(
+        commitContentKey(targetPageId, nextActiveCommitId),
+        publishedContent
+      );
 
       // Advance commitId on already-published forms so publishing one form
       // keeps other published forms marked Published under the active site commit.
       for (const [pubSlug, entry] of publishedBySlug.entries()) {
         entry.commitId = nextActiveCommitId;
+        commitContents.set(
+          commitContentKey(entry.pageId, nextActiveCommitId),
+          entry.content
+        );
         const rec = records.get(entry.pageId);
         if (
           rec &&
