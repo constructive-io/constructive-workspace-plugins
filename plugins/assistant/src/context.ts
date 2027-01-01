@@ -89,6 +89,7 @@ function extractActiveTable(
   }
 
   for (const plugin of snapshot.plugins) {
+    if (plugin.pluginId === 'assistant') continue;
     const candidate =
       asNonEmptyString(plugin.state.selectedTable) ??
       asNonEmptyString(plugin.state.activeTable) ??
@@ -125,6 +126,7 @@ function extractFilters(
   }
 
   for (const plugin of snapshot.plugins) {
+    if (plugin.pluginId === 'assistant') continue;
     if (isPlainObject(plugin.state.filters)) {
       for (const [key, value] of Object.entries(plugin.state.filters)) {
         if (value !== undefined && value !== null && value !== '') {
@@ -172,6 +174,7 @@ function extractSelection(
   }
 
   for (const plugin of snapshot.plugins) {
+    if (plugin.pluginId === 'assistant') continue;
     const raw = plugin.state.selection ?? plugin.state.selectedIds;
     if (Array.isArray(raw)) {
       for (const item of raw) {
