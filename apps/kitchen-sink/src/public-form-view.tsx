@@ -88,21 +88,13 @@ export function PublicFormView({
               <div>
                 <h1 className="text-xl font-semibold">{content.title}</h1>
               </div>
-              <form
-                className="space-y-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
+              <DocumentRenderer
+                document={content.document}
+                registry={defaultBlockRegistry}
+                onSubmit={() => {
                   setSubmitted(true);
                 }}
-              >
-                <DocumentRenderer
-                  document={content.document}
-                  registry={defaultBlockRegistry}
-                />
-                <div className="flex justify-end pt-2">
-                  <Button type="submit">Submit</Button>
-                </div>
-              </form>
+              />
             </div>
           )}
         </div>
