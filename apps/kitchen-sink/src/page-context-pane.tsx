@@ -34,7 +34,7 @@ export function PageContextInspectorPane() {
           defaultParams.table = 'contacts';
         } else if (action.name === 'forms_publish') {
           const formsPlugin = plugins.find((p) => p.pluginId === 'forms');
-          const visible = (formsPlugin?.state.visibleForms ?? []) as Array<{
+          const visible = (formsPlugin?.state.forms ?? []) as Array<{
             slug?: string;
             published?: boolean;
           }>;
