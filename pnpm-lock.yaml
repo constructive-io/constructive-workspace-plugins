@@ -150,6 +150,9 @@ importers:
       '@constructive-io/ui':
         specifier: ^0.31.1
         version: 0.31.1(bddc06d7e3a07fb640671e49f8978dd6)
+      '@constructive-workspace/assistant':
+        specifier: workspace:*
+        version: link:../../plugins/assistant
       '@constructive-workspace/chrome':
         specifier: github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome
         version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/5f3a5d44ddc9a11b5a7716afdc6fb30280896c79#path:/packages/workspace-chrome(fcd364d80ac7431be6fe92378d7a999e)
@@ -312,6 +315,43 @@ importers:
       react:
         specifier: ^19.2.6
         version: 19.3.1
+
+  plugins/assistant:
+    dependencies:
+      '@agentic-kit/agent':
+        specifier: ^0.23.0
+        version: 0.23.0
+      '@agentic-kit/protocol':
+        specifier: ^1.20.0
+        version: 1.20.0
+      '@constructive-io/ui':
+        specifier: ^0.31.1
+        version: 0.31.1(bddc06d7e3a07fb640671e49f8978dd6)
+      '@constructive-workspace/page-context':
+        specifier: workspace:*
+        version: link:../../packages/page-context
+      '@constructive-workspace/plugin-constructive':
+        specifier: workspace:*
+        version: link:../constructive
+      lucide-react:
+        specifier: ^0.577.0
+        version: 0.577.0(react@19.3.1)
+    devDependencies:
+      '@constructive-workspace/chrome':
+        specifier: github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/5f3a5d44ddc9a11b5a7716afdc6fb30280896c79#path:/packages/workspace-chrome(fcd364d80ac7431be6fe92378d7a999e)
+      '@constructive-workspace/core':
+        specifier: github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace
+        version: https://codeload.github.com/constructive-io/constructive-workspace-starter/tar.gz/5f3a5d44ddc9a11b5a7716afdc6fb30280896c79#path:/packages/workspace(react@19.3.1)
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
+      react:
+        specifier: ^19.2.6
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.6
+        version: 19.3.1(react@19.3.1)
 
   plugins/building-studio:
     dependencies:
