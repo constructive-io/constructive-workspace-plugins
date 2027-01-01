@@ -43,7 +43,7 @@
     "@constructive-io/sdk": "^1.30.0",
     "@constructive-io/sheets": "^0.24.0",
     "@constructive-io/ui": "^0.27.0",
-    "@constructive-workspace/plugin-constructive": "workspace:*",
+    "@constructive-workspace/plugin-constructive": "workspace:^",
     "@internationalized/date": "^3.12.0",
     "@tanstack/react-form": "^1.29.0",
     "@tanstack/react-query": "^5.100.0",

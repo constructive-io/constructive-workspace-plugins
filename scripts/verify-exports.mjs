@@ -6,6 +6,8 @@ const dirs = ['packages', 'plugins'];
 const errors = [];
 let checked = 0;
 
+const nonPublishableSpec = /^(github:|file:|link:|git\+|git:\/\/|https?:\/\/|portal:)/;
+
 function collectPaths(value) {
   if (typeof value === 'string') return [value];
   if (value && typeof value === 'object') {
@@ -33,6 +35,16 @@ for (const dir of dirs) {
     }
     if (!Array.isArray(pkg.files) || !pkg.files.includes('dist')) {
       errors.push(`${pkg.name}: files array must include "dist"`);
+    }
+
+    for (const section of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+      for (const [dep, spec] of Object.entries(pkg[section] ?? {})) {
+        if (typeof spec === 'string' && nonPublishableSpec.test(spec)) {
+          errors.push(
+            `${pkg.name}: non-publishable ${section} spec for ${dep} (${spec})`
+          );
+        }
+      }
     }
 
     const exportPaths = collectPaths(pkg.exports);
