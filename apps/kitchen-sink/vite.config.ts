@@ -6,8 +6,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
     include: [
-      'use-sync-external-store/shim',
-      'use-sync-external-store/shim/with-selector',
+      '@constructive-io/ui > @base-ui/react > use-sync-external-store/shim',
+      '@constructive-io/ui > @xyflow/react > zustand > use-sync-external-store/shim/with-selector',
     ],
   },
   resolve: {
