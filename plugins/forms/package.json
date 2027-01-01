@@ -66,7 +66,7 @@
     "@constructive-forms/builder": "^0.4.0",
     "@constructive-io/blocks-ui": "^0.6.2",
     "@constructive-io/ui": "^0.31.1",
-    "@constructive-workspace/page-context": "workspace:*",
+    "@constructive-workspace/page-context": "workspace:^",
     "blocks-renderer": "^0.6.3",
     "blocks-schema": "^0.7.0",
     "lucide-react": "^0.577.0",

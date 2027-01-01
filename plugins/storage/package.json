@@ -43,7 +43,7 @@
     "@constructive-io/ui": "^0.27.0",
     "motion": "^13.5.1",
     "react-resizable-panels": "^4.12.2",
-    "@constructive-workspace/plugin-constructive": "workspace:*"
+    "@constructive-workspace/plugin-constructive": "workspace:^"
   },
   "author": "Constructive <engineering@constructive.io>",
   "repository": {

@@ -59,7 +59,7 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/view": "^6.38.1",
     "@constructive-io/ui": "^0.27.0",
-    "@constructive-workspace/text-review": "github:constructive-io/constructive-workspace-plugins#29b6a4796311694577b4a788f152c3400b6096cb&path:/packages/text-review",
+    "@constructive-workspace/text-review": "workspace:^",
     "lucide-react": "^0.577.0",
     "motion": "^13.5.1"
   },
