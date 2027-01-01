@@ -1,0 +1,37 @@
+# Supply-chain policy for this workspace. Edit this file, then run
+# `pnpm run policy` to rewrite the managed block of pnpm-workspace.yaml.
+# `pnpm run policy:check` fails CI when the two drift.
+
+minimumReleaseAge: 2d
+
+# Off because the unpublished Workspace core and chrome packages come from
+# GitHub, and chrome depends on core.
+blockExoticSubdeps: false
+
+allowBuilds: []
+
+settings:
+  allowBuilds:
+    esbuild: false # prebuilt binary ships as an optional dep
+    nx: false # prebuilt binary ships as an optional dep
+    unrs-resolver: false # prebuilt binary ships as an optional dep
+
+exceptions: []
+
+# First-party packages skip the wait.
+scopes:
+  - '@agentic-kit'
+  - '@constructive-3d'
+  - '@constructive-db'
+  - '@constructive-forms'
+  - '@constructive-io'
+  - '@constructive-workspace'
+packages:
+  - blocks-renderer
+  - blocks-schema
+  - json-renderer
+  - json-schema-to-blocks
+  - meta-to-blocks
+inventory:
+  - '@constructive-io/pnpm-policy/inventory.json'
+intersect: true

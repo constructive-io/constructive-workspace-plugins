@@ -8,7 +8,9 @@ import type {
 import type { Message, Part, PiChatSession, Prompt, Tool } from './model.ts';
 import { createSession } from './session.ts';
 
-export const loadPiRuntime = () => import('@earendil-works/pi-coding-agent');
+export const loadPiRuntime = (): Promise<
+  typeof import('@earendil-works/pi-coding-agent')
+> => import('@earendil-works/pi-coding-agent');
 
 type ToolPolicy = (
   name: string,

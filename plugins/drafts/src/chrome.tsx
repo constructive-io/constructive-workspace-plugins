@@ -1,4 +1,3 @@
-import './app.css';
 import { useEffect, useRef } from 'react';
 import {
   API_VERSION,

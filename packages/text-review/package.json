@@ -1,18 +1,32 @@
 {
   "name": "@constructive-workspace/text-review",
   "version": "0.1.0",
-  "type": "module",
+  "author": "Constructive <engineering@constructive.io>",
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/packages/text-review#readme",
   "license": "MIT",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
+  "main": "index.js",
+  "module": "esm/index.js",
+  "types": "index.d.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "packages/text-review"
+  },
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
   },
   "scripts": {
-    "build": "node ../../scripts/build-package.mjs",
-    "prepack": "pnpm build",
-    "typecheck": "tsc --project tsconfig.json"
+    "clean": "makage clean",
+    "prepack": "npm run build",
+    "build": "makage build && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "build:dev": "makage build --dev && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "lint": "eslint . --fix",
+    "typecheck": "tsc --project tsconfig.typecheck.json"
   },
   "peerDependencies": {
     "@constructive-io/ui": "^0.27.0",
@@ -22,25 +36,7 @@
     "diff": "8.0.2",
     "lucide-react": "^0.577.0"
   },
-  "author": "Constructive <engineering@constructive.io>",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
-    "directory": "packages/text-review"
-  },
-  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/packages/text-review#readme",
-  "bugs": {
-    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "sideEffects": false,
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "files": [
-    "dist",
-    "README.md"
-  ]
+  "devDependencies": {
+    "makage": "^0.8.3"
+  }
 }

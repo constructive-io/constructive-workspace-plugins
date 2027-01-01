@@ -2,41 +2,45 @@
   "name": "@constructive-workspace/plugin-sheets",
   "version": "0.1.0",
   "description": "Connect any Constructive database and edit its tables in a spreadsheet pane.",
+  "author": "Constructive <engineering@constructive.io>",
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/sheets#readme",
   "license": "MIT",
-  "type": "module",
+  "main": "index.js",
+  "module": "esm/index.js",
+  "types": "index.d.ts",
   "sideEffects": false,
-  "files": [
-    "dist",
-    "README.md"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
   "constructive": {
     "workspace": {
-      "extension": "./dist/index.js"
+      "extension": "./esm/index.js"
     }
   },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/sheets"
+  },
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
   "scripts": {
-    "build": "node ../../scripts/build-package.mjs",
-    "prepack": "pnpm build",
-    "typecheck": "tsc --project tsconfig.json",
-    "test": "vitest run"
+    "clean": "makage clean",
+    "prepack": "npm run build",
+    "build": "makage build && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "build:dev": "makage build --dev && makage copy ../../scripts/esm-package/package.json dist/esm --flat",
+    "lint": "eslint . --fix",
+    "typecheck": "tsc --project tsconfig.typecheck.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "peerDependencies": {
     "@constructive-workspace/chrome": "*",
     "@constructive-workspace/core": "*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
-  },
-  "devDependencies": {
-    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome",
-    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6"
   },
   "dependencies": {
     "@constructive-io/data": "^0.13.0",
@@ -51,20 +55,11 @@
     "react-aria-components": "^1.17.0",
     "react-leaflet": "^5.0.0"
   },
-  "author": "Constructive <engineering@constructive.io>",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
-    "directory": "plugins/sheets"
-  },
-  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/sheets#readme",
-  "bugs": {
-    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts"
+  "devDependencies": {
+    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
+    "makage": "^0.8.3",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  }
 }

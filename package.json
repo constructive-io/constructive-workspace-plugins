@@ -18,7 +18,7 @@
     "react",
     "typescript"
   ],
-  "packageManager": "pnpm@10.18.3",
+  "packageManager": "pnpm@10.34.5",
   "repository": {
     "type": "git",
     "url": "https://github.com/constructive-io/constructive-workspace-plugins"
@@ -27,22 +27,33 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "build": "pnpm -r run build",
+    "build:dev": "pnpm -r run build:dev",
+    "build:packages": "pnpm --filter './packages/*' --filter './plugins/*' run build",
+    "clean": "pnpm -r run clean",
     "dev": "pnpm build:packages && pnpm --filter @constructive-workspace/plugins-demo dev",
     "dev:kitchen-sink": "pnpm build:packages && pnpm --filter @constructive-workspace/kitchen-sink dev",
-    "build:packages": "pnpm --filter './packages/*' --filter './plugins/*' run build",
-    "build": "pnpm build:packages && pnpm --filter @constructive-workspace/plugins-demo build && pnpm --filter @constructive-workspace/kitchen-sink build",
     "verify:exports": "node scripts/verify-exports.mjs",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
-    "format": "prettier --write ."
+    "lint": "pnpm -r run lint",
+    "format": "prettier --write .",
+    "deps": "pnpm up -r -i -L",
+    "policy": "pnpm-policy generate",
+    "policy:check": "pnpm-policy check"
   },
   "devDependencies": {
+    "@constructive-io/eslint-config": "^0.2.0",
+    "@constructive-io/pnpm-policy": "0.5.1",
     "@types/node": "^25.0.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "eslint": "^9.39.2",
+    "lerna": "^9.0.3",
+    "makage": "^0.8.3",
+    "pnpm-policy": "^0.6.0",
     "prettier": "^3.7.4",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3",
+    "typescript": "^6.0.3",
     "vitest": "^3.2.4"
   }
 }

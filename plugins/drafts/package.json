@@ -1,41 +1,85 @@
 {
   "name": "@constructive-workspace/plugin-drafts",
   "version": "0.1.0",
-  "type": "module",
+  "author": "Constructive <engineering@constructive.io>",
+  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/drafts#readme",
   "license": "MIT",
+  "main": "index.js",
+  "module": "esm/index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./esm/index.d.ts",
+        "default": "./esm/index.js"
+      },
+      "require": {
+        "types": "./index.d.ts",
+        "default": "./index.js"
+      }
+    },
+    "./app.css": "./app.css",
+    "./store": {
+      "import": {
+        "types": "./esm/store.d.ts",
+        "default": "./esm/store.js"
+      },
+      "require": {
+        "types": "./store.d.ts",
+        "default": "./store.js"
+      }
+    },
+    "./browser": {
+      "import": {
+        "types": "./esm/browser.d.ts",
+        "default": "./esm/browser.js"
+      },
+      "require": {
+        "types": "./browser.d.ts",
+        "default": "./browser.js"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./esm/node.d.ts",
+        "default": "./esm/node.js"
+      },
+      "require": {
+        "types": "./node.d.ts",
+        "default": "./node.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
   "sideEffects": [
     "*.css"
   ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./app.css": "./dist/app.css",
-    "./store": {
-      "types": "./dist/store.d.ts",
-      "import": "./dist/store.js"
-    },
-    "./browser": {
-      "types": "./dist/browser.d.ts",
-      "import": "./dist/browser.js"
-    },
-    "./node": {
-      "types": "./dist/node.d.ts",
-      "node": "./dist/node.js",
-      "import": "./dist/node.js"
-    }
-  },
   "constructive": {
     "workspace": {
-      "extension": "./dist/index.js"
+      "extension": "./esm/index.js"
     }
   },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
+    "directory": "plugins/drafts"
+  },
+  "bugs": {
+    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
+  },
   "scripts": {
-    "build": "node ../../scripts/build-package.mjs",
-    "prepack": "pnpm build",
-    "typecheck": "tsc --project tsconfig.json",
-    "test": "vitest run"
+    "clean": "makage clean",
+    "prepack": "npm run build",
+    "build": "makage build && makage copy ../../scripts/esm-package/package.json dist/esm --flat && makage copy src/app.css dist --flat",
+    "build:dev": "makage build --dev && makage copy ../../scripts/esm-package/package.json dist/esm --flat && makage copy src/app.css dist --flat",
+    "lint": "eslint . --fix",
+    "typecheck": "tsc --project tsconfig.typecheck.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "peerDependencies": {
     "@constructive-workspace/chrome": "*",
@@ -43,15 +87,6 @@
     "@constructive-workspace/plugin-inference": "*",
     "@constructive-workspace/plugin-pi-chat": "*",
     "react": "^19.0.0"
-  },
-  "devDependencies": {
-    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome",
-    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
-    "@constructive-workspace/plugin-inference": "workspace:*",
-    "@constructive-workspace/plugin-pi-chat": "workspace:*",
-    "jsdom": "^26.1.0",
-    "react": "^19.2.6",
-    "react-dom": "^19.3.1"
   },
   "dependencies": {
     "@codemirror/commands": "^6.8.1",
@@ -63,24 +98,14 @@
     "lucide-react": "^0.577.0",
     "motion": "^13.5.1"
   },
-  "author": "Constructive <engineering@constructive.io>",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/constructive-io/constructive-workspace-plugins",
-    "directory": "plugins/drafts"
-  },
-  "homepage": "https://github.com/constructive-io/constructive-workspace-plugins/tree/main/plugins/drafts#readme",
-  "bugs": {
-    "url": "https://github.com/constructive-io/constructive-workspace-plugins/issues"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "main": "./dist/index.js",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "files": [
-    "dist",
-    "README.md"
-  ]
+  "devDependencies": {
+    "@constructive-workspace/chrome": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace-chrome",
+    "@constructive-workspace/core": "github:constructive-io/constructive-workspace-starter#5f3a5d44ddc9a11b5a7716afdc6fb30280896c79&path:/packages/workspace",
+    "@constructive-workspace/plugin-inference": "workspace:^",
+    "@constructive-workspace/plugin-pi-chat": "workspace:^",
+    "jsdom": "^26.1.0",
+    "makage": "^0.8.3",
+    "react": "^19.2.6",
+    "react-dom": "^19.3.1"
+  }
 }
