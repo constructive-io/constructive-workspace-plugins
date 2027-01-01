@@ -109,7 +109,6 @@ export function createInMemoryFormPageAdapter(
   >();
   let activeCommitId: string | null = null;
   let lastSyncedRaw: string | null = null;
-  let storageWriteFailed = false;
 
   const hydrateFrom = (state: PersistedFormAdapterState) => {
     nextId = state.nextId;
@@ -141,7 +140,7 @@ export function createInMemoryFormPageAdapter(
   };
 
   const syncFromStorage = () => {
-    if (!storageKey || storageWriteFailed) return;
+    if (!storageKey) return;
     const raw = readStorageRaw(storageKey);
     if (!raw || raw === lastSyncedRaw) return;
     const latest = parseStorage(raw);
@@ -167,9 +166,6 @@ export function createInMemoryFormPageAdapter(
     } satisfies PersistedFormAdapterState);
     if (writeStorageRaw(storageKey, serialized)) {
       lastSyncedRaw = serialized;
-      storageWriteFailed = false;
-    } else {
-      storageWriteFailed = true;
     }
   };
 
