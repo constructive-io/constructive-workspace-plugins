@@ -311,6 +311,9 @@ export function AssistantPanel({
     const agent = agentRef.current;
     if (!agent) return;
 
+    setMessages([...agent.state.messages]);
+    setIsStreaming(agent.state.isStreaming);
+
     const unsubscribe = agent.subscribe((event: AgentEvent) => {
       switch (event.type) {
         case 'agent_start':
@@ -373,7 +376,6 @@ export function AssistantPanel({
 
     return () => {
       unsubscribe();
-      agent.abort();
     };
   }, []);
 
