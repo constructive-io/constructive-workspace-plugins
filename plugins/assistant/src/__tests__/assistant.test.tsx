@@ -401,6 +401,8 @@ describe('@constructive-workspace/assistant', () => {
         'How do I publish project-brief?',
         'Show me what is on this page',
         'Show current context',
+        'Can you show current context?',
+        'Show forms',
       ]) {
         await act(async () => {
           setter?.call(textarea, question);
@@ -418,11 +420,11 @@ describe('@constructive-workspace/assistant', () => {
       expect(publishSpy).not.toHaveBeenCalled();
       expect(selectTableSpy).not.toHaveBeenCalled();
 
-      // Polite action requests and short "Show <table>" commands still execute
+      // Polite action requests and explicit filter commands still execute
       for (const command of [
         'Can you filter forms by contacts?',
         'Filter forms by status',
-        'Show projects',
+        'Show forms for projects',
       ]) {
         await act(async () => {
           setter?.call(textarea, command);
